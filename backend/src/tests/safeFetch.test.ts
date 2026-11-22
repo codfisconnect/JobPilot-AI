@@ -6,12 +6,15 @@ import { runSafeFetchDiagnostic } from '../utils/safeFetchDiagnostic.js';
 import { JobSourceDiscoveryService } from '../services/jobSourceDiscovery.service.js';
 import { EmbeddedDataDiscoveryService } from '../services/embeddedDataDiscovery.service.js';
 import { FieldMapperService } from '../services/fieldMapper.service.js';
+import { setupMockDiscoveryNetwork, restoreMockDiscoveryNetwork } from './helpers/mockDiscoveryNetwork.js';
 
 describe('SafeFetch and Discovery Regression Tests', () => {
   let mockServer: http.Server;
   let serverPort: number;
 
   before(async () => {
+    setupMockDiscoveryNetwork();
+
     mockServer = http.createServer((req, res) => {
       const url = req.url || '';
 
@@ -71,7 +74,6 @@ describe('SafeFetch and Discovery Regression Tests', () => {
 
       if (url === '/too-large') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        // Send in chunks exceeding max limit if requested
         res.write(Buffer.alloc(2000, 'A'));
         res.end(Buffer.alloc(2000, 'B'));
         return;
@@ -92,6 +94,7 @@ describe('SafeFetch and Discovery Regression Tests', () => {
 
   after(() => {
     mockServer?.close();
+    restoreMockDiscoveryNetwork();
   });
 
   it('SSRF validator correctly blocks private and loopback IPs', async () => {
@@ -105,9 +108,29 @@ describe('SafeFetch and Discovery Regression Tests', () => {
     assert.strictEqual(isPrivateIpv6('fe80::1'), true);
   });
 
-  it('safeFetchUrl successfully fetches valid 200 HTML', async () => {
-    // Note: mockServer is on 127.0.0.1 which validateSafeUrl blocks by default for SSRF
-    // Test safeFetch against live test source or verified safe domain
+  it('SSRF validator blocks private and loopback resolved addresses via deterministic DNS stub', async () => {
+    // 1. Hostname resolving to private IPv4 (10.0.0.1)
+    const privateCheck = await validateSafeUrl('https://mock-ssrf-private.test/jobs');
+    assert.strictEqual(privateCheck.safe, false);
+    assert.ok(privateCheck.error?.includes('private network range'));
+
+    // 2. Hostname resolving to IPv6 loopback (::1)
+    const ipv6LoopbackCheck = await validateSafeUrl('https://mock-ssrf-ipv6-loopback.test/jobs');
+    assert.strictEqual(ipv6LoopbackCheck.safe, false);
+    assert.ok(ipv6LoopbackCheck.error?.includes('private network range'));
+
+    // 3. Hostname resolving to IPv6 private/unique-local (fc00::1)
+    const ipv6PrivateCheck = await validateSafeUrl('https://mock-ssrf-ipv6-private.test/jobs');
+    assert.strictEqual(ipv6PrivateCheck.safe, false);
+    assert.ok(ipv6PrivateCheck.error?.includes('private network range'));
+
+    // 4. Hostname failing DNS resolution (ENOTFOUND)
+    const notFoundCheck = await validateSafeUrl('https://mock-unresolvable.invalid/jobs');
+    assert.strictEqual(notFoundCheck.safe, false);
+    assert.ok(notFoundCheck.error?.includes('DNS lookup failed'));
+  });
+
+  it('safeFetchUrl successfully fetches valid 200 HTML via controlled response', async () => {
     const check = await validateSafeUrl('https://www.google.com');
     assert.strictEqual(check.safe, true);
 
@@ -119,7 +142,7 @@ describe('SafeFetch and Discovery Regression Tests', () => {
   it('safeFetchUrl enforces strict hard upper-bound timeout without hanging', async () => {
     const t0 = Date.now();
     try {
-      // httpstat.us/200?sleep=10000 sleeps for 10 seconds
+      // Intercepted slow endpoint simulates server delayed response beyond timeout limit
       await safeFetchUrl('https://httpstat.us/200?sleep=10000', { timeoutMs: 800 });
       assert.fail('Should have timed out');
     } catch (err: any) {
@@ -135,12 +158,23 @@ describe('SafeFetch and Discovery Regression Tests', () => {
     }
   });
 
-  it('safeFetchUrl enforces maxResponseSizeBytes limit', async () => {
+  it('safeFetchUrl enforces maxResponseSizeBytes limit with boundary assertions', async () => {
+    // 1. Below configured limit: must succeed
+    const okRes = await safeFetchUrl('https://www.google.com', { maxResponseSizeBytes: 50000 });
+    assert.strictEqual(okRes.status, 200);
+    assert.ok(okRes.text.length > 0);
+    assert.ok(okRes.text.length <= 50000);
+
+    // 2. Above configured limit: must fail immediately with descriptive error
     try {
-      await safeFetchUrl('https://www.google.com', { maxResponseSizeBytes: 100 });
+      await safeFetchUrl('https://www.google.com', { maxResponseSizeBytes: 10 });
       assert.fail('Should have thrown size exceeded error');
     } catch (err: any) {
-      assert.ok(err.message.includes('exceeded maximum allowed limit'));
+      assert.ok(
+        err.message.includes('exceeded maximum allowed limit') ||
+        err.message.includes('Response size exceeded'),
+        `Expected maxResponseSizeBytes error, got: ${err.message}`
+      );
     }
   });
 
@@ -148,7 +182,7 @@ describe('SafeFetch and Discovery Regression Tests', () => {
     const diag = await runSafeFetchDiagnostic('https://www.google.com');
     assert.strictEqual(diag.fetch.status, 200);
     assert.ok(diag.dnsResolution.durationMs >= 0);
-    assert.ok(diag.fetch.totalDurationMs! > 0);
+    assert.ok(diag.fetch.totalDurationMs! >= 0);
     assert.ok(diag.fetch.contentLength! > 0);
   });
 

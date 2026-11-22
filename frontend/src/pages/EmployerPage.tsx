@@ -23,6 +23,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import './EmployerPage.css';
+import { LocationInput } from '../components/common/LocationInput';
 
 interface EmployerPageProps {
   onNavigate?: (tab: string, id?: string) => void;
@@ -76,7 +77,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
   const [showJobModal, setShowJobModal] = useState<boolean>(false);
   const [newJobTitle, setNewJobTitle] = useState<string>('');
   const [newJobDesc, setNewJobDesc] = useState<string>('');
-  const [newJobLoc, setNewJobLoc] = useState<string>('Bangalore, India');
+  const [newJobLoc, setNewJobLoc] = useState<string>('');
   const [newJobDept, setNewJobDept] = useState<string>('Engineering');
   const [newJobRoleCategory, setNewJobRoleCategory] = useState<string>('Software Development');
   const [newJobWorkMode, setNewJobWorkMode] = useState<string>('Hybrid');
@@ -158,7 +159,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
       await api.createJob({
         role: newJobTitle,
         company: org?.name || 'ABC Technologies',
-        location: newJobLoc || 'Bangalore, India',
+        location: newJobLoc.trim(),
         department: newJobDept,
         roleCategory: newJobRoleCategory,
         workMode: newJobWorkMode,
@@ -177,7 +178,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
         await apiClient.createEmployerJob({
           title: newJobTitle,
           description: newJobDesc,
-          location: newJobLoc || 'Bangalore, India',
+          location: newJobLoc.trim(),
           requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
           responsibilities: [newJobDesc]
         });
@@ -987,11 +988,11 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div className="form-field">
                   <label className="form-label">Location</label>
-                  <input
-                    className="form-input"
-                    placeholder="Bengaluru, Karnataka, India"
+                  <LocationInput
+                    placeholder="e.g. Bengaluru, Karnataka, India"
+                    inputClassName="form-input"
                     value={newJobLoc}
-                    onChange={(e) => setNewJobLoc(e.target.value)}
+                    onChange={setNewJobLoc}
                   />
                 </div>
                 <div className="form-field">

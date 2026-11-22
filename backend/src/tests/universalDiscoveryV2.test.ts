@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { UrlNormalizationService } from '../universalDiscovery/urlNormalization.service.js';
 import { SourceFingerprintService } from '../universalDiscovery/sourceFingerprint.service.js';
@@ -7,8 +7,16 @@ import { JobRecordScoringService } from '../universalDiscovery/jobRecordScoring.
 import { JobDeduplicationService } from '../universalDiscovery/jobDeduplication.service.js';
 import { AdapterRegistry } from '../universalDiscovery/adapterRegistry.js';
 import { UniversalDiscoveryOrchestrator } from '../universalDiscovery/universalDiscoveryOrchestrator.js';
+import { setupMockDiscoveryNetwork, restoreMockDiscoveryNetwork } from './helpers/mockDiscoveryNetwork.js';
 
 describe('Universal Job Discovery Engine V2 Test Suite', () => {
+  before(() => {
+    setupMockDiscoveryNetwork();
+  });
+
+  after(() => {
+    restoreMockDiscoveryNetwork();
+  });
 
   // 1. URL Normalization & Sanitization
   it('Normalizes URLs with query parameters, hash fragments, and redacts sensitive tokens', () => {
@@ -188,5 +196,28 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
     assert.ok(result.discoveredJobCount > 0, `Expected jobs discovered for Agilysys, got: ${result.discoveredJobCount}`);
     assert.ok(result.sampleJobs.length > 0, 'Should have sample jobs');
     assert.ok(result.sampleJobs[0].applicationUrl?.includes('greenhouse.io'), 'Official application URL on Greenhouse');
+  });
+
+  // 12. Deterministic Multi-Page Phenom Pagination Test
+  it('Deterministic Multi-Page Phenom: paginates across offsets, merges pages, deduplicates, and terminates cleanly', async () => {
+    const url = 'https://www.virtusa.com/multipage-test/careers/job-search/global/en';
+    const result = await UniversalDiscoveryOrchestrator.discover(url);
+
+    assert.strictEqual(result.strategy, 'PHENOM_ADAPTER');
+    assert.strictEqual(result.atsType, 'PHENOM');
+    assert.strictEqual(result.expectedJobCount, 25, 'Expected 25 reported total jobs across pages');
+    // Page 0 has 10 jobs (PH-101 to PH-110)
+    // Page 10 has 10 jobs (PH-111 to PH-119 + duplicate PH-110) -> 9 new jobs
+    // Page 20 has 5 jobs (PH-120 to PH-124) -> 5 new jobs
+    // Total unique jobs: 10 + 9 + 5 = 24 unique jobs
+    assert.strictEqual(result.discoveredJobCount, 24, `Expected exactly 24 unique jobs after deduplication, got: ${result.discoveredJobCount}`);
+    assert.strictEqual(result.paginationSupported, true);
+
+    const jobIds = result.allDiscoveredJobs?.map(j => j.externalJobId) || [];
+    const uniqueIds = new Set(jobIds);
+    assert.strictEqual(uniqueIds.size, 24, 'All 24 discovered jobs must have unique IDs without duplicate PH-110');
+    assert.ok(jobIds.includes('PH-101'), 'Includes first page job');
+    assert.ok(jobIds.includes('PH-115'), 'Includes second page job');
+    assert.ok(jobIds.includes('PH-124'), 'Includes third page job');
   });
 });

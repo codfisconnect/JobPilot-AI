@@ -8,10 +8,12 @@ import {
   ResumeValidationResult
 } from "../types/index";
 
+const CLOUD_RUN_PROD_LEGACY_API = 'https://pilotmama-api-318878936821.asia-south1.run.app/api';
+
 const API_BASE =
   import.meta.env.VITE_API_BASE ||
   (import.meta.env.PROD
-    ? 'https://api.pilotmamaglobal.in/api'
+    ? CLOUD_RUN_PROD_LEGACY_API
     : '/api');
 
 function getAuthHeaders(): Record<string, string> {

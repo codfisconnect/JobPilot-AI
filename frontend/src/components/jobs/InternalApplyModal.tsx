@@ -20,6 +20,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import './JobApplyModals.css';
+import { LocationInput } from '../common/LocationInput';
 
 interface InternalApplyModalProps {
   job: any;
@@ -62,12 +63,12 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
       setError(null);
 
       // Prefill details from activeCandidate or user
-      setFullName(activeCandidate?.name || user?.candidateProfile?.fullName || 'Aarav Patel');
-      setEmail(activeCandidate?.email || user?.email || 'aarav.patel@example.com');
-      setPhone(activeCandidate?.phone || '+91 98765 43210');
-      setLocation(activeCandidate?.location || 'Bangalore, India');
-      setExperience(String(activeCandidate?.yearsOfExperience || 3));
-      setDesignation(activeCandidate?.targetRoles?.[0] || 'QA Automation Engineer');
+      setFullName(activeCandidate?.name || user?.candidateProfile?.fullName || '');
+      setEmail(activeCandidate?.email || user?.email || '');
+      setPhone(activeCandidate?.phone || '');
+      setLocation(activeCandidate?.location || '');
+      setExperience(String(activeCandidate?.yearsOfExperience || ''));
+      setDesignation(activeCandidate?.targetRoles?.[0] || '');
 
       // Fetch resume versions
       api.getResumeVersions(candidateId)
@@ -235,15 +236,12 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
 
                 <div className="apply-field">
                   <label>Current Location</label>
-                  <div className="apply-input-wrap">
-                    <MapPin size={16} />
-                    <input
-                      type="text"
-                      required
-                      value={location}
-                      onChange={e => setLocation(e.target.value)}
-                    />
-                  </div>
+                  <LocationInput
+                    required
+                    placeholder="e.g. Bangalore, Karnataka, India"
+                    value={location}
+                    onChange={setLocation}
+                  />
                 </div>
 
                 <div className="apply-field">

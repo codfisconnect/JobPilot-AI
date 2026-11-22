@@ -398,7 +398,7 @@ describe('Job Alert Outbox, Email OTP & Social Auth Suite', () => {
       );
     });
 
-    it('should register a candidate as unverified and challenge login before OTP verification', async () => {
+    it('should register a candidate as unverified and allow password login while preserving emailVerified=false until OTP verification', async () => {
       const regEmail = `signup.unverified.${timestamp}@testpilotmama.com`;
       const regPass = 'ValidSecretPass123!';
 
@@ -412,10 +412,11 @@ describe('Job Alert Outbox, Email OTP & Social Auth Suite', () => {
       assert.strictEqual(regResult.email, regEmail);
       assert.strictEqual(regResult.requiresVerification, true);
 
-      // Attempt login with password before OTP verification -> Must challenge with requiresOtp
-      const loginChallenge = await authService.login({ email: regEmail, password: regPass });
-      assert.strictEqual((loginChallenge as any).requiresOtp, true);
-      assert.ok((loginChallenge as any).cooldownSeconds >= 0);
+      // Attempt login with password before OTP verification -> Must succeed without blocking but preserve emailVerified: false
+      const loginBeforeOtp = await authService.login({ email: regEmail, password: regPass });
+      assert.strictEqual((loginBeforeOtp as any).user.email, regEmail);
+      assert.strictEqual((loginBeforeOtp as any).user.emailVerified, false, 'Password login does not auto-verify email');
+      assert.ok((loginBeforeOtp as any).accessToken.length > 20);
 
       // Retrieve the generated OTP from mock sent emails
       const sent = EmailService.getSentEmails().find(e => e.to === regEmail && e.subject.includes('Verification Code'));
@@ -432,16 +433,17 @@ describe('Job Alert Outbox, Email OTP & Social Auth Suite', () => {
         /Incorrect code/
       );
 
-      // Correct OTP activates account and returns session
+      // Correct OTP activates account and returns session with emailVerified: true
       const verifyResult = await authService.verifyRegistrationOtp({ email: regEmail, code: validCode });
       assert.strictEqual(verifyResult.user.email, regEmail);
-      assert.strictEqual(verifyResult.user.emailVerified, true);
+      assert.strictEqual(verifyResult.user.emailVerified, true, 'OTP verification sets emailVerified to true');
       assert.ok(verifyResult.accessToken.length > 20);
       assert.ok(verifyResult.refreshToken.length > 20);
 
-      // Now regular login succeeds without requiresOtp challenge
+      // Now regular login succeeds and reflects verified status
       const loginResult = await authService.login({ email: regEmail, password: regPass });
       assert.strictEqual((loginResult as any).user.email, regEmail);
+      assert.strictEqual((loginResult as any).user.emailVerified, true);
       assert.ok((loginResult as any).accessToken.length > 20);
     });
 

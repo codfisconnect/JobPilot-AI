@@ -37,6 +37,14 @@ export interface DiscoveryTaskDTO {
 export class DiscoveryQueueService {
   private static isProcessing = false;
   private static eventEmitter = new EventEmitter();
+  private static workerPausedForTest = false;
+
+  /**
+   * Test-only helper to pause background worker execution to prevent race conditions during queue tests.
+   */
+  public static setWorkerPausedForTest(paused: boolean): void {
+    this.workerPausedForTest = paused;
+  }
 
   /**
    * Initializes or fetches the persistent singleton manual discovery batch.
@@ -329,6 +337,10 @@ export class DiscoveryQueueService {
    * When task finishes (success/partial/failure), automatically claims the next QUEUED task.
    */
   public static async triggerNextWorkerExecution(): Promise<void> {
+    if (this.workerPausedForTest) {
+      return;
+    }
+
     if (this.isProcessing) {
       return;
     }

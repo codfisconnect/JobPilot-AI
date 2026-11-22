@@ -22,10 +22,16 @@ interface AuthContextType {
     companySize?: string;
     [key: string]: any;
   }) => Promise<RegisterResponse>;
-  verifyOtp: (data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string }) => Promise<User>;
+  verifyOtp: (
+    data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string },
+    options?: { signal?: AbortSignal }
+  ) => Promise<User>;
   requestOtp: (data: { email: string; purpose?: string }) => Promise<OtpResponse>;
   resendOtp: (data: { email: string; purpose?: string }) => Promise<OtpResponse>;
-  resetPassword: (data: { email: string; code: string; newPassword: string }) => Promise<{ message: string }>;
+  resetPassword: (
+    data: { email: string; code: string; newPassword: string },
+    options?: { signal?: AbortSignal }
+  ) => Promise<{ message: string }>;
   loginWithGoogle: (credentialOrCode: string | { credential?: string; code?: string; redirectUri?: string }) => Promise<User>;
   loginWithLinkedIn: (tokenOrCode: string | { token?: string; code?: string; redirectUri?: string }) => Promise<User>;
   logout: () => Promise<void>;
@@ -148,10 +154,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const verifyOtp = useCallback(async (data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string }) => {
+  const verifyOtp = useCallback(async (
+    data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string },
+    options?: { signal?: AbortSignal }
+  ) => {
     try {
       setError(null);
-      const res = await apiClient.verifyOtp(data);
+      const res = await apiClient.verifyOtp(data, options);
       if (res.user) {
         setUser(res.user);
       }
@@ -188,11 +197,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const resetPassword = useCallback(async (data: { email: string; code: string; newPassword: string }) => {
+  const resetPassword = useCallback(async (
+    data: { email: string; code: string; newPassword: string },
+    options?: { signal?: AbortSignal }
+  ) => {
     try {
       setIsLoading(true);
       setError(null);
-      return await apiClient.resetPassword(data);
+      return await apiClient.resetPassword(data, options);
     } catch (err: any) {
       const apiErr = err as ApiError;
       const msg = apiErr.message || 'Password reset failed';

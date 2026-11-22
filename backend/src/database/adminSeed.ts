@@ -21,8 +21,23 @@ export interface AdminProvisionResult {
  *                                  the account exists with role ADMIN, emailVerified=true, isActive=true.
  */
 export async function provisionAdministrator(options: { forcePasswordReset?: boolean } = {}): Promise<AdminProvisionResult> {
-  const adminEmail = (process.env.ADMIN_EMAIL || env.ADMIN_EMAIL).toLowerCase().trim();
-  const adminPassword = process.env.ADMIN_PASSWORD || env.ADMIN_PASSWORD;
+  const isProduction = process.env.NODE_ENV === 'production' || env.NODE_ENV === 'production';
+  const rawAdminEmail = process.env.ADMIN_EMAIL || (!isProduction ? env.ADMIN_EMAIL : '');
+  const rawAdminPassword = process.env.ADMIN_PASSWORD || (!isProduction ? env.ADMIN_PASSWORD : '');
+
+  const adminEmail = (rawAdminEmail || '').toLowerCase().trim();
+  const adminPassword = rawAdminPassword || '';
+
+  // In production, prohibit known development default credentials and require explicit configuration
+  const DEV_DEFAULT_PASSWORD = 'Admin@PilotMama2026!';
+  if (isProduction) {
+    if (!adminEmail || !adminPassword) {
+      throw new Error('[AdminProvision] Required ADMIN_EMAIL and ADMIN_PASSWORD must be explicitly configured in production environment.');
+    }
+    if (adminPassword === DEV_DEFAULT_PASSWORD) {
+      throw new Error('[AdminProvision] Development default ADMIN_PASSWORD is strictly prohibited in production.');
+    }
+  }
 
   if (!adminEmail || !adminPassword) {
     throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be configured in environment');

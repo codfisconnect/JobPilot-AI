@@ -187,6 +187,11 @@ export class EmailService {
   private static provider: IEmailProvider = EmailService.createInitialProvider();
 
   private static createInitialProvider(): IEmailProvider {
+    const isTest = env.NODE_ENV === 'test' || process.env.NODE_ENV === 'test';
+    if (isTest) {
+      return new InMemoryEmailProvider();
+    }
+
     // If SMTP credentials or Brevo key are provided, use SmtpEmailProvider
     const host = env.SMTP_HOST || process.env.SMTP_HOST;
     const user = env.SMTP_USER || process.env.SMTP_USER;

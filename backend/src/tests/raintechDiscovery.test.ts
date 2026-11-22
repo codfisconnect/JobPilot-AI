@@ -1,11 +1,19 @@
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { UrlNormalizationService } from '../universalDiscovery/urlNormalization.service.js';
 import { EmbeddedDataDiscoveryService } from '../services/embeddedDataDiscovery.service.js';
 import { HtmlJobDiscoveryService } from '../services/htmlJobDiscovery.service.js';
 import { UniversalDiscoveryOrchestrator } from '../universalDiscovery/universalDiscoveryOrchestrator.js';
+import { setupMockDiscoveryNetwork, restoreMockDiscoveryNetwork } from './helpers/mockDiscoveryNetwork.js';
 
 describe('Raintech Software & Universal HTML/Inertia Discovery Regressions', () => {
+  before(() => {
+    setupMockDiscoveryNetwork();
+  });
+
+  after(() => {
+    restoreMockDiscoveryNetwork();
+  });
 
   it('Normalizes URL fragment #openings without creating duplicate source targets', () => {
     const rawWithFragment = 'https://raintechsoftware.com/careers#openings';
@@ -101,7 +109,7 @@ describe('Raintech Software & Universal HTML/Inertia Discovery Regressions', () 
     assert.ok(first.detailUrl?.includes('/careers/details/1'));
   });
 
-  it('Live Raintech discovery verifies complete source ingestion without regression', async () => {
+  it('Live Raintech discovery verifies complete source ingestion without regression (deterministic mock fixture)', async () => {
     const url = 'https://raintechsoftware.com/careers#openings';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
 

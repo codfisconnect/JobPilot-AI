@@ -6,6 +6,7 @@ import { UserRole } from '@prisma/client';
 import { RegisterSchema, LoginSchema } from '../middleware/validate.middleware.js';
 import { AuthService, AuthSessionResult } from '../services/auth.service.js';
 import { EmailService } from '../services/email/email.service.js';
+import { prisma } from '../database/prisma.js';
 import type { UserRepository } from '../repositories/user.repository.js';
 
 describe('Sprint 1 Production Authentication Suite', () => {
@@ -189,6 +190,9 @@ describe('Sprint 1 Production Authentication Suite', () => {
     const auth = new AuthService(mockRepo);
 
     it('should register a candidate and require OTP email verification', async () => {
+      // Invalidate existing OTP in database for test isolation
+      await prisma.emailOtp.deleteMany({ where: { email: 'candidate@pilotmama.com' } }).catch(() => {});
+
       const regRes = await auth.register({
         email: 'candidate@pilotmama.com',
         password: 'Password123!',
