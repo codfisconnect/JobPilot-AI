@@ -1,6 +1,7 @@
 import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../database/prisma.js';
+import { ApplicationStatus } from '@prisma/client';
 import { ApplicationOrchestratorService } from '../modules/applications/applicationOrchestrator.service.js';
 import { ApplicationProviderRegistry } from '../modules/applications/providers/applicationProvider.registry.js';
 import { resolveApplicationTarget } from '../utils/targetUrlResolver.js';
@@ -473,5 +474,202 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
     // Cleanup
     await prisma.application.deleteMany({ where: { candidateProfileId: candidateUserB.candidateProfile.id } });
     await prisma.resume.deleteMany({ where: { id: resB.id } });
+  });
+
+  // TEST 13: Unsupported provider fallback preserves existing application status, resumeVersionId, appliedAt, and history
+  test('13. Unsupported provider fallback preserves existing application status, resumeVersionId, appliedAt, and history', async () => {
+    let unsupportedJob: any;
+    let existingApp: any;
+    let seededResumeVersion: any;
+    const originalDate = new Date('2026-11-01T10:00:00Z');
+    const origVerifyJobAvailability = JobAvailabilityService.verifyJobAvailability;
+
+    try {
+      // Create job with an unsupported provider application URL (e.g. mailto: or proprietary schema)
+      unsupportedJob = await prisma.job.create({
+        data: {
+          companyId: testCompany.id,
+          title: 'Senior Specialist on Custom Portal',
+          description: 'Requires application through custom proprietary portal',
+          location: 'Remote',
+          employmentType: 'FULL_TIME',
+          status: 'ACTIVE',
+          sourceType: 'EXTERNAL',
+          sourceName: 'Custom Portal',
+          contentHash: `hash_custom_${Date.now()}`,
+          applicationUrl: 'mailto:careers@custom-portal-company.com?subject=JobApplication',
+          sourceUrl: 'https://custom-portal-company.com/careers'
+        }
+      });
+
+      seededResumeVersion = await prisma.resumeVersion.create({
+        data: {
+          jobId: unsupportedJob.id,
+          resumeId: resumeVersionA.id,
+          versionName: 'Custom_Portal_v1',
+          structuredContent: { summary: 'Test' }
+        }
+      });
+
+      // Create an existing application in an advanced status (e.g. TECHNICAL interview) with existing appliedAt and resume
+      existingApp = await prisma.application.create({
+        data: {
+          candidateProfileId: candidateUserA.candidateProfile.id,
+          jobId: unsupportedJob.id,
+          resumeVersionId: seededResumeVersion.id,
+          status: ApplicationStatus.TECHNICAL,
+          appliedAt: originalDate,
+          externalUrl: 'mailto:careers@custom-portal-company.com?subject=JobApplication'
+        }
+      });
+
+      // Also record status history
+      await prisma.applicationStatusHistory.create({
+        data: {
+          applicationId: existingApp.id,
+          previousStatus: ApplicationStatus.HR_SCREEN,
+          newStatus: ApplicationStatus.TECHNICAL,
+          reason: 'Candidate cleared HR round'
+        }
+      });
+
+      // Mock open availability
+      JobAvailabilityService.verifyJobAvailability = async (): Promise<JobAvailabilityResult> => ({
+        status: 'OPEN',
+        confidence: 100,
+        evidence: 'Job is open',
+        checkedAt: new Date().toISOString()
+      });
+
+      // Candidate starts orchestration on this unsupported job
+      const attempt = await ApplicationOrchestratorService.startAttempt(
+        candidateUserA.id,
+        {
+          jobId: unsupportedJob.id,
+          resumeChoice: 'master'
+        }
+      );
+
+      // State transitions cleanly to REDIRECTED_TO_EMPLOYER
+      assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER');
+      assert.ok(attempt.submissionResult?.employerUrl.includes('mailto:careers@custom-portal-company.com'));
+
+      // Verify existing database record status, appliedAt, and resumeVersionId
+      const reloadedApp = await prisma.application.findUnique({
+        where: { id: existingApp.id },
+        include: { statusHistory: true }
+      });
+
+      assert.equal(reloadedApp?.status, ApplicationStatus.TECHNICAL, 'Status must remain TECHNICAL, not overwritten to READY_TO_APPLY');
+      assert.equal(reloadedApp?.resumeVersionId, seededResumeVersion.id, 'Existing resumeVersionId must remain unchanged');
+      assert.equal(reloadedApp?.appliedAt?.toISOString(), originalDate.toISOString(), 'appliedAt timestamp must remain preserved');
+      assert.equal(reloadedApp?.statusHistory.length, 1, 'Status history must be preserved');
+      assert.equal(reloadedApp?.statusHistory[0].newStatus, ApplicationStatus.TECHNICAL);
+    } finally {
+      JobAvailabilityService.verifyJobAvailability = origVerifyJobAvailability;
+      // Guaranteed cleanup inside finally
+      if (existingApp?.id) {
+        await prisma.applicationStatusHistory.deleteMany({ where: { applicationId: existingApp.id } });
+        await prisma.application.deleteMany({ where: { id: existingApp.id } });
+      }
+      if (seededResumeVersion?.id) {
+        await prisma.resumeVersion.deleteMany({ where: { id: seededResumeVersion.id } });
+      }
+      if (unsupportedJob?.id) {
+        await prisma.job.deleteMany({ where: { id: unsupportedJob.id } });
+      }
+    }
+  });
+
+  // TEST 14: Concurrent application creation handles Prisma P2002 race condition safely
+  test('14. Unsupported provider fallback safely handles concurrent P2002 unique constraint race', async () => {
+    let raceJob: any;
+    let raceApp: any;
+    const origVerifyJobAvailability = JobAvailabilityService.verifyJobAvailability;
+
+    try {
+      raceJob = await prisma.job.create({
+        data: {
+          companyId: testCompany.id,
+          title: 'Concurrent Race Portal Engineer',
+          description: 'Requires application through custom portal with high concurrency',
+          location: 'Remote',
+          employmentType: 'FULL_TIME',
+          status: 'ACTIVE',
+          sourceType: 'EXTERNAL',
+          sourceName: 'Race Portal',
+          contentHash: `hash_race_${Date.now()}`,
+          applicationUrl: 'mailto:concurrency@raceportal.test?subject=Apply',
+          sourceUrl: 'https://raceportal.test/careers'
+        }
+      });
+
+      // Mock open availability
+      JobAvailabilityService.verifyJobAvailability = async (): Promise<JobAvailabilityResult> => ({
+        status: 'OPEN',
+        confidence: 100,
+        evidence: 'Job is open',
+        checkedAt: new Date().toISOString()
+      });
+
+      // Hook prisma.application.create on the first attempt to simulate a concurrent insert colliding with P2002
+      const originalCreate = prisma.application.create;
+      let intercepted = false;
+
+      (prisma.application as any).create = async (args: any) => {
+        if (!intercepted && args.data?.jobId === raceJob.id) {
+          intercepted = true;
+          // Concurrently insert the record in the background before create finishes
+          raceApp = await originalCreate.call(prisma.application, {
+            data: {
+              candidateProfileId: candidateUserA.candidateProfile.id,
+              jobId: raceJob.id,
+              status: ApplicationStatus.OFFER,
+              appliedAt: new Date('2026-11-05T08:00:00Z'),
+              externalUrl: 'mailto:concurrency@raceportal.test?subject=Apply'
+            }
+          });
+
+          // Throw simulated Prisma P2002 Unique Constraint violation error
+          const p2002Error: any = new Error('Unique constraint failed on the fields: (`candidateProfileId`,`jobId`)');
+          p2002Error.code = 'P2002';
+          p2002Error.meta = { target: ['candidateProfileId', 'jobId'] };
+          throw p2002Error;
+        }
+        return originalCreate.call(prisma.application, args);
+      };
+
+      try {
+        const attempt = await ApplicationOrchestratorService.startAttempt(
+          candidateUserA.id,
+          {
+            jobId: raceJob.id,
+            resumeChoice: 'master'
+          }
+        );
+
+        assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER');
+
+        // Confirm that the application created by the concurrent request was recovered and its OFFER status preserved
+        const reloaded = await prisma.application.findUnique({
+          where: { id: raceApp.id }
+        });
+
+        assert.ok(reloaded, 'Application must exist and be recovered');
+        assert.equal(reloaded?.status, ApplicationStatus.OFFER, 'Existing OFFER status must be preserved despite P2002 race recovery');
+        assert.equal(reloaded?.appliedAt?.toISOString(), new Date('2026-11-05T08:00:00Z').toISOString(), 'appliedAt must be preserved');
+      } finally {
+        prisma.application.create = originalCreate;
+      }
+    } finally {
+      JobAvailabilityService.verifyJobAvailability = origVerifyJobAvailability;
+      if (raceApp?.id) {
+        await prisma.applicationStatusHistory.deleteMany({ where: { applicationId: raceApp.id } });
+        await prisma.application.deleteMany({ where: { id: raceApp.id } });
+      }
+      if (raceJob?.id) {
+        await prisma.job.deleteMany({ where: { id: raceJob.id } });
+      }
+    }
   });
 });
