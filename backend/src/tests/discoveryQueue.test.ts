@@ -15,11 +15,33 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
   };
   const adminToken = signAccessToken(adminPayload);
 
-  before(async () => {
-    // Clean any prior test items
+  // Track exact task IDs created by this test suite execution
+  const createdTaskIds = new Set<string>();
+
+  const cleanupTestRecords = async () => {
+    const idsToDelete = Array.from(createdTaskIds);
+    if (idsToDelete.length === 0) return;
+
     await prisma.bulkSourceItem.deleteMany({
-      where: { bulkJobId: MANUAL_DISCOVERY_BATCH_ID }
+      where: {
+        id: { in: idsToDelete }
+      }
     }).catch(() => {});
+  };
+
+  before(async () => {
+    // Pause background worker processing during queue contract tests to isolate queue state
+    DiscoveryQueueService.setWorkerPausedForTest(true);
+  });
+
+  after(async () => {
+    try {
+      // Clean only exact records created by this test suite
+      await cleanupTestRecords();
+    } finally {
+      // Unpause background worker unconditionally even if cleanup or tests fail
+      DiscoveryQueueService.setWorkerPausedForTest(false);
+    }
   });
 
   it('1. POST /api/v1/admin/job-sources/discover responds with 202 and taskId immediately', async () => {
@@ -31,6 +53,7 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
     assert.strictEqual(res.status, 202);
     assert.strictEqual(res.body.success, true);
     assert.ok(res.body.taskId);
+    createdTaskIds.add(res.body.taskId);
     assert.strictEqual(res.body.status, 'QUEUED');
   });
 
@@ -42,6 +65,7 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
 
     assert.strictEqual(resB.status, 202);
     assert.ok(resB.body.taskId);
+    createdTaskIds.add(resB.body.taskId);
 
     // Fetch queue tasks
     const tasksRes = await supertest(app)
@@ -65,6 +89,9 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
 
     assert.strictEqual(resDuplicate.status, 200);
     assert.strictEqual(resDuplicate.body.isDuplicate, true);
+    if (resDuplicate.body.task?.id) {
+      createdTaskIds.add(resDuplicate.body.task.id);
+    }
   });
 
   it('4. Admin can cancel a queued task', async () => {
@@ -75,6 +102,7 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
       .send({ url: 'https://example-test-company-c.com/careers' });
 
     assert.strictEqual(resC.status, 202);
+    createdTaskIds.add(resC.body.taskId);
 
     // Cancel task C
     const cancelRes = await supertest(app)
@@ -93,6 +121,7 @@ describe('Discovery Queue & Non-Blocking API Test Suite', () => {
 
     const taskId = resD.body.taskId || resD.body.task?.id;
     assert.ok(taskId, 'taskId must be defined');
+    createdTaskIds.add(taskId);
 
     const cancelRes = await supertest(app)
       .post(`/api/v1/admin/job-sources/discovery-tasks/${taskId}/cancel`)

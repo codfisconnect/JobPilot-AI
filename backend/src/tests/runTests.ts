@@ -3,21 +3,24 @@ import { JobParserService } from '../parsers/job.parser.js';
 import { MatchingEngine } from '../analyzers/matching.engine.js';
 import { ResumeTailorService } from '../generators/resume.generator.js';
 import { demoCandidates, demoJobs } from '../database/seed.js';
+import { setupMockDiscoveryNetwork, restoreMockDiscoveryNetwork } from './helpers/mockDiscoveryNetwork.js';
 
 async function runTestSuite() {
-  console.log('--- Running JobPilot AI Critical Backend Test Suite ---\n');
-  let passed = 0;
-  let total = 0;
+  setupMockDiscoveryNetwork();
+  try {
+    console.log('--- Running JobPilot AI Critical Backend Test Suite ---\n');
+    let passed = 0;
+    let total = 0;
 
-  function assert(condition: boolean, desc: string) {
-    total++;
-    if (condition) {
-      console.log(`[PASS] ${desc}`);
-      passed++;
-    } else {
-      console.error(`[FAIL] ${desc}`);
+    function assert(condition: boolean, desc: string) {
+      total++;
+      if (condition) {
+        console.log(`[PASS] ${desc}`);
+        passed++;
+      } else {
+        console.error(`[FAIL] ${desc}`);
+      }
     }
-  }
 
   // Test 1: Resume deterministic rule-based parsing
   const rawResumeText = `
@@ -505,6 +508,9 @@ Skills: Python, Django
   } else {
     process.exit(1);
   }
+} finally {
+  restoreMockDiscoveryNetwork();
+}
 }
 
 runTestSuite().catch(err => {

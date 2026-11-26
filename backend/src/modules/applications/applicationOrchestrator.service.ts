@@ -60,10 +60,13 @@ export class ApplicationOrchestratorService {
       throw new NotFoundError(`Job not found with ID '${dto.jobId}'`);
     }
 
-    // Check Job Availability: Block application if job is confirmed closed
-    const availability = JobAvailabilityService.detectAvailability(job);
+    // Check Job Availability: Live verify availability and block application if job is confirmed closed
+    const availability = await JobAvailabilityService.verifyJobAvailability(job.id, true);
     if (availability.status === 'CLOSED') {
-      throw new BadRequestError(`This job posting is closed and no longer accepting applications (${availability.evidence}).`);
+      throw new BadRequestError('This job is no longer accepting applications. The employer has closed this opportunity.', {
+        reason: availability.evidence,
+        availabilityStatus: 'CLOSED'
+      });
     }
 
     // 3. Idempotency & Duplicate Application Check
@@ -206,27 +209,75 @@ export class ApplicationOrchestratorService {
           }
         }
 
-        const appRecord = await prisma.application.upsert({
+        // Check if an existing application already exists for this candidate and job
+        const existingAppRecord = await prisma.application.findUnique({
           where: {
             candidateProfileId_jobId: {
               candidateProfileId: profile.id,
               jobId: job.id
             }
-          },
-          create: {
-            candidateProfileId: profile.id,
-            jobId: job.id,
-            status: ApplicationStatus.READY_TO_APPLY,
-            resumeVersionId: validResumeVersionId,
-            appliedAt: new Date(),
-            externalUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl
-          },
-          update: {
-            status: ApplicationStatus.READY_TO_APPLY,
-            resumeVersionId: validResumeVersionId,
-            externalUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl
           }
         });
+
+        let appRecord: any;
+
+        if (existingAppRecord) {
+          // Preserve existing application status and history; only update externalUrl and resumeVersionId if unassigned
+          appRecord = await prisma.application.update({
+            where: { id: existingAppRecord.id },
+            data: {
+              externalUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl,
+              ...(existingAppRecord.resumeVersionId ? {} : { resumeVersionId: validResumeVersionId })
+            }
+          });
+        } else {
+          // Create new application with status READY_TO_APPLY, handling concurrent P2002 race condition safely
+          try {
+            appRecord = await prisma.application.create({
+              data: {
+                candidateProfileId: profile.id,
+                jobId: job.id,
+                status: ApplicationStatus.READY_TO_APPLY,
+                resumeVersionId: validResumeVersionId,
+                appliedAt: new Date(),
+                externalUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl
+              }
+            });
+          } catch (createErr: any) {
+            const target = createErr?.meta?.target;
+            const isCandidateJobConflict = Array.isArray(target)
+              ? (target.includes('candidateProfileId') && target.includes('jobId')) ||
+                (target.includes('candidate_profile_id') && target.includes('job_id'))
+              : typeof target === 'string' &&
+                ((target.includes('candidateProfileId') && target.includes('jobId')) ||
+                 (target.includes('candidate_profile_id') && target.includes('job_id')));
+
+            if (createErr?.code === 'P2002' && isCandidateJobConflict) {
+              // Re-fetch existing application created by concurrent request and preserve its status & history
+              const concurrentAppRecord = await prisma.application.findUnique({
+                where: {
+                  candidateProfileId_jobId: {
+                    candidateProfileId: profile.id,
+                    jobId: job.id
+                  }
+                }
+              });
+              if (concurrentAppRecord) {
+                appRecord = await prisma.application.update({
+                  where: { id: concurrentAppRecord.id },
+                  data: {
+                    externalUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl,
+                    ...(concurrentAppRecord.resumeVersionId ? {} : { resumeVersionId: validResumeVersionId })
+                  }
+                });
+              } else {
+                throw createErr;
+              }
+            } else {
+              throw createErr;
+            }
+          }
+        }
 
         attempt.submissionResult = {
           confirmationNumber: `EXT-${appRecord.id.substring(0, 8).toUpperCase()}`,

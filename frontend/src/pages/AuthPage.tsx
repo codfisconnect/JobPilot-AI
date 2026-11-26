@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { PilotMamaLogo } from '../components/branding/PilotMamaLogo';
 import { normalizeApiError } from '../utils/errorUtils';
+import { LocationInput } from '../components/common/LocationInput';
 import {
   Mail,
   Lock,
@@ -71,9 +72,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   // Candidate Registration Fields
   const [candidateMobile, setCandidateMobile] = useState('');
-  const [candidateLocation, setCandidateLocation] = useState('Bangalore, India');
-  const [candidateExperience, setCandidateExperience] = useState('3');
-  const [candidateDesignation, setCandidateDesignation] = useState('Software Engineer');
+  const [candidateLocation, setCandidateLocation] = useState('');
+  const [candidateExperience, setCandidateExperience] = useState('');
+  const [candidateDesignation, setCandidateDesignation] = useState('');
 
   // Employer Registration Fields
   const [employerContactPerson, setEmployerContactPerson] = useState('');
@@ -238,6 +239,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
 
     if (
+      normalized.code === 'EMAIL_SEND_FAILED' ||
+      userMsg.toLowerCase().includes("couldn't deliver the verification code") ||
+      userMsg.toLowerCase().includes('email delivery failed')
+    ) {
+      userMsg = "We couldn't deliver the verification code to your email. Please check your email address or try again in a few moments.";
+      setLocalError(userMsg);
+      return;
+    }
+
+    if (
       normalized.code === 'TOO_MANY_REQUESTS' ||
       userMsg.toLowerCase().includes('before requesting a new code') ||
       userMsg.toLowerCase().includes('wait')
@@ -281,6 +292,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       const normalized = normalizeApiError(err);
       let userMsg = normalized.message;
       if (
+        normalized.code === 'EMAIL_SEND_FAILED' ||
+        userMsg.toLowerCase().includes("couldn't deliver the verification code") ||
+        userMsg.toLowerCase().includes('email delivery failed')
+      ) {
+        userMsg = "We couldn't deliver the verification code to your email. Please check your email address or try again in a few moments.";
+      } else if (
         normalized.code === 'TOO_MANY_REQUESTS' ||
         userMsg.toLowerCase().includes('before requesting a new code') ||
         userMsg.toLowerCase().includes('wait')
@@ -353,6 +370,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
    */
   const handleVerifyOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setLocalError(null);
     setSuccessNotice(null);
     clearError();
@@ -370,14 +389,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
     }
 
+    const abortController = new AbortController();
+    let timeoutTriggered = false;
+    const timeoutId = setTimeout(() => {
+      timeoutTriggered = true;
+      abortController.abort();
+    }, 15000);
+
     try {
       setIsSubmitting(true);
+
       if (otpPurpose === 'PASSWORD_RESET') {
         await resetPassword({
           email: email.trim().toLowerCase(),
           code: cleanCode,
           newPassword
-        });
+        }, { signal: abortController.signal });
         setSuccessNotice('Password reset successful! Please sign in with your new password.');
         setMode('login');
         setLoginMethod('password');
@@ -391,12 +418,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         code: cleanCode,
         purpose: otpPurpose,
         fullName: fullName.trim() || undefined
-      });
+      }, { signal: abortController.signal });
 
       if (onSuccess) {
         onSuccess();
       }
     } catch (err: any) {
+      const isAbort = timeoutTriggered || err?.name === 'AbortError' || err?.code === 'ABORT_ERR';
+      if (isAbort) {
+        setLocalError('Verification request timed out. Please check your connection and try again.');
+        return;
+      }
+
       const normalized = normalizeApiError(err);
       let userMsg = normalized.message;
       if (userMsg.toLowerCase().includes('expired')) {
@@ -408,6 +441,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
       setLocalError(userMsg);
     } finally {
+      clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
@@ -431,7 +465,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setSuccessNotice('Verification code sent to your email.');
     } catch (err: any) {
       const normalized = normalizeApiError(err);
+      let userMsg = normalized.message;
       if (
+        normalized.code === 'EMAIL_SEND_FAILED' ||
+        userMsg.toLowerCase().includes("couldn't deliver the verification code") ||
+        userMsg.toLowerCase().includes('email delivery failed')
+      ) {
+        setLocalError("We couldn't deliver the verification code to your email. Please try again in a few moments.");
+      } else if (
         normalized.code === 'TOO_MANY_REQUESTS' ||
         normalized.message.toLowerCase().includes('wait')
       ) {
@@ -589,6 +630,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 type="button"
                 className="auth-error-action-btn"
                 onClick={() => {
+                  const targetEmail = regRole === 'EMPLOYER' ? (employerWorkEmail.trim() || email.trim()) : email.trim();
+                  if (targetEmail) {
+                    setEmail(targetEmail);
+                  }
                   switchMode('login');
                   setLoginMethod('password');
                 }}
@@ -967,20 +1012,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <label className="auth-label" htmlFor="auth-candidate-location">
                     Current Location
                   </label>
-                  <div className="auth-input-wrap">
-                    <MapPin size={18} className="auth-input-icon" aria-hidden="true" />
-                    <input
-                      id="auth-candidate-location"
-                      name="location"
-                      type="text"
-                      required
-                      className="auth-input"
-                      placeholder="Bangalore, Karnataka, India"
-                      value={candidateLocation}
-                      onChange={e => setCandidateLocation(e.target.value)}
-                      disabled={isSubmitting}
-                    />
-                  </div>
+                  <LocationInput
+                    id="auth-candidate-location"
+                    name="location"
+                    required
+                    inputClassName="auth-input"
+                    placeholder="e.g. Bangalore, Karnataka, India"
+                    value={candidateLocation}
+                    onChange={setCandidateLocation}
+                    disabled={isSubmitting}
+                  />
                 </div>
 
                 <div className="auth-grid-2">
@@ -996,7 +1037,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         type="text"
                         required
                         className="auth-input"
-                        placeholder="e.g. QA Automation Engineer"
+                        placeholder="e.g. Software Engineer"
                         value={candidateDesignation}
                         onChange={e => setCandidateDesignation(e.target.value)}
                         disabled={isSubmitting}
@@ -1018,7 +1059,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         max="40"
                         required
                         className="auth-input"
-                        placeholder="3"
+                        placeholder="e.g. 3"
                         value={candidateExperience}
                         onChange={e => setCandidateExperience(e.target.value)}
                         disabled={isSubmitting}

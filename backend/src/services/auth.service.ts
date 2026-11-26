@@ -259,15 +259,12 @@ export class AuthService {
   }
 
   /**
-   * Password login (with verified-email enforcement)
+   * Password login (direct session issue with Argon2 verification)
    */
   async login(data: {
     email: string;
     password: string;
-  }): Promise<
-    | AuthSessionResult
-    | { requiresOtp: true; email: string; message: string; cooldownSeconds: number }
-  > {
+  }): Promise<AuthSessionResult> {
     const normalizedEmail = AuthService.validateEmail(data.email);
     const user = await this.userRepo.findByEmail(normalizedEmail);
 
@@ -283,30 +280,6 @@ export class AuthService {
 
     if (!user.isActive && user.emailVerified) {
       throw new UnauthorizedError('Your account has been deactivated. Please contact support.');
-    }
-
-    // SECURITY POLICY: If candidate email is not yet verified, require OTP verification before session issue
-    if (!user.emailVerified) {
-      let message = 'Your email address is not yet verified. A verification code has been dispatched to your inbox.';
-      let cooldownSeconds = 60;
-      try {
-        const sent = await OtpService.generateAndSendOtp(
-          normalizedEmail,
-          OtpPurpose.SIGNUP
-        );
-        message = sent.message;
-        cooldownSeconds = sent.cooldownSeconds;
-      } catch (otpErr: any) {
-        // If recent OTP was already dispatched (e.g. at registration a moment ago), inform candidate cleanly
-        message = otpErr.message || 'Please check your email for your verification code.';
-      }
-
-      return {
-        requiresOtp: true,
-        email: normalizedEmail,
-        message,
-        cooldownSeconds
-      };
     }
 
     return this.issueUserTokens(user);

@@ -23,7 +23,9 @@ export interface PaginatedResponse<T> {
   pagination: ApiResponsePagination;
 }
 
-const API_V1_BASE = (import.meta.env?.VITE_API_URL) || (import.meta.env?.PROD ? 'https://jobpilot-ai-backend-a8h6.onrender.com/api/v1' : '/api/v1');
+const CLOUD_RUN_PROD_API = 'https://pilotmama-api-318878936821.asia-south1.run.app/api/v1';
+
+const API_V1_BASE = (import.meta.env?.VITE_API_URL) || (import.meta.env?.PROD ? CLOUD_RUN_PROD_API : '/api/v1');
 
 export class ApiClient {
   private accessToken: string | null = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_access_token') : null;
@@ -314,10 +316,14 @@ export class ApiClient {
     return res;
   }
 
-  async verifyOtp(data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string }): Promise<AuthResponse> {
+  async verifyOtp(
+    data: { email: string; code: string; purpose?: string; fullName?: string; newPassword?: string },
+    options: { signal?: AbortSignal } = {}
+  ): Promise<AuthResponse> {
     const res = await this.request<AuthResponse>('/auth/verify-otp', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
+      signal: options.signal
     });
     if (res.accessToken) {
       this.setToken(res.accessToken);
@@ -356,10 +362,14 @@ export class ApiClient {
     return res;
   }
 
-  async resetPassword(data: { email: string; code: string; newPassword: string }): Promise<{ message: string }> {
+  async resetPassword(
+    data: { email: string; code: string; newPassword: string },
+    options: { signal?: AbortSignal } = {}
+  ): Promise<{ message: string }> {
     return this.request<{ message: string }>('/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
+      signal: options.signal
     });
   }
 

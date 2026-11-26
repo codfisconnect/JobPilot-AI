@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import './ProfilePage.css';
 import { ResumeUploadManager } from '../components/profile/ResumeUploadManager';
+import { LocationInput } from '../components/common/LocationInput';
 
 export const ProfilePage: React.FC = () => {
   const { activeCandidate, updateActiveCandidate, refreshCandidates, showToast } = useApp();
@@ -448,10 +449,11 @@ export const ProfilePage: React.FC = () => {
             <div className="form-row">
               <div className="form-group">
                 <label>Current Location (City, Country)</label>
-                <input
-                  type="text"
-                  value={profile.location}
-                  onChange={e => setProfile({ ...profile, location: e.target.value })}
+                <LocationInput
+                  id="profile-location"
+                  placeholder="e.g. Bangalore, Karnataka, India"
+                  value={profile.location || ''}
+                  onChange={(val) => setProfile({ ...profile, location: val })}
                 />
               </div>
               <div className="form-group">

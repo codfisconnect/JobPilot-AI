@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Careers & Trainer Applications — Codfis Technologies</title>
+  <meta name="description" content="Explore open software engineering, QA, and mentoring positions at Codfis Technologies or apply to become a Technical Trainer.">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/codfis-v2.css">
+  <style>
+    .page-hero {
+      padding: 5.5rem 0 3.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .jobs-filter-bar {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    .job-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .job-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .job-item:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: var(--surface-card);
+    }
+    .job-meta {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      flex-wrap: wrap;
+    }
+    .job-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .modal-backdrop.active {
+      display: flex;
+    }
+    .modal-content {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 640px;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2rem 2.25rem;
+      position: relative;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 2.25rem;
+      height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: var(--transition);
+      z-index: 10;
+    }
+    .modal-close:hover {
+      color: #fff;
+      border-color: var(--text-muted);
+      background: var(--surface-card);
+    }
+
+    /* Neutral Compact Info Banner */
+    .info-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-bottom: 1.15rem;
+    }
+    .info-banner svg {
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1rem;
+      margin-top: 0.15rem;
+      fill: var(--accent);
+    }
+    .info-banner-text {
+      flex: 1;
+    }
+
+    .form-optional-tag {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-weight: normal;
+      margin-left: 0.25rem;
+    }
+
+    @media (max-width: 768px) {
+      .job-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.25rem;
+      }
+      .modal-backdrop {
+        padding: 0.5rem;
+        align-items: flex-end;
+      }
+      .modal-content {
+        max-height: 92vh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        padding: 1.5rem 1.15rem 1.75rem;
+      }
+      .modal-close {
+        top: 0.85rem;
+        right: 0.85rem;
+        width: 2.25rem;
+        height: 2.25rem;
+      }
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .modal-backdrop {
+        padding: 0;
+      }
+      .modal-content {
+        max-height: 95vh;
+        border-radius: 14px 14px 0 0;
+        padding: 1.25rem 1rem 1.5rem;
+      }
+      .info-banner {
+        padding: 0.55rem 0.75rem;
+        font-size: 0.8rem;
+        margin-bottom: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="container nav-container">
+      <a href="index.html" class="brand-logo">
+        <img src="images/Codfis-logo-latest.png" alt="Codfis Technologies">
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="software-development.html">Software Development</a>
+        <a href="training.html">Training</a>
+        <a href="careers.html" class="active">Careers</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+      <div class="nav-cta-group">
+        <button id="themeToggleBtn" class="theme-toggle" aria-label="Toggle color theme" title="Toggle theme">
+          <span class="theme-icon">🌙</span>
+        </button>
+        <a href="#trainer-section" class="btn btn-secondary btn-sm">Become a Trainer</a>
+        <a href="admin.html" class="btn btn-secondary btn-sm">Admin</a>
+        <button class="mobile-toggle" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer">
+    <a href="index.html">Home</a>
+    <a href="software-development.html">Software Development</a>
+    <a href="training.html">Training</a>
+    <a href="careers.html">Careers</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+    <a href="#trainer-section" class="btn btn-secondary" style="margin-top: 1rem;">Become a Trainer</a>
+    <a href="admin.html" class="btn btn-secondary">Admin Login</a>
+  </div>
+
+  <main>
+    <!-- PAGE HERO -->
+    <section class="page-hero">
+      <div class="container" style="max-width: 860px;">
+        <div class="section-tag">Careers at Codfis</div>
+        <h1>Build software with engineers who care about craft.</h1>
+        <p style="font-size: 1.15rem; margin-top: 1rem; line-height: 1.6; color: var(--text-muted);">
+          Join our engineering team or share your expertise as a technical trainer.
+        </p>
+        <div style="margin-top: 1.75rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+          <a href="#open-positions" class="btn btn-primary btn-lg">View Open Positions</a>
+          <a href="#trainer-section" class="btn btn-secondary btn-lg">Become a Trainer</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPEN POSITIONS -->
+    <section class="section" id="open-positions" style="scroll-margin-top: 80px; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-tag">Open Roles</div>
+          <h2>Current Openings</h2>
+          <p>Explore full-time engineering and quality assurance positions.</p>
+        </div>
+
+        <div class="jobs-filter-bar">
+          <input type="text" id="jobSearch" class="form-control" placeholder="Search by role or skill (e.g. Playwright, Node, React)..." style="flex: 1; min-width: 240px;">
+          <select id="departmentFilter" class="form-select" style="min-width: 200px;">
+            <option value="All">All Departments</option>
+            <option value="Software Engineering">Software Engineering</option>
+            <option value="Quality Assurance">Quality Assurance</option>
+            <option value="Software Training">Software Training</option>
+          </select>
+        </div>
+
+        <div id="jobLoading" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+          Loading positions...
+        </div>
+
+        <div id="jobList" class="job-list" style="display: none;"></div>
+
+        <div id="jobEmpty" style="display: none; text-align: center; padding: 2.5rem 1.5rem; background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-md);">
+          <h3 style="font-size: 1.25rem;">No current openings matching your criteria.</h3>
+          <p style="margin: 0.5rem 0 1.25rem; color: var(--text-muted); font-size: 0.95rem;">Please check back soon or submit your profile via our trainer application below.</p>
+          <a href="#trainer-section" class="btn btn-outline btn-sm">Explore Trainer Opportunities ↓</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- BECOME A TRAINER SECTION (Compact & Collapsible) -->
+    <section class="section" id="trainer-section" style="scroll-margin-top: 80px;">
+      <div class="container" style="max-width: 800px;">
+        <div class="card" style="padding: 2.25rem 2rem; text-align: center;" id="trainerTeaserBox">
+          <div class="section-tag" style="margin-bottom: 0.5rem;">Trainer Application</div>
+          <h2 style="font-size: 1.75rem; margin-bottom: 0.5rem;">Become a Technical Trainer</h2>
+          <p style="color: var(--text-muted); max-width: 540px; margin: 0 auto 1.5rem; font-size: 0.98rem; line-height: 1.55;">
+            Share your expertise. Help the next generation of developers grow.
+          </p>
+          <button type="button" id="toggleTrainerBtn" class="btn btn-primary btn-lg" onclick="toggleTrainerForm()">
+            Apply as a Trainer ↓
+          </button>
+        </div>
+
+        <div class="card" id="trainerFormContainer" style="display: none; margin-top: 1.5rem; padding: 2.25rem 2rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+            <div>
+              <h3 style="margin-bottom: 0.25rem;">Trainer Application Form</h3>
+              <p style="font-size: 0.88rem; color: var(--text-muted);">Provide your professional details and domain expertise.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleTrainerForm()">Close ✕</button>
+          </div>
+
+          <form id="trainerForm" enctype="multipart/form-data">
+            <div id="trainerAlert" class="alert" style="display: none;"></div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Full Name <span class="required">*</span></label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Sarah Jenkins" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Email Address <span class="required">*</span></label>
+                <input type="email" name="email" class="form-control" placeholder="you@domain.com" required>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Phone Number <span class="required">*</span></label>
+                <input type="tel" name="phone" class="form-control" placeholder="+91 9876543210" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Current Location</label>
+                <input type="text" name="location" class="form-control" placeholder="e.g. Chennai, Bangalore, Remote">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Primary Technology / Domain <span class="required">*</span></label>
+                <input type="text" name="primaryTech" class="form-control" placeholder="e.g. Playwright, Selenium Java, React, SQL" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Years of Industry Experience <span class="required">*</span></label>
+                <input type="text" name="experience" class="form-control" placeholder="e.g. 5 years" required>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Current Role &amp; Company</label>
+                <input type="text" name="currentRole" class="form-control" placeholder="e.g. Senior QA Engineer at FinTech Corp">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">LinkedIn Profile URL</label>
+                <input type="url" name="linkedIn" class="form-control" placeholder="https://linkedin.com/in/username">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Preferred Training Topics</label>
+              <input type="text" name="preferredTopics" class="form-control" placeholder="e.g. API Automation, CI/CD with Playwright, TestNG Framework Design">
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Availability</label>
+                <select name="availability" class="form-select">
+                  <option value="Weekends Only">Weekends Only</option>
+                  <option value="Weekday Evenings">Weekday Evenings</option>
+                  <option value="Flexible / Full-time">Flexible / Full-time</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Expected Compensation</label>
+                <input type="text" name="expectedCompensation" class="form-control" placeholder="e.g. Per hour or cohort rate">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Attach Resume / CV <span class="form-optional-tag">(PDF, DOC, DOCX up to 2 MB)</span></label>
+              <input type="file" id="trainer_resume" name="resume" class="form-control" accept=".pdf,.doc,.docx">
+              <div id="trainerResumeFileInfo" style="display: none; margin-top: 0.5rem; font-size: 0.85rem; padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: var(--accent);"></div>
+              <div id="trainerResumeFileError" style="display: none; margin-top: 0.5rem; font-size: 0.85rem; padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #f87171;"></div>
+              <div class="form-help">Optional for trainers with complete LinkedIn profile links. Maximum size: 2 MB (2,097,152 bytes).</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Additional Information / Teaching Philosophy</label>
+              <textarea name="additionalInfo" class="form-control" rows="3" placeholder="Tell us about previous mentoring experience or topics you enjoy explaining..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+              <button type="submit" id="trainerSubmitBtn" class="btn btn-primary btn-lg" style="flex: 1;">
+                Submit Application
+              </button>
+              <button type="button" class="btn btn-secondary btn-lg" onclick="toggleTrainerForm()">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- JOB APPLICATION MODAL -->
+  <div id="jobModal" class="modal-backdrop">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeJobModal()">&times;</button>
+      
+      <div id="jobDetailView">
+        <div id="modalJobBadge" class="badge badge-yellow" style="margin-bottom: 0.75rem;">Department</div>
+        <h2 id="modalJobTitle">Job Title</h2>
+        <div id="modalJobMeta" class="job-meta" style="margin: 0.75rem 0 1.5rem;"></div>
+
+        <div style="margin-bottom: 1.5rem;">
+          <h4>Role Description</h4>
+          <p id="modalJobDesc" style="margin-top: 0.5rem; font-size: 0.92rem;"></p>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+          <h4>Requirements & Qualifications</h4>
+          <p id="modalJobReqs" style="margin-top: 0.5rem; font-size: 0.92rem;"></p>
+        </div>
+
+        <div style="margin-bottom: 2rem;">
+          <h4>Required Skills</h4>
+          <div id="modalJobSkills" style="margin-top: 0.5rem; font-family: monospace; font-size: 0.88rem; color: var(--accent);"></div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" style="width: 100%;" onclick="showJobApplicationForm()">
+          Apply for this Position →
+        </button>
+      </div>
+
+      <!-- Application Form View inside Modal -->
+      <div id="jobFormView" style="display: none;">
+        <button class="btn btn-secondary btn-sm" onclick="backToJobDetails()" style="margin-bottom: 1.5rem;">
+          ← Back to Role Details
+        </button>
+        <h3>Apply: <span id="formJobTitle" class="text-accent"></span></h3>
+        <p style="font-size: 0.9rem; margin-bottom: 1.5rem;">Please provide your details below. We review applications on a rolling basis.</p>
+
+        <form id="jobApplicationForm" enctype="multipart/form-data">
+          <div id="applicationAlert" class="alert"></div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="app_fullName">Full Name <span class="required">*</span></label>
+              <input type="text" id="app_fullName" name="fullName" class="form-control" required placeholder="Full Name">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="app_email">Email Address <span class="required">*</span></label>
+              <input type="email" id="app_email" name="email" class="form-control" required placeholder="you@domain.com">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="app_phone">Phone Number <span class="required">*</span></label>
+              <input type="tel" id="app_phone" name="phone" class="form-control" required placeholder="+91 9876543210">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="app_location">Current Location</label>
+              <input type="text" id="app_location" name="location" class="form-control" placeholder="e.g. Chennai, Remote">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="app_experience">Total Experience</label>
+              <input type="text" id="app_experience" name="experience" class="form-control" placeholder="e.g. 3.5 years">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="app_currentCompany">Current Company</label>
+              <input type="text" id="app_currentCompany" name="currentCompany" class="form-control" placeholder="Current employer (optional)">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="app_noticePeriod">Notice Period</label>
+              <input type="text" id="app_noticePeriod" name="noticePeriod" class="form-control" placeholder="e.g. Immediate / 30 days">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="app_expectedSalary">Expected CTC / Salary</label>
+              <input type="text" id="app_expectedSalary" name="expectedSalary" class="form-control" placeholder="e.g. ₹10 LPA">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="app_linkedIn">LinkedIn Profile <span class="form-optional-tag">(or Portfolio below)</span></label>
+              <input type="url" id="app_linkedIn" name="linkedIn" class="form-control" placeholder="https://linkedin.com/in/username">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="app_github">GitHub / Portfolio URL <span class="form-optional-tag">(or LinkedIn)</span></label>
+              <input type="url" id="app_github" name="github" class="form-control" placeholder="https://github.com/username">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="app_resume">Resume / CV <span class="form-optional-tag">(Optional &mdash; PDF, DOC, DOCX up to 2 MB)</span></label>
+            <input type="file" id="app_resume" name="resume" class="form-control" accept=".pdf,.doc,.docx" style="padding: 0.5rem 0.75rem;">
+            <div id="resumeFileInfo" style="display: none; margin-top: 0.5rem; font-size: 0.85rem; padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: var(--accent);"></div>
+            <div id="resumeFileError" style="display: none; margin-top: 0.5rem; font-size: 0.85rem; padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #f87171;"></div>
+            <div class="form-help" style="margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-dim);">Supported formats: PDF (.pdf), Word (.doc, .docx). Maximum size: exactly 2 MB (2,097,152 bytes).</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="app_coverLetter">Cover Letter / Note</label>
+            <textarea id="app_coverLetter" name="coverLetter" class="form-control" rows="3" placeholder="Briefly introduce yourself and why you're a strong fit for this role..."></textarea>
+          </div>
+
+          <button type="submit" id="jobSubmitBtn" class="btn btn-primary btn-lg" style="width: 100%;">
+            Submit Application
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Footer -->
+  <footer class="footer">
+    <div class="container footer-compact-grid">
+      <div class="footer-brand-side">
+        <a href="index.html" class="brand-logo" style="margin-bottom: 0.75rem;" aria-label="Codfis Technologies Home">
+          <img src="images/Codfis-logo-latest.png" alt="Codfis Technologies" class="logo-dark-theme" width="160" height="64">
+          <img src="images/Codfis-logo-dark.png" alt="Codfis Technologies" class="logo-light-theme" width="160" height="64">
+        </a>
+        <p class="footer-tagline">
+          Engineering custom software and training modern technology professionals in Chennai, India.
+        </p>
+      </div>
+
+      <div class="footer-links-side">
+        <div class="footer-link-group">
+          <h5>Services</h5>
+          <ul>
+            <li><a href="software-development.html">Software Development</a></li>
+            <li><a href="training.html">Software Training</a></li>
+            <li><a href="training-tracks.html">Browse Tracks</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-link-group">
+          <h5>Company</h5>
+          <ul>
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="careers.html">Careers</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-link-group">
+          <h5>Direct Contact</h5>
+          <ul>
+            <li><a href="https://wa.me/919884770747" target="_blank" rel="noopener" class="text-accent">WhatsApp: +91 98847 70747</a></li>
+            <li><a href="mailto:HR@codfis.com">HR@codfis.com</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <div>© 2026 Codfis Technologies. All rights reserved.</div>
+      <div>Careers & Recruitment Platform</div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    let allJobs = [];
+    let currentSelectedJob = null;
+
+    function toggleTrainerForm() {
+      const teaser = document.getElementById('trainerTeaserBox');
+      const formCont = document.getElementById('trainerFormContainer');
+      const isHidden = formCont.style.display === 'none';
+      if (isHidden) {
+        formCont.style.display = 'block';
+        teaser.style.display = 'none';
+        formCont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        formCont.style.display = 'none';
+        teaser.style.display = 'block';
+        teaser.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    async function loadJobs() {
+      const loadingEl = document.getElementById('jobLoading');
+      const listEl = document.getElementById('jobList');
+      const emptyEl = document.getElementById('jobEmpty');
+      const deptFilter = document.getElementById('departmentFilter').value;
+      const search = document.getElementById('jobSearch').value.trim();
+
+      loadingEl.style.display = 'block';
+      listEl.style.display = 'none';
+      emptyEl.style.display = 'none';
+
+      try {
+        const params = new URLSearchParams();
+        if (deptFilter !== 'All') params.append('department', deptFilter);
+        if (search) params.append('search', search);
+
+        let data = null;
+        let res = null;
+
+        try {
+          res = await fetch(`/api/jobs?${params.toString()}`);
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch (e) {
+          console.warn('Primary /api/jobs fetch failed, attempting fallback...', e);
+        }
+
+        // Production Vercel static fallback if /api/jobs is unavailable
+        if (!data || !data.success) {
+          const fallbackRes = await fetch('/api/jobs.json');
+          if (fallbackRes.ok) {
+            data = await fallbackRes.json();
+          }
+        }
+
+        loadingEl.style.display = 'none';
+
+        if (data && data.success && Array.isArray(data.data)) {
+          let jobs = data.data;
+
+          // Client-side filtering in case static JSON was loaded directly
+          if (deptFilter !== 'All') {
+            jobs = jobs.filter(j => j.department === deptFilter);
+          }
+          if (search) {
+            const q = search.toLowerCase();
+            jobs = jobs.filter(j =>
+              (j.title && j.title.toLowerCase().includes(q)) ||
+              (j.department && j.department.toLowerCase().includes(q)) ||
+              (j.skills && j.skills.toLowerCase().includes(q)) ||
+              (j.location && j.location.toLowerCase().includes(q))
+            );
+          }
+
+          allJobs = data.data;
+
+          if (jobs.length > 0) {
+            renderJobs(jobs);
+            listEl.style.display = 'flex';
+          } else {
+            emptyEl.style.display = 'block';
+            emptyEl.innerHTML = `
+              <h3 style="font-size: 1.25rem;">No current openings matching your criteria.</h3>
+              <p style="margin: 0.5rem 0 1.25rem; color: var(--text-muted); font-size: 0.95rem;">Please check back soon or submit your profile via our trainer application below.</p>
+              <a href="#trainer-section" class="btn btn-outline btn-sm">Explore Trainer Opportunities ↓</a>
+            `;
+          }
+        } else {
+          throw new Error('API returned unsuccessful response');
+        }
+      } catch (err) {
+        console.error('Error loading jobs:', err);
+        loadingEl.style.display = 'none';
+        emptyEl.style.display = 'block';
+        emptyEl.innerHTML = `
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.35rem;">Unable to load current job openings.</h3>
+          <p style="margin: 0.35rem 0 1rem; color: var(--text-muted); font-size: 0.92rem;">Please check your network connection or try refreshing the job listings.</p>
+          <button onclick="loadJobs()" class="btn btn-primary btn-sm">↻ Retry Loading Jobs</button>
+        `;
+      }
+    }
+
+    function renderJobs(jobs) {
+      const listEl = document.getElementById('jobList');
+      listEl.innerHTML = jobs.map(j => `
+        <div class="job-item" onclick="openJobModal(${j.id})">
+          <div>
+            <div class="badge badge-yellow" style="margin-bottom: 0.4rem;">${escapeHtml(j.department)}</div>
+            <h3>${escapeHtml(j.title)}</h3>
+            <div class="job-meta">
+              <span>📍 ${escapeHtml(j.location)}</span>
+              <span>💼 ${escapeHtml(j.workMode)}</span>
+              <span>⏱️ ${escapeHtml(j.experience)}</span>
+              <span>💰 ${escapeHtml(j.salary || 'Competitive')}</span>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-outline btn-sm">View & Apply →</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openJobModal(jobId) {
+      currentSelectedJob = allJobs.find(j => j.id === jobId);
+      if (!currentSelectedJob) return;
+
+      document.getElementById('modalJobBadge').textContent = currentSelectedJob.department;
+      document.getElementById('modalJobTitle').textContent = currentSelectedJob.title;
+      document.getElementById('formJobTitle').textContent = currentSelectedJob.title;
+      
+      document.getElementById('modalJobMeta').innerHTML = `
+        <span>📍 ${escapeHtml(currentSelectedJob.location)}</span>
+        <span>💼 ${escapeHtml(currentSelectedJob.workMode)}</span>
+        <span>⏱️ ${escapeHtml(currentSelectedJob.experience)}</span>
+        <span>💰 ${escapeHtml(currentSelectedJob.salary || 'Competitive')}</span>
+      `;
+
+      document.getElementById('modalJobDesc').textContent = currentSelectedJob.description;
+      document.getElementById('modalJobReqs').textContent = currentSelectedJob.requirements || 'Experience in modern software engineering practices.';
+      document.getElementById('modalJobSkills').textContent = currentSelectedJob.skills || 'Engineering & QA fundamentals';
+
+      document.getElementById('jobDetailView').style.display = 'block';
+      document.getElementById('jobFormView').style.display = 'none';
+      const alertEl = document.getElementById('applicationAlert');
+      if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.className = 'alert';
+      }
+      const modalContent = document.querySelector('.modal-content');
+      if (modalContent) modalContent.scrollTop = 0;
+      document.getElementById('jobModal').classList.add('active');
+    }
+
+    function closeJobModal() {
+      document.getElementById('jobModal').classList.remove('active');
+    }
+
+    function showJobApplicationForm() {
+      document.getElementById('jobDetailView').style.display = 'none';
+      document.getElementById('jobFormView').style.display = 'block';
+      const alertEl = document.getElementById('applicationAlert');
+      if (alertEl) {
+        alertEl.style.display = 'none';
+        alertEl.className = 'alert';
+      }
+      const modalContent = document.querySelector('.modal-content');
+      if (modalContent) modalContent.scrollTop = 0;
+    }
+
+    function backToJobDetails() {
+      document.getElementById('jobFormView').style.display = 'none';
+      document.getElementById('jobDetailView').style.display = 'block';
+      const modalContent = document.querySelector('.modal-content');
+      if (modalContent) modalContent.scrollTop = 0;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Filter event listeners
+    document.getElementById('jobSearch').addEventListener('input', debounce(loadJobs, 300));
+    document.getElementById('departmentFilter').addEventListener('change', loadJobs);
+
+    function debounce(func, wait) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+      };
+    }
+
+    // Helper to validate URLs if provided
+    function isValidHttpUrl(string) {
+      if (!string || !string.trim()) return false;
+      try {
+        const url = new URL(string.trim());
+        return url.protocol === 'http:' || url.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Format bytes for human-friendly display
+    function formatBytes(bytes, decimals = 2) {
+      if (!bytes || bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const dm = decimals < 0 ? 0 : decimals;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+    const MAX_RESUME_BYTES = 2 * 1024 * 1024; // Exactly 2 MB = 2,097,152 bytes
+    const ALLOWED_RESUME_EXTS = ['.pdf', '.doc', '.docx'];
+
+    // Instant Resume Selection & Validation Listener
+    const appResumeInput = document.getElementById('app_resume');
+    if (appResumeInput) {
+      appResumeInput.addEventListener('change', function () {
+        const fileInfoEl = document.getElementById('resumeFileInfo');
+        const fileErrorEl = document.getElementById('resumeFileError');
+        fileInfoEl.style.display = 'none';
+        fileErrorEl.style.display = 'none';
+
+        if (!this.files || this.files.length === 0) {
+          return;
+        }
+
+        const file = this.files[0];
+        const fileName = file.name;
+        const fileSize = file.size;
+        const ext = '.' + fileName.split('.').pop().toLowerCase();
+
+        if (!ALLOWED_RESUME_EXTS.includes(ext)) {
+          fileErrorEl.textContent = `Unsupported file type (${ext}). Please upload a valid PDF, DOC, or DOCX resume smaller than or equal to 2 MB.`;
+          fileErrorEl.style.display = 'block';
+          this.value = ''; // Clear invalid selection
+          return;
+        }
+
+        if (fileSize > MAX_RESUME_BYTES) {
+          fileErrorEl.textContent = `File size (${formatBytes(fileSize)}) exceeds the 2 MB limit (2,097,152 bytes). Please choose a smaller file.`;
+          fileErrorEl.style.display = 'block';
+          this.value = ''; // Clear invalid selection
+          return;
+        }
+
+        if (fileSize === 0) {
+          fileErrorEl.textContent = 'The selected file is empty (0 bytes). Please upload a valid resume.';
+          fileErrorEl.style.display = 'block';
+          this.value = '';
+          return;
+        }
+
+        // Valid selection
+        fileInfoEl.innerHTML = `<strong>Selected file:</strong> ${escapeHtml(fileName)} <span>(${formatBytes(fileSize)})</span>`;
+        fileInfoEl.style.display = 'block';
+      });
+    }
+
+    // Submit Job Application
+    document.getElementById('jobApplicationForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const alertEl = document.getElementById('applicationAlert');
+      const submitBtn = document.getElementById('jobSubmitBtn');
+      const fileInfoEl = document.getElementById('resumeFileInfo');
+      const fileErrorEl = document.getElementById('resumeFileError');
+
+      alertEl.className = 'alert';
+      alertEl.style.display = 'none';
+
+      const linkedInVal = form.elements['linkedIn'] ? form.elements['linkedIn'].value.trim() : '';
+      const githubVal = form.elements['github'] ? form.elements['github'].value.trim() : '';
+      const resumeInput = form.elements['resume'];
+
+      // Client validation for URLs if entered
+      if (linkedInVal && !isValidHttpUrl(linkedInVal)) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = 'Please enter a valid URL for your LinkedIn Profile (e.g. https://linkedin.com/in/yourname).';
+        alertEl.style.display = 'block';
+        return;
+      }
+
+      if (githubVal && !isValidHttpUrl(githubVal)) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = 'Please enter a valid URL for your GitHub / Portfolio (e.g. https://github.com/yourname).';
+        alertEl.style.display = 'block';
+        return;
+      }
+
+      if (resumeInput && resumeInput.files && resumeInput.files.length > 0) {
+        const file = resumeInput.files[0];
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!ALLOWED_RESUME_EXTS.includes(ext) || file.size > MAX_RESUME_BYTES) {
+          alertEl.className = 'alert alert-error';
+          alertEl.textContent = 'Please upload a valid PDF, DOC, or DOCX resume smaller than or equal to 2 MB.';
+          alertEl.style.display = 'block';
+          return;
+        }
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting Application...';
+
+      const formData = new FormData(form);
+
+      // If no file was chosen or file size is 0, remove the empty file field so multipart doesn't send an empty file
+      if (resumeInput && (!resumeInput.files || resumeInput.files.length === 0 || resumeInput.files[0].size === 0)) {
+        formData.delete('resume');
+      }
+
+      try {
+        const res = await fetch(`/api/jobs/${currentSelectedJob.id}/apply`, {
+          method: 'POST',
+          body: formData
+        });
+
+        // Safely parse JSON response with fallback for non-JSON or empty bodies
+        let data = null;
+        const text = await res.text();
+        if (text && text.trim()) {
+          try {
+            data = JSON.parse(text);
+          } catch (_) {
+            data = null;
+          }
+        }
+
+        if (res.ok && data && data.success) {
+          alertEl.className = 'alert alert-success';
+          alertEl.innerHTML = `<strong>Application Submitted!</strong> Your application ID is <code>${data.data.applicationId}</code>. Our hiring team will review your profile shortly.`;
+          alertEl.style.display = 'block';
+          form.reset();
+          if (fileInfoEl) fileInfoEl.style.display = 'none';
+          if (fileErrorEl) fileErrorEl.style.display = 'none';
+        } else {
+          // Meaningful error message extracting server explanation or friendly fallback
+          let errMsg = 'Failed to submit application. Please try again.';
+          if (data && data.error) {
+            errMsg = data.error;
+          } else if (res.status === 413) {
+            errMsg = 'File size exceeds the 2 MB limit. Please choose a file smaller than or equal to 2 MB.';
+          } else if (res.status === 415) {
+            errMsg = 'Invalid or unsupported resume format. Please upload a valid PDF, DOC, or DOCX document.';
+          } else if (res.status === 502 || res.status === 503) {
+            errMsg = 'The recruitment service is momentarily busy or updating. Please try submitting again in a moment.';
+          }
+          throw new Error(errMsg);
+        }
+      } catch (err) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = err.message || 'Error submitting application. Please try again.';
+        alertEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Application';
+      }
+    });
+
+    const trainerResumeInput = document.getElementById('trainer_resume');
+    if (trainerResumeInput) {
+      trainerResumeInput.addEventListener('change', function () {
+        const fileInfoEl = document.getElementById('trainerResumeFileInfo');
+        const fileErrorEl = document.getElementById('trainerResumeFileError');
+        fileInfoEl.style.display = 'none';
+        fileErrorEl.style.display = 'none';
+
+        if (!this.files || this.files.length === 0) return;
+
+        const file = this.files[0];
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+
+        if (!ALLOWED_RESUME_EXTS.includes(ext)) {
+          fileErrorEl.textContent = `Unsupported file type (${ext}). Please upload a valid PDF, DOC, or DOCX resume smaller than or equal to 2 MB.`;
+          fileErrorEl.style.display = 'block';
+          this.value = '';
+          return;
+        }
+
+        if (file.size > MAX_RESUME_BYTES) {
+          fileErrorEl.textContent = `File size (${formatBytes(file.size)}) exceeds the 2 MB limit (2,097,152 bytes). Please choose a smaller file.`;
+          fileErrorEl.style.display = 'block';
+          this.value = '';
+          return;
+        }
+
+        if (file.size === 0) {
+          fileErrorEl.textContent = 'The selected file is empty (0 bytes).';
+          fileErrorEl.style.display = 'block';
+          this.value = '';
+          return;
+        }
+
+        fileInfoEl.innerHTML = `<strong>Selected file:</strong> ${escapeHtml(file.name)} <span>(${formatBytes(file.size)})</span>`;
+        fileInfoEl.style.display = 'block';
+      });
+    }
+
+    // Submit Trainer Application
+    document.getElementById('trainerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const alertEl = document.getElementById('trainerAlert');
+      const submitBtn = document.getElementById('trainerSubmitBtn');
+      const fileInfoEl = document.getElementById('trainerResumeFileInfo');
+      const fileErrorEl = document.getElementById('trainerResumeFileError');
+
+      alertEl.className = 'alert';
+      alertEl.style.display = 'none';
+
+      const resumeInput = form.elements['resume'];
+      if (resumeInput && resumeInput.files && resumeInput.files.length > 0) {
+        const file = resumeInput.files[0];
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        if (!ALLOWED_RESUME_EXTS.includes(ext) || file.size > MAX_RESUME_BYTES) {
+          alertEl.className = 'alert alert-error';
+          alertEl.textContent = 'Please upload a valid PDF, DOC, or DOCX resume smaller than or equal to 2 MB.';
+          alertEl.style.display = 'block';
+          return;
+        }
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting Trainer Application...';
+
+      const formData = new FormData(form);
+      if (resumeInput && (!resumeInput.files || resumeInput.files.length === 0 || resumeInput.files[0].size === 0)) {
+        formData.delete('resume');
+      }
+
+      try {
+        const res = await fetch('/api/trainer-applications', {
+          method: 'POST',
+          body: formData
+        });
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch (parseErr) {
+          console.warn('Non-JSON response from trainer application endpoint:', rawText);
+        }
+
+        if (res.ok && data && data.success) {
+          alertEl.className = 'alert alert-success';
+          alertEl.innerHTML = `<strong>Application Received!</strong> Reference ID: <code>${data.data.applicationId}</code>. Thank you for your interest in mentoring at Codfis. We will reach out soon.`;
+          alertEl.style.display = 'block';
+          form.reset();
+          if (fileInfoEl) fileInfoEl.style.display = 'none';
+          if (fileErrorEl) fileErrorEl.style.display = 'none';
+        } else {
+          let userMsg = (data && data.error) ? data.error : null;
+          if (!userMsg) {
+            if (res.status === 413) {
+              userMsg = 'Resume file exceeds the 2 MB limit. Please upload a smaller file.';
+            } else if (res.status === 415) {
+              userMsg = 'Invalid resume format. Only PDF, DOC, and DOCX files are accepted.';
+            } else if (res.status >= 500) {
+              userMsg = 'Our application service is momentarily unavailable. Please retry in a few moments.';
+            } else {
+              userMsg = 'Failed to submit trainer application. Please try again.';
+            }
+          }
+          throw new Error(userMsg);
+        }
+      } catch (err) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = err.message || 'Error submitting trainer application.';
+        alertEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Trainer Application';
+      }
+    });
+
+    // Init
+    loadJobs();
+  </script>
+</body>
+</html>

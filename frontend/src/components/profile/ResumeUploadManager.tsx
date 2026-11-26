@@ -23,6 +23,7 @@ import {
   X
 } from 'lucide-react';
 import './ResumeUploadManager.css';
+import { LocationInput } from '../common/LocationInput';
 
 interface ResumeUploadManagerProps {
   onProfileUpdated?: () => void;
@@ -770,18 +771,17 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   </div>
                   <div className="form-group">
                     <label className="field-label">Location / City</label>
-                    <input
-                      type="text"
-                      className="text-input"
+                    <LocationInput
+                      placeholder="e.g. Chennai, Tamil Nadu, India"
+                      inputClassName="text-input"
                       value={reviewModalData.parsed.personalInfo.location || ''}
-                      placeholder="e.g. Chennai, India"
-                      onChange={e => {
+                      onChange={(val) => {
                         setHasUserEdited(prev => ({ ...prev, personal: true }));
                         setReviewModalData({
                           ...reviewModalData,
                           parsed: {
                             ...reviewModalData.parsed,
-                            personalInfo: { ...reviewModalData.parsed.personalInfo, location: e.target.value }
+                            personalInfo: { ...reviewModalData.parsed.personalInfo, location: val }
                           }
                         });
                       }}
