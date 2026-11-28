@@ -57,7 +57,8 @@ export const RequestOtpSchema = z.object({
 export const GoogleSchema = z.object({
   credential: z.string().optional(),
   code: z.string().optional(),
-  redirectUri: z.string().optional()
+  redirectUri: z.string().optional(),
+  role: z.enum(['CANDIDATE', 'EMPLOYER']).optional()
 }).refine(data => data.credential || data.code, {
   message: 'Either credential or authorization code must be provided'
 });

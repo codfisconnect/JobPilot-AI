@@ -1,4 +1,6 @@
 .employer-page {
+  width: 100%;
+  box-sizing: border-box;
   padding: 2rem;
   max-width: 1200px;
   margin: 0 auto;

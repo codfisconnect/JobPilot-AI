@@ -224,22 +224,28 @@ export class UserRepository {
     provider: AuthProvider;
     providerSubjectId: string;
     emailVerified?: boolean;
+    role?: UserRole;
   }): Promise<User & { candidateProfile: CandidateProfile | null; providerAccounts: ProviderAccount[] }> {
     const normalizedEmail = data.email.toLowerCase().trim();
+    const assignedRole = data.role === UserRole.EMPLOYER ? UserRole.EMPLOYER : UserRole.CANDIDATE;
     return prisma.user.create({
       data: {
         email: normalizedEmail,
         // Secure random non-guessable hash since password auth is not used for social accounts directly
         passwordHash: `oauth:${data.provider}:${data.providerSubjectId}`,
-        role: UserRole.CANDIDATE,
+        role: assignedRole,
         emailVerified: data.emailVerified ?? true,
-        candidateProfile: {
-          create: {
-            fullName: data.fullName?.trim() || '',
-            avatarUrl: data.avatarUrl || null,
-            authProvider: data.provider
-          }
-        },
+        ...(assignedRole === UserRole.CANDIDATE
+          ? {
+              candidateProfile: {
+                create: {
+                  fullName: data.fullName?.trim() || '',
+                  avatarUrl: data.avatarUrl || null,
+                  authProvider: data.provider
+                }
+              }
+            }
+          : {}),
         providerAccounts: {
           create: {
             provider: data.provider,

@@ -302,20 +302,24 @@ describe('Sprint 1 Production Authentication Suite', () => {
         assert.ok(res.refreshToken);
       });
 
-      it('should link provider to existing email account without duplicating user', async () => {
-        // Link LinkedIn to the candidate@pilotmama.com registered earlier
-        const res = await auth.authenticateSocialUser({
-          provider: 'LINKEDIN' as any,
-          providerSubjectId: 'linkedin-sub-99999',
-          email: 'candidate@pilotmama.com',
-          fullName: 'Pilot Candidate LinkedIn',
-          avatarUrl: 'https://example.com/linkedin.jpg',
-          emailVerified: true
-        });
-
-        assert.strictEqual(res.user.email, 'candidate@pilotmama.com');
-        assert.strictEqual(res.user.id, 'user_1', 'Must link to existing user_1 rather than create duplicate');
-        assert.ok(res.accessToken);
+      it('should reject silent social provider linking to an existing email/password account', async () => {
+        await assert.rejects(
+          async () => {
+            await auth.authenticateSocialUser({
+              provider: 'LINKEDIN' as any,
+              providerSubjectId: 'linkedin-sub-99999',
+              email: 'candidate@pilotmama.com',
+              fullName: 'Pilot Candidate LinkedIn',
+              avatarUrl: 'https://example.com/linkedin.jpg',
+              emailVerified: true
+            });
+          },
+          (err: any) => {
+            assert.strictEqual(err.statusCode, 400);
+            assert.ok(err.message.includes('email/password'));
+            return true;
+          }
+        );
       });
     });
   });

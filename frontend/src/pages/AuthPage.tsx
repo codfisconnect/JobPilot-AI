@@ -522,6 +522,90 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   /**
    * Google Sign-In with friendly fallback
    */
+  const googleButtonRef = React.useRef<HTMLDivElement | null>(null);
+  const [googleButtonReady, setGoogleButtonReady] = useState(false);
+  const regRoleRef = React.useRef<'CANDIDATE' | 'EMPLOYER'>(regRole);
+  useEffect(() => {
+    regRoleRef.current = regRole;
+  }, [regRole]);
+
+  useEffect(() => {
+    if (mode !== 'login' && mode !== 'register') return;
+    const googleClientId = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID;
+    if (!googleClientId) return;
+
+    let cancelled = false;
+    const initGoogleButton = async () => {
+      try {
+        if (!(window as any).google?.accounts?.id) {
+          await new Promise<void>((resolve, reject) => {
+            const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]') as HTMLScriptElement | null;
+            if (existing) {
+              if ((window as any).google?.accounts?.id) {
+                resolve();
+                return;
+              }
+              existing.addEventListener('load', () => resolve(), { once: true });
+              existing.addEventListener('error', () => reject(new Error('Failed to load Google Sign-In script')), { once: true });
+              return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.defer = true;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Failed to load Google Sign-In script'));
+            document.head.appendChild(script);
+          });
+        }
+
+        if (cancelled) return;
+        const googleId = (window as any).google?.accounts?.id;
+        if (!googleId || !googleButtonRef.current) return;
+
+        if (!(window as any).__pilotMamaGoogleInitialized) {
+          googleId.initialize({
+            client_id: googleClientId,
+            callback: async (response: any) => {
+              if (!response?.credential) {
+                setLocalError('Google sign-in was cancelled or did not return a credential.');
+                return;
+              }
+              try {
+                setSocialLoading('google');
+                setLocalError(null);
+                clearError();
+                await loginWithGoogle({ credential: response.credential, role: regRoleRef.current });
+                onSuccess?.();
+              } catch (authErr: any) {
+                setLocalError(authErr?.message || 'Google authentication failed. Please try again.');
+              } finally {
+                setSocialLoading(null);
+              }
+            }
+          });
+          (window as any).__pilotMamaGoogleInitialized = true;
+        }
+
+        googleButtonRef.current.innerHTML = '';
+        googleId.renderButton(googleButtonRef.current, {
+          theme: 'outline',
+          size: 'large',
+          width: 320,
+          text: 'continue_with'
+        });
+        setGoogleButtonReady(true);
+      } catch {
+        // Fallback button remains available
+      }
+    };
+
+    initGoogleButton();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, loginWithGoogle, onSuccess, clearError]);
+
   const handleGoogleSignIn = async () => {
     try {
       setSocialLoading('google');
@@ -529,21 +613,70 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       clearError();
 
       const googleClientId = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID;
-
-      // Clean administrator/configuration fallback
-      if (!googleClientId || !(window as any).google?.accounts?.id) {
+      if (!googleClientId) {
         setLocalError('Google sign-in is temporarily unavailable. Please use email sign-in.');
         return;
       }
 
-      (window as any).google.accounts.id.prompt(async (notification: any) => {
+      // Dynamically load GIS script once if not already present
+      if (!(window as any).google?.accounts?.id) {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]') as HTMLScriptElement | null;
+          if (existing) {
+            if ((window as any).google?.accounts?.id) {
+              resolve();
+              return;
+            }
+            existing.addEventListener('load', () => resolve(), { once: true });
+            existing.addEventListener('error', () => reject(new Error('Failed to load Google Sign-In script')), { once: true });
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://accounts.google.com/gsi/client';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Failed to load Google Sign-In script'));
+          document.head.appendChild(script);
+        });
+      }
+
+      const googleId = (window as any).google?.accounts?.id;
+      if (!googleId) {
+        setLocalError('Google sign-in failed to initialize. Please try again or use email sign-in.');
+        return;
+      }
+
+      if (!(window as any).__pilotMamaGoogleInitialized) {
+        googleId.initialize({
+          client_id: googleClientId,
+          callback: async (response: any) => {
+            if (!response?.credential) {
+              setLocalError('Google sign-in was cancelled or did not return a credential.');
+              return;
+            }
+            try {
+              setSocialLoading('google');
+              await loginWithGoogle(response.credential);
+              onSuccess?.();
+            } catch (authErr: any) {
+              setLocalError(authErr?.message || 'Google authentication failed. Please try again.');
+            } finally {
+              setSocialLoading(null);
+            }
+          }
+        });
+        (window as any).__pilotMamaGoogleInitialized = true;
+      }
+
+      googleId.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
           setLocalError('Google sign-in popup was dismissed or blocked. Please try again.');
           setSocialLoading(null);
         }
       });
     } catch (err: any) {
-      setLocalError('Google sign-in is temporarily unavailable. Please use email sign-in.');
+      setLocalError(err?.message || 'Google sign-in is temporarily unavailable. Please use email sign-in.');
     } finally {
       setSocialLoading(null);
     }
@@ -813,8 +946,44 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       {/* MODE 3: LOGIN / SIGNUP MAIN */}
       {(mode === 'login' || mode === 'register') && (
         <>
+          {/* Account Type Selection (applies to both Google OAuth & Email flows) */}
+          <div className="auth-role-tabs" role="tablist" aria-label="Account type" style={{ marginBottom: '0.75rem' }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={regRole === 'CANDIDATE'}
+              className={`auth-role-tab ${regRole === 'CANDIDATE' ? 'active' : ''}`}
+              onClick={() => {
+                setRegRole('CANDIDATE');
+                setLocalError(null);
+              }}
+            >
+              <Users size={15} />
+              <span>Continue as Candidate</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={regRole === 'EMPLOYER'}
+              className={`auth-role-tab ${regRole === 'EMPLOYER' ? 'active' : ''}`}
+              onClick={() => {
+                setRegRole('EMPLOYER');
+                setLocalError(null);
+              }}
+            >
+              <Briefcase size={15} />
+              <span>Continue as Employer</span>
+            </button>
+          </div>
+
           {/* Social Authentication: Google & LinkedIn */}
           <div className="auth-social-group">
+            <div
+              ref={googleButtonRef}
+              className="google-gsi-button-container"
+              style={{ display: googleButtonReady ? 'flex' : 'none', justifyContent: 'center', width: '100%' }}
+            />
+            {!googleButtonReady && (
             <button
               type="button"
               className="auth-social-btn google-btn"
@@ -846,6 +1015,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               )}
               <span>{socialLoading === 'google' ? 'Connecting to Google...' : 'Continue with Google'}</span>
             </button>
+            )}
 
             <button
               type="button"

@@ -272,6 +272,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    if (user.passwordHash.startsWith('oauth:')) {
+      throw new UnauthorizedError('This account was registered with a social provider. Please sign in using Google or LinkedIn.');
+    }
+
     // Verify password with Argon2
     const isMatch = await verifyPassword(user.passwordHash, data.password);
     if (!isMatch) {
@@ -413,6 +417,7 @@ export class AuthService {
     fullName?: string;
     avatarUrl?: string;
     emailVerified?: boolean;
+    role?: 'CANDIDATE' | 'EMPLOYER';
   }): Promise<AuthSessionResult> {
     const normalizedEmail = data.email.toLowerCase().trim();
     if (!normalizedEmail || !data.providerSubjectId) {
@@ -426,6 +431,9 @@ export class AuthService {
       if (!user.isActive && user.emailVerified) {
         throw new UnauthorizedError('Your account has been deactivated. Please contact support.');
       }
+      if (data.role && user.role !== data.role) {
+        throw new BadRequestError(`This ${data.provider} account is already registered as ${user.role}. Please continue as ${user.role}.`);
+      }
     } else {
       // 2. Check if an account already exists with the same verified email
       const existingEmailUser = await this.userRepo.findByEmail(normalizedEmail);
@@ -433,6 +441,13 @@ export class AuthService {
       if (existingEmailUser) {
         if (!existingEmailUser.isActive && existingEmailUser.emailVerified) {
           throw new UnauthorizedError('Your account has been deactivated. Please contact support.');
+        }
+        if (data.role && existingEmailUser.role !== data.role) {
+          throw new BadRequestError(`This email is already registered as ${existingEmailUser.role}. Please continue as ${existingEmailUser.role}.`);
+        }
+        // Enforce provider restriction: do not silently link social login to an email/password account
+        if (!existingEmailUser.passwordHash.startsWith('oauth:')) {
+          throw new BadRequestError('An account with this email already exists using email/password. Please sign in with your email and password.');
         }
         // Link this provider to the existing Pilot Mama account
         await this.userRepo.linkProviderAccount(
@@ -467,7 +482,8 @@ export class AuthService {
           avatarUrl: data.avatarUrl,
           provider: data.provider,
           providerSubjectId: data.providerSubjectId,
-          emailVerified: data.emailVerified ?? true
+          emailVerified: data.emailVerified ?? true,
+          role: data.role === 'EMPLOYER' ? UserRole.EMPLOYER : UserRole.CANDIDATE
         });
       }
     }

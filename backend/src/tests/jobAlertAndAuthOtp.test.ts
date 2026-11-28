@@ -558,10 +558,10 @@ describe('Job Alert Outbox, Email OTP & Social Auth Suite', () => {
       }
     });
 
-    it('should link social provider account safely to existing verified email without duplicating user', async () => {
+    it('should reject silent social provider linking to an existing email/password account', async () => {
       const existingEmail = `social.link.${timestamp}@testpilotmama.com`;
 
-      const user = await prisma.user.create({
+      await prisma.user.create({
         data: {
           email: existingEmail,
           passwordHash: await hashPassword('ExistingPassword123!'),
@@ -571,17 +571,22 @@ describe('Job Alert Outbox, Email OTP & Social Auth Suite', () => {
         }
       });
 
-      // Simulate social auth payload for verified Google account with matching email
-      const result = await authService.authenticateSocialUser({
-        provider: 'GOOGLE' as any,
-        providerSubjectId: `google_sub_${timestamp}`,
-        email: existingEmail,
-        fullName: 'Social Linked User',
-        emailVerified: true
-      });
-
-      assert.strictEqual(result.user.id, user.id, 'Must link to existing user ID');
-      assert.strictEqual(result.user.email, existingEmail);
+      await assert.rejects(
+        async () => {
+          await authService.authenticateSocialUser({
+            provider: 'GOOGLE' as any,
+            providerSubjectId: `google_sub_${timestamp}`,
+            email: existingEmail,
+            fullName: 'Social Linked User',
+            emailVerified: true
+          });
+        },
+        (err: any) => {
+          assert.strictEqual(err.statusCode, 400);
+          assert.ok(err.message.includes('email/password'));
+          return true;
+        }
+      );
 
       const totalUsers = await prisma.user.count({ where: { email: existingEmail } });
       assert.strictEqual(totalUsers, 1, 'Must not duplicate user row in database');

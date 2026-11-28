@@ -32,7 +32,7 @@ interface AuthContextType {
     data: { email: string; code: string; newPassword: string },
     options?: { signal?: AbortSignal }
   ) => Promise<{ message: string }>;
-  loginWithGoogle: (credentialOrCode: string | { credential?: string; code?: string; redirectUri?: string }) => Promise<User>;
+  loginWithGoogle: (credentialOrCode: string | { credential?: string; code?: string; redirectUri?: string; role?: 'CANDIDATE' | 'EMPLOYER' }) => Promise<User>;
   loginWithLinkedIn: (tokenOrCode: string | { token?: string; code?: string; redirectUri?: string }) => Promise<User>;
   logout: () => Promise<void>;
   updateUserProfile: (updatedFields: { fullName?: string }) => void;
@@ -215,7 +215,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const loginWithGoogle = useCallback(async (payload: string | { credential?: string; code?: string; redirectUri?: string }) => {
+  const loginWithGoogle = useCallback(async (payload: string | { credential?: string; code?: string; redirectUri?: string; role?: 'CANDIDATE' | 'EMPLOYER' }) => {
     try {
       setIsLoading(true);
       setError(null);

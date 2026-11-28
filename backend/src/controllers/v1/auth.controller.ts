@@ -248,7 +248,8 @@ export class AuthController {
         email: verified.email,
         fullName: verified.name,
         avatarUrl: verified.picture,
-        emailVerified: verified.emailVerified
+        emailVerified: verified.emailVerified,
+        role: req.body.role
       });
 
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);

@@ -373,7 +373,7 @@ export class ApiClient {
     });
   }
 
-  async loginWithGoogle(payload: string | { credential?: string; code?: string; redirectUri?: string }): Promise<AuthResponse> {
+  async loginWithGoogle(payload: string | { credential?: string; code?: string; redirectUri?: string; role?: 'CANDIDATE' | 'EMPLOYER' }): Promise<AuthResponse> {
     const body = typeof payload === 'string' ? { credential: payload } : payload;
     const res = await this.request<AuthResponse>('/auth/google', {
       method: 'POST',
