@@ -191,8 +191,9 @@ export const App: React.FC = () => {
         <Suspense fallback={<RouteLoadingFallback />}>
           <AuthPage
             initialMode="login"
-            onSuccess={() => {
-              const target = user?.role === 'ADMIN' ? 'admin' : (user?.role === 'EMPLOYER' ? 'employer' : 'dashboard');
+            onSuccess={(authedUser?: any) => {
+              const role = authedUser?.role || user?.role;
+              const target = role === 'ADMIN' ? 'admin' : (role === 'EMPLOYER' ? 'employer' : 'dashboard');
               handleNavigate(target);
             }}
             onNavigateMode={(mode) => {
@@ -215,8 +216,9 @@ export const App: React.FC = () => {
         <Suspense fallback={<RouteLoadingFallback />}>
           <AuthPage
             initialMode={isRegisterRoute ? 'register' : 'login'}
-            onSuccess={() => {
-              const target = user?.role === 'ADMIN' ? 'admin' : (user?.role === 'EMPLOYER' ? 'employer' : 'dashboard');
+            onSuccess={(authedUser?: any) => {
+              const role = authedUser?.role || user?.role;
+              const target = role === 'ADMIN' ? 'admin' : (role === 'EMPLOYER' ? 'employer' : 'dashboard');
               handleNavigate(target);
             }}
             onNavigateMode={(mode) => {

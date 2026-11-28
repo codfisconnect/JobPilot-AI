@@ -118,7 +118,7 @@ export const EmployerLayout: React.FC<EmployerLayoutProps> = ({
       </aside>
 
       {/* Main Content Area */}
-      <div className="admin-main-viewport">
+      <div className="admin-main-wrap">
         <header className="admin-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button

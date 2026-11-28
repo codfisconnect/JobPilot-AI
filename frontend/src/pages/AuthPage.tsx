@@ -28,7 +28,7 @@ import './AuthPage.css';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register';
-  onSuccess?: () => void;
+  onSuccess?: (user?: any) => void;
   onNavigateMode?: (mode: 'login' | 'register') => void;
 }
 
@@ -575,8 +575,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 setSocialLoading('google');
                 setLocalError(null);
                 clearError();
-                await loginWithGoogle({ credential: response.credential, role: regRoleRef.current });
-                onSuccess?.();
+                const authedUser = await loginWithGoogle({ credential: response.credential, role: regRoleRef.current });
+                onSuccess?.(authedUser);
               } catch (authErr: any) {
                 setLocalError(authErr?.message || 'Google authentication failed. Please try again.');
               } finally {
