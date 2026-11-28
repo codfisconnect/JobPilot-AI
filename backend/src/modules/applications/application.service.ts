@@ -3,6 +3,9 @@ import { ApplicationStatusService } from './application-status.service.js';
 import { CandidateProfileRepository } from '../../repositories/candidateProfile.repository.js';
 import { JobRepositoryV1 } from '../../repositories/job.repository.js';
 import { JobAvailabilityService } from '../../services/jobAvailability.service.js';
+import { EmailService } from '../../services/email/email.service.js';
+import { env } from '../../config/env.js';
+import { logger } from '../../utils/logger.js';
 import { prisma } from '../../database/prisma.js';
 import {
   NotFoundError,
@@ -111,7 +114,76 @@ export class ApplicationService {
       externalUrl: dto.externalUrl || job.applicationUrl || undefined
     };
 
-    return ApplicationRepository.create(candidateProfileId, payload);
+    const created = await ApplicationRepository.create(candidateProfileId, payload);
+
+    // 5. Non-blocking confirmation & employer notification emails for internal Direct Apply
+    if (job.organizationId && created.status === 'APPLIED') {
+      this.sendInternalApplicationEmails(created, job, candidateProfileId).catch(err => {
+        logger.error(`[ApplicationService] Non-blocking application email error: ${err?.message || err}`);
+      });
+    }
+
+    return created;
+  }
+
+  private static async sendInternalApplicationEmails(application: any, job: any, candidateProfileId: string): Promise<void> {
+    const appBaseUrl = env.APP_BASE_URL || 'https://pilotmama.in';
+    const candidate = await prisma.candidateProfile.findUnique({
+      where: { id: candidateProfileId },
+      include: { user: { select: { email: true } } }
+    });
+    const candidateEmail = candidate?.email || candidate?.user?.email;
+    const candidateName = candidate?.fullName || 'Candidate';
+    const companyName = job.company?.name || job.sourceName || 'PilotMama Employer';
+    const submittedDate = new Date(application.appliedAt || application.createdAt).toLocaleDateString('en-IN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+
+    if (candidateEmail) {
+      await EmailService.getProvider().sendEmail({
+        to: candidateEmail,
+        subject: `Your application has been submitted successfully – ${job.title}`,
+        text: `Hi ${candidateName},\n\nYour application for ${job.title} at ${companyName} has been submitted.\nReference: ${application.id}\nDate: ${submittedDate}\nStatus: SUBMITTED\n\nTrack your application: ${appBaseUrl}/applications`,
+        html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="color:#4f46e5;margin-top:0;">PilotMama</h2>
+          <p>Hi ${candidateName},</p>
+          <p>Your application for <strong>${job.title}</strong> at <strong>${companyName}</strong> has been submitted successfully.</p>
+          <p><strong>Reference:</strong> ${application.id}<br/><strong>Date:</strong> ${submittedDate}<br/><strong>Status:</strong> SUBMITTED</p>
+          <p><a href="${appBaseUrl}/applications" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;">View My Applications</a></p>
+        </div>`
+      });
+    }
+
+    if (job.organizationId) {
+      const member = await prisma.employerMember.findFirst({
+        where: {
+          organizationId: job.organizationId,
+          user: { isActive: true, emailVerified: true }
+        },
+        include: {
+          user: { select: { email: true } },
+          organization: { select: { name: true } }
+        }
+      });
+      const employerEmail = member?.user?.email;
+      const orgName = member?.organization?.name || companyName;
+      if (employerEmail) {
+        await EmailService.getProvider().sendEmail({
+          to: employerEmail,
+          subject: `New Application Received – ${job.title}`,
+          text: `Hello ${orgName},\n\nYou have received a new application for ${job.title}.\nCandidate: ${candidateName}\nLocation: ${candidate?.location || 'Not specified'}\nReference: ${application.id}\n\nReview in PilotMama: ${appBaseUrl}/employer`,
+          html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:10px;">
+            <h2 style="color:#4f46e5;margin-top:0;">PilotMama Employer Portal</h2>
+            <p>Hello ${orgName},</p>
+            <p>You have received a new application for <strong>${job.title}</strong>.</p>
+            <p><strong>Candidate:</strong> ${candidateName}<br/><strong>Location:</strong> ${candidate?.location || 'Not specified'}<br/><strong>Reference:</strong> ${application.id}</p>
+            <p><a href="${appBaseUrl}/employer" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;">Review Application</a></p>
+          </div>`
+        });
+      }
+    }
   }
 
   public static async updateApplication(userId: string, id: string, dto: UpdateApplicationDTO) {
