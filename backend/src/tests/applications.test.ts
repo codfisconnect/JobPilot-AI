@@ -434,4 +434,40 @@ describe('Sprint 5 Application Intelligence & Tracking Suite', () => {
       assert.strictEqual(stats.rejected, 0);
     });
   });
+
+  describe('8. Mandatory Resume Validation for Internal Direct Apply', () => {
+    it('rejects internal APPLIED submission without resumeVersionId', async () => {
+      const org = await prisma.employerOrganization.create({
+        data: { name: `Resume Req Org ${Date.now()}`, slug: `resume-req-${Date.now()}` }
+      });
+      const internalJob = await prisma.job.create({
+        data: {
+          title: 'Internal Backend Engineer',
+          sourceType: 'EMPLOYER',
+          sourceName: org.name,
+          organizationId: org.id,
+          companyId: jobB.companyId,
+          status: 'ACTIVE',
+          description: 'Internal backend role',
+          contentHash: `hash-${Date.now()}`,
+          sourceUrl: `https://pilotmama.in/jobs/internal-${Date.now()}`
+        }
+      });
+
+      const res = await request(app)
+        .post('/api/v1/applications')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ jobId: internalJob.id, status: 'APPLIED' });
+      assert.strictEqual(res.status, 400);
+
+      const resNull = await request(app)
+        .post('/api/v1/applications')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ jobId: internalJob.id, status: 'APPLIED', resumeVersionId: null });
+      assert.strictEqual(resNull.status, 400);
+
+      await prisma.job.delete({ where: { id: internalJob.id } });
+      await prisma.employerOrganization.delete({ where: { id: org.id } });
+    });
+  });
 });

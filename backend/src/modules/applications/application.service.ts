@@ -103,7 +103,15 @@ export class ApplicationService {
       throw new ConflictError('An application already exists for this job and candidate');
     }
 
-    // 3. ResumeVersion Ownership Verification
+    // 3. Mandatory Resume Enforcement for Internal Direct Apply + ResumeVersion Ownership Verification
+    const isInternalJob = Boolean(job.organizationId);
+    const targetStatus = dto.status || 'SAVED';
+    if (isInternalJob && targetStatus === 'APPLIED') {
+      if (!dto.resumeVersionId || !String(dto.resumeVersionId).trim()) {
+        throw new BadRequestError('A valid resume is required to submit an internal application.');
+      }
+    }
+
     if (dto.resumeVersionId) {
       await this.verifyResumeVersionOwnership(dto.resumeVersionId, candidateProfileId);
     }
