@@ -116,5 +116,21 @@ export class JobAlertController {
       next(err);
     }
   }
+
+  /**
+   * GET /api/v1/alerts/admin/stats
+   * Admin outbox monitoring stats
+   */
+  public static async getAdminStats(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const stats = await JobAlertService.getAdminOutboxStats();
+      res.json({
+        success: true,
+        data: stats
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 

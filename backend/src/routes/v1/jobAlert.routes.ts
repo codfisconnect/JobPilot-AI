@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { JobAlertController } from '../../controllers/v1/jobAlert.controller.js';
-import { authenticateJwt } from '../../middleware/auth.middleware.js';
+import { authenticateJwt, requireRole } from '../../middleware/auth.middleware.js';
 
 export const jobAlertRouter = Router();
 
@@ -8,9 +8,10 @@ export const jobAlertRouter = Router();
 jobAlertRouter.get('/unsubscribe', JobAlertController.unsubscribe);
 
 // Authenticated candidate notification preferences
-jobAlertRouter.get('/preferences', authenticateJwt, JobAlertController.getPreferences);
-jobAlertRouter.put('/preferences', authenticateJwt, JobAlertController.updatePreferences);
+jobAlertRouter.get('/preferences', authenticateJwt, requireRole(['CANDIDATE']), JobAlertController.getPreferences);
+jobAlertRouter.put('/preferences', authenticateJwt, requireRole(['CANDIDATE']), JobAlertController.updatePreferences);
 
-// Outbox batch process
-jobAlertRouter.post('/process', JobAlertController.processQueue);
+// Outbox batch process & admin monitoring (Admin only)
+jobAlertRouter.post('/process', authenticateJwt, requireRole(['ADMIN']), JobAlertController.processQueue);
+jobAlertRouter.get('/admin/stats', authenticateJwt, requireRole(['ADMIN']), JobAlertController.getAdminStats);
 

@@ -233,7 +233,7 @@ export class JobAlertService {
   public static async processOutboxBatch(batchLimit = 50): Promise<{ processed: number; sent: number; failed: number }> {
     const pendingAlerts = await prisma.jobAlertOutbox.findMany({
       where: {
-        status: JobAlertStatus.PENDING,
+        status: { in: [JobAlertStatus.PENDING, JobAlertStatus.FAILED] },
         retryCount: { lt: 3 }
       },
       include: {
@@ -315,12 +315,28 @@ export class JobAlertService {
         };
       });
 
-      // Mark all alerts in this group as SENDING
+      // Validate email format before attempting delivery
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail)) {
+        await prisma.jobAlertOutbox.updateMany({
+          where: { id: { in: alerts.map(a => a.id) } },
+          data: { status: JobAlertStatus.CANCELLED, failedReason: 'Invalid email address' }
+        });
+        continue;
+      }
+
+      // Atomically claim all alerts in this group as SENDING so concurrent workers cannot double-send
       const alertIds = alerts.map(a => a.id);
-      await prisma.jobAlertOutbox.updateMany({
-        where: { id: { in: alertIds } },
+      const claimed = await prisma.jobAlertOutbox.updateMany({
+        where: {
+          id: { in: alertIds },
+          status: { in: [JobAlertStatus.PENDING, JobAlertStatus.FAILED] }
+        },
         data: { status: JobAlertStatus.SENDING }
       });
+
+      if (claimed.count === 0) {
+        continue;
+      }
 
       // Send batched email
       const result = await EmailService.sendJobAlertEmail(
@@ -355,5 +371,86 @@ export class JobAlertService {
     }
 
     return { processed: pendingAlerts.length, sent: sentCount, failed: failedCount };
+  }
+
+  /**
+   * Admin outbox monitoring stats (sanitized: no secrets or full email bodies)
+   */
+  public static async getAdminOutboxStats(): Promise<{
+    total: number;
+    pending: number;
+    sending: number;
+    sent: number;
+    failed: number;
+    cancelled: number;
+    processingEnabled: boolean;
+    lastProcessedAt: string | null;
+    recentAttempts: Array<{
+      id: string;
+      status: JobAlertStatus;
+      jobTitle: string;
+      relevanceScore: number;
+      retryCount: number;
+      sentAt: Date | null;
+      failedAt: Date | null;
+      failedReason: string | null;
+      createdAt: Date;
+    }>;
+  }> {
+    const [grouped, lastSent, recent] = await Promise.all([
+      prisma.jobAlertOutbox.groupBy({
+        by: ['status'],
+        _count: { _all: true }
+      }),
+      prisma.jobAlertOutbox.findFirst({
+        where: { sentAt: { not: null } },
+        orderBy: { sentAt: 'desc' },
+        select: { sentAt: true }
+      }),
+      prisma.jobAlertOutbox.findMany({
+        take: 15,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          status: true,
+          relevanceScore: true,
+          retryCount: true,
+          sentAt: true,
+          failedAt: true,
+          failedReason: true,
+          createdAt: true,
+          job: { select: { title: true } }
+        }
+      })
+    ]);
+
+    const counts: Record<string, number> = {};
+    let total = 0;
+    for (const row of grouped) {
+      counts[row.status] = row._count._all;
+      total += row._count._all;
+    }
+
+    return {
+      total,
+      pending: counts[JobAlertStatus.PENDING] || 0,
+      sending: counts[JobAlertStatus.SENDING] || 0,
+      sent: counts[JobAlertStatus.SENT] || 0,
+      failed: counts[JobAlertStatus.FAILED] || 0,
+      cancelled: counts[JobAlertStatus.CANCELLED] || 0,
+      processingEnabled: process.env.ENABLE_JOB_ALERT_OUTBOX_PROCESSING === 'true',
+      lastProcessedAt: lastSent?.sentAt ? lastSent.sentAt.toISOString() : null,
+      recentAttempts: recent.map(r => ({
+        id: r.id,
+        status: r.status,
+        jobTitle: r.job?.title || 'Unknown Job',
+        relevanceScore: Math.round(r.relevanceScore),
+        retryCount: r.retryCount,
+        sentAt: r.sentAt,
+        failedAt: r.failedAt,
+        failedReason: r.failedReason,
+        createdAt: r.createdAt
+      }))
+    };
   }
 }

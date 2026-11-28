@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from "../components/common/Card";
 import { Button } from "../components/common/Button";
 import { Badge } from "../components/common/Badge";
@@ -38,6 +38,43 @@ export const SettingsPage: React.FC = () => {
   const [notifyJobMatches, setNotifyJobMatches] = useState(true);
   const [notifyApplicationStatus, setNotifyApplicationStatus] = useState(true);
   const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState(false);
+
+  useEffect(() => {
+    if (user?.role !== 'CANDIDATE') return;
+    const token = localStorage.getItem('accessToken') || localStorage.getItem('pilotmama_access_token');
+    const apiBase = (import.meta as any).env?.VITE_API_URL || '';
+    fetch(`${apiBase}/api/v1/alerts/preferences`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then(r => r.json())
+      .then((res: any) => {
+        if (typeof res?.data?.jobAlertsEnabled === 'boolean') {
+          setNotifyJobMatches(res.data.jobAlertsEnabled);
+        }
+      })
+      .catch(() => { /* fallback to default */ });
+  }, [user?.role]);
+
+  const handleToggleJobAlerts = async (enabled: boolean) => {
+    setNotifyJobMatches(enabled);
+    try {
+      const token = localStorage.getItem('accessToken') || localStorage.getItem('pilotmama_access_token');
+      const apiBase = (import.meta as any).env?.VITE_API_URL || '';
+      const resp = await fetch(`${apiBase}/api/v1/alerts/preferences`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ jobAlertsEnabled: enabled })
+      });
+      if (!resp.ok) throw new Error('Failed');
+      setMessage({ text: `Job alert emails ${enabled ? 'enabled' : 'disabled'}.`, type: 'success' });
+    } catch {
+      setNotifyJobMatches(!enabled);
+      setMessage({ text: 'Failed to update job alert preference.', type: 'error' });
+    }
+  };
 
   // Privacy toggles
   const [privateVault, setPrivateVault] = useState(true);
@@ -351,7 +388,7 @@ export const SettingsPage: React.FC = () => {
                   <input
                     type="checkbox"
                     checked={notifyJobMatches}
-                    onChange={e => setNotifyJobMatches(e.target.checked)}
+                    onChange={e => handleToggleJobAlerts(e.target.checked)}
                     style={{ width: '18px', height: '18px', accentColor: 'var(--accent-primary)' }}
                   />
                 </label>
