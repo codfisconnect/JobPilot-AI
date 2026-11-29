@@ -1,6 +1,7 @@
 import React from 'react';
 import { ApplicationItem } from '../../types/applications';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
+import { isExternalJob, getExternalApplyUrl } from '../../utils/jobApplicationUtils';
 import {
   Building2,
   MapPin,
@@ -89,7 +90,28 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({
         </div>
 
         <div className="app-view-link">
-          <span>View Details</span>
+          {(application.status === 'SAVED' || (application.status as string) === 'READY_TO_APPLY') ? (
+            isExternalJob(application.job) ? (
+              <button
+                type="button"
+                className="btn-apply-inline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const url = getExternalApplyUrl(application.job) || application.externalUrl;
+                  if (url && /^https?:\/\//i.test(url)) {
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  }
+                }}
+                style={{ background: '#4f46e5', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Apply Externally
+              </button>
+            ) : (
+              <span style={{ color: '#4f46e5', fontWeight: 600 }}>Apply</span>
+            )
+          ) : (
+            <span>View Application</span>
+          )}
           <ChevronRight size={16} />
         </div>
       </div>
