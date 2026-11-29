@@ -159,23 +159,70 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
+    const title = newJobTitle.trim();
+    const description = newJobDesc.trim();
+    if (title.length < 3) {
+      alert('Job title must be at least 3 characters.');
+      return;
+    }
+    if (description.length < 20) {
+      alert('Job description must be at least 20 characters.');
+      return;
+    }
+
+    const workModeUpper = (newJobWorkMode || '').toUpperCase();
+    const remoteType = workModeUpper.includes('HYBRID')
+      ? 'HYBRID'
+      : workModeUpper.includes('REMOTE')
+        ? 'REMOTE'
+        : workModeUpper.includes('SITE')
+          ? 'ONSITE'
+          : 'UNKNOWN';
+
+    const expNums = (newJobExperience || '').match(/\d+/g)?.map(Number) || [];
+    const experienceMin = expNums.length >= 1 ? expNums[0] : undefined;
+    const experienceMax = expNums.length >= 2 ? expNums[1] : experienceMin;
+
+    const rawSal = newJobSalary || '';
+    const salaryCurrency = rawSal.includes('₹') || /INR/i.test(rawSal)
+      ? 'INR'
+      : rawSal.includes('£') || /GBP/i.test(rawSal)
+        ? 'GBP'
+        : /AED/i.test(rawSal)
+          ? 'AED'
+          : 'USD';
+    const salNums = rawSal.replace(/,/g, '').match(/\d+/g)?.map(Number).filter(n => n > 0) || [];
+    const salaryMin = salNums.length >= 1 ? salNums[0] : undefined;
+    const salaryMax = salNums.length >= 2 ? salNums[1] : undefined;
+
+    const skillsList = newJobSkills.split(',').map(s => s.trim()).filter(Boolean);
+
     try {
       const created = await apiClient.createEmployerJob({
-        title: newJobTitle,
-        description: newJobDesc,
-        location: newJobLoc.trim(),
-        requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
-        responsibilities: [newJobDesc]
+        title,
+        description,
+        location: newJobLoc.trim() || undefined,
+        remoteType,
+        salaryMin,
+        salaryMax,
+        salaryCurrency,
+        experienceMin,
+        experienceMax,
+        skills: skillsList,
+        requirements: skillsList,
+        responsibilities: [description]
       });
 
-      if (created?.data?.id) {
-        await apiClient.updateEmployerJobStatus(created.data.id, 'publish');
+      if (!created?.data?.id) {
+        throw new Error('Job creation did not return a valid job ID.');
       }
+
+      await apiClient.updateEmployerJobStatus(created.data.id, 'publish');
 
       setShowJobModal(false);
       setNewJobTitle('');
       setNewJobDesc('');
-      setActionSuccess(`Job "${newJobTitle}" successfully published! Candidates can apply directly.`);
+      setActionSuccess(`Job "${title}" successfully published! Candidates can apply directly.`);
       await loadEmployerData();
     } catch (err: any) {
       alert(err.message || 'Failed to create job');
