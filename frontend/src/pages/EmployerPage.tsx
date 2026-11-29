@@ -213,11 +213,12 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
         responsibilities: [description]
       });
 
-      if (!created?.data?.id) {
+      const createdJobId = (created as any)?.id || created?.data?.id || (created as any)?.job?.id;
+      if (!createdJobId) {
         throw new Error('Job creation did not return a valid job ID.');
       }
 
-      await apiClient.updateEmployerJobStatus(created.data.id, 'publish');
+      await apiClient.updateEmployerJobStatus(createdJobId, 'publish');
 
       setShowJobModal(false);
       setNewJobTitle('');
@@ -1117,7 +1118,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                   type="submit"
                   className="action-btn action-primary"
                 >
-                  Publish Role to JobPilot
+                  Publish Role to PilotMama
                 </button>
               </div>
             </form>
