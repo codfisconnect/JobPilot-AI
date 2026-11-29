@@ -12,10 +12,14 @@ export interface JobSourceLike {
  */
 export function isExternalJob(job?: JobSourceLike | null): boolean {
   if (!job) return false;
-  if (typeof job.isExternal === 'boolean') return job.isExternal;
   if (job.organizationId) return false;
+  if (job.isExternal === true) return true;
+  const anyJob = job as any;
+  if (anyJob.applicationType === 'EXTERNAL' || anyJob.applicationMode === 'external') return true;
   const src = (job.sourceType || '').toUpperCase();
-  return src !== 'EMPLOYER' && src !== 'INTERNAL' && src !== 'DIRECT';
+  if (src && src !== 'EMPLOYER' && src !== 'INTERNAL' && src !== 'DIRECT') return true;
+  if (!job.organizationId && Boolean(job.applicationUrl || job.sourceUrl)) return true;
+  return false;
 }
 
 /**

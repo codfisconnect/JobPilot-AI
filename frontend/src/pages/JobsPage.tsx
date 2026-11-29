@@ -4,6 +4,7 @@ import { apiClient } from '../api/client';
 import { JobCard } from '../components/jobs/JobCard';
 import { JobDetailModal } from '../components/jobs/JobDetailModal';
 import { ApplicationModal } from '../components/applications/ApplicationModal';
+import { isExternalJob, getExternalApplyUrl } from '../utils/jobApplicationUtils';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
@@ -123,6 +124,23 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       rawText: fullJob.description,
       createdAt: fullJob.firstSeenAt || new Date().toISOString()
     };
+    if (isExternalJob(fullJob)) {
+      const externalUrl = getExternalApplyUrl(fullJob);
+      if (externalUrl) {
+        if (activeCandidate?.id) {
+          api.trackExternal({
+            jobId: fullJob.id,
+            candidateId: activeCandidate.id,
+            externalUrl
+          }).catch(() => {});
+        }
+        showToast?.("Application started. Redirecting you to the employer's website...");
+        window.open(externalUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        showToast?.('Employer application link is unavailable for this position.');
+      }
+      return;
+    }
     setApplyingJob(adapted);
     setIsApplyModalOpen(true);
   };
@@ -779,6 +797,9 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             candidate={activeCandidate}
             onSuccess={(app) => {
               showToast?.(`Application started: ${app.role} at ${app.company}`);
+            }}
+            onNavigateToApplications={() => {
+              onNavigate?.('applications');
             }}
           />
         </ErrorBoundary>
