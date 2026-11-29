@@ -160,35 +160,16 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // 1. Direct JobPilot Catalogue & SQLite persistence
-      await api.createJob({
-        role: newJobTitle,
-        company: org?.name || 'ABC Technologies',
+      const created = await apiClient.createEmployerJob({
+        title: newJobTitle,
+        description: newJobDesc,
         location: newJobLoc.trim(),
-        department: newJobDept,
-        roleCategory: newJobRoleCategory,
-        workMode: newJobWorkMode,
-        experienceRequired: newJobExperience,
-        salary: newJobSalary,
-        openingsCount: Number(newJobOpenings) || 1,
-        mustHaveSkills: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
-        responsibilities: [newJobDesc],
-        rawText: `${newJobTitle} at ${org?.name || 'Company'}\n\n${newJobDesc}`,
-        screeningQuestions: newJobScreeningQuestions.split(',').map(q => q.trim()).filter(Boolean),
-        applicationType: 'INTERNAL'
+        requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
+        responsibilities: [newJobDesc]
       });
 
-      // 2. Also register in employer client store
-      try {
-        await apiClient.createEmployerJob({
-          title: newJobTitle,
-          description: newJobDesc,
-          location: newJobLoc.trim(),
-          requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
-          responsibilities: [newJobDesc]
-        });
-      } catch {
-        // Fallback gracefully
+      if (created?.data?.id) {
+        await apiClient.updateEmployerJobStatus(created.data.id, 'publish');
       }
 
       setShowJobModal(false);

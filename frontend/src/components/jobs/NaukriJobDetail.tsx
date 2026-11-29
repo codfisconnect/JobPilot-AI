@@ -102,7 +102,23 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
 
   const handleApplyClick = () => {
     if (isExternal) {
-      setIsExternalModalOpen(true);
+      const targetUrl = job.applicationUrl || job.sourceUrl || job.company?.careersUrl || '';
+      if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+        if (showToast) showToast('External application link is missing or invalid.');
+        return;
+      }
+      const candidateId = activeCandidate?.id || user?.id || '';
+      if (candidateId) {
+        api.trackExternal({
+          jobId: job.id,
+          candidateId,
+          externalUrl: targetUrl
+        }).catch(() => {});
+      }
+      if (showToast) {
+        showToast("Application started. Redirecting you to the employer's website...");
+      }
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     } else {
       setIsInternalModalOpen(true);
     }
