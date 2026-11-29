@@ -1120,6 +1120,12 @@ export class ApiClient {
     });
   }
 
+  async deleteEmployerJob(jobId: string): Promise<{ success: boolean; data: { deleted: boolean; jobId: string } }> {
+    return this.request(`/employer/jobs/${jobId}`, {
+      method: 'DELETE'
+    });
+  }
+
   async updateEmployerJobStatus(jobId: string, action: 'publish' | 'pause' | 'close'): Promise<{ success: boolean; data: any }> {
     return this.request(`/employer/jobs/${jobId}/${action}`, {
       method: 'POST'

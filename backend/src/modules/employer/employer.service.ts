@@ -2,7 +2,8 @@ import { EmployerRepository } from './employer.repository.js';
 import {
   NotFoundError,
   ForbiddenError,
-  ValidationError
+  ValidationError,
+  BadRequestError
 } from '../../utils/errors.js';
 import {
   EmployerRole,
@@ -185,6 +186,33 @@ export class EmployerService {
     }
 
     return updatedJob;
+  }
+
+  /**
+   * Safely delete a draft job without applications
+   */
+  async deleteJob(userId: string, jobId: string) {
+    const member = await this.requireEmployerContext(userId);
+    const job = await this.repo.findOrganizationJob(member.organizationId, jobId);
+    if (!job) {
+      throw new NotFoundError('Job not found in your organization');
+    }
+
+    const { prisma } = await import('../../database/prisma.js');
+    const [appCount, savedCount] = await Promise.all([
+      prisma.application.count({ where: { jobId } }),
+      prisma.savedJob.count({ where: { jobId } })
+    ]);
+    if (appCount > 0 || savedCount > 0) {
+      throw new BadRequestError('Cannot delete a job with existing applications or saved-job references. Close or archive it instead.');
+    }
+
+    if (job.organizationJobStatus !== EmployerJobStatus.DRAFT) {
+      throw new BadRequestError('Only draft jobs without applications can be permanently deleted. Close or pause active jobs instead.');
+    }
+
+    await prisma.job.delete({ where: { id: jobId } });
+    return { deleted: true, jobId };
   }
 
   /**

@@ -118,6 +118,17 @@ export class EmployerController {
     }
   };
 
+  deleteJob = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const userId = this.getUserId(req);
+      const id = String(req.params.id);
+      const result = await this.service.deleteJob(userId, id);
+      res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   closeJob = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = this.getUserId(req);

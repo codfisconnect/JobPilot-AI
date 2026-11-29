@@ -631,7 +631,17 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                             {job.organizationJobStatus || 'PUBLISHED'}
                           </span>
                         </td>
-                        <td>{job.applicantCount || 0}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => handleViewApplicants(job.id)}
+                            className="action-btn action-outline"
+                            style={{ padding: '4px 10px', fontWeight: 600 }}
+                            title="View applicants for this job"
+                          >
+                            {job.applicantCount || 0}
+                          </button>
+                        </td>
                         <td>
                           <div style={{ display: 'flex', gap: '0.5rem' }}>
                             <button
@@ -640,12 +650,29 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                             >
                               View Pipeline
                             </button>
-                            {job.organizationJobStatus === 'DRAFT' && (
+                            {(job.organizationJobStatus === 'DRAFT' || job.organizationJobStatus === 'PAUSED' || job.organizationJobStatus === 'CLOSED') && (
                               <button
                                 onClick={() => handleJobLifecycle(job.id, 'publish')}
                                 className="action-btn action-primary"
                               >
-                                Publish
+                                {job.organizationJobStatus === 'DRAFT' ? 'Publish' : 'Make Live'}
+                              </button>
+                            )}
+                            {job.organizationJobStatus === 'DRAFT' && (
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete draft job "${job.title}"? This cannot be undone.`)) return;
+                                  try {
+                                    await apiClient.deleteEmployerJob(job.id);
+                                    await loadEmployerData();
+                                  } catch (err: any) {
+                                    alert(err.message || 'Failed to delete draft job');
+                                  }
+                                }}
+                                className="action-btn action-outline"
+                                style={{ color: '#dc2626', borderColor: 'rgba(220, 38, 38, 0.3)' }}
+                              >
+                                Delete
                               </button>
                             )}
                             {job.organizationJobStatus === 'PUBLISHED' && (
@@ -654,6 +681,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                                 className="action-btn action-outline"
                               >
                                 Pause
+                              </button>
+                            )}
+                            {(job.organizationJobStatus === 'PUBLISHED' || job.organizationJobStatus === 'PAUSED') && (
+                              <button
+                                onClick={() => handleJobLifecycle(job.id, 'close')}
+                                className="action-btn action-outline"
+                              >
+                                Close
                               </button>
                             )}
                           </div>

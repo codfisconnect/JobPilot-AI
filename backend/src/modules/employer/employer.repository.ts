@@ -276,7 +276,8 @@ export class EmployerRepository {
       data: {
         organizationJobStatus: status,
         status: status === EmployerJobStatus.PUBLISHED ? JobStatus.ACTIVE : JobStatus.CLOSED,
-        postedAt: status === EmployerJobStatus.PUBLISHED ? new Date() : undefined
+        postedAt: status === EmployerJobStatus.PUBLISHED ? new Date() : undefined,
+        sourcePublishedAt: status === EmployerJobStatus.PUBLISHED ? new Date() : undefined
       }
     });
   }

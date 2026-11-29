@@ -18,6 +18,7 @@ employerRouter.get('/jobs', controller.listJobs);
 employerRouter.post('/jobs', controller.createJob);
 employerRouter.get('/jobs/:id', controller.getJob);
 employerRouter.patch('/jobs/:id', controller.updateJob);
+employerRouter.delete('/jobs/:id', controller.deleteJob);
 employerRouter.post('/jobs/:id/publish', controller.publishJob);
 employerRouter.post('/jobs/:id/pause', controller.pauseJob);
 employerRouter.post('/jobs/:id/close', controller.closeJob);
