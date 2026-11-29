@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { CanonicalJob } from '../../types/job.types';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { MapPin, Briefcase, ExternalLink, Building, DollarSign, Send, Sparkles, Clock, Calendar } from 'lucide-react';
+import { getApplyButtonLabel, isExternalJob } from '../../utils/jobApplicationUtils';
+import { detectViewerCurrency, getExchangeRates, formatLocalizedSalary } from '../../utils/currencyLocalization';
 
 interface JobCardProps {
   job: CanonicalJob;
@@ -12,14 +14,24 @@ interface JobCardProps {
 }
 
 export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpenSourceUrl }) => {
+  const [fxRates, setFxRates] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    getExchangeRates().then(res => { if (res?.rates) setFxRates(res.rates); }).catch(() => {});
+  }, []);
+  const viewerCurrency = detectViewerCurrency();
+
   const formatSalary = () => {
-    if (job.salaryMin && job.salaryMax) {
-      return `${job.salaryCurrency || '$'}${Number(job.salaryMin).toLocaleString()} - ${Number(job.salaryMax).toLocaleString()}`;
+    if (!job.salaryMin && !job.salaryMax) {
+      return 'Salary Not Disclosed';
     }
-    if (job.salaryMin) {
-      return `From ${job.salaryCurrency || '$'}${Number(job.salaryMin).toLocaleString()}`;
-    }
-    return 'Salary Not Disclosed';
+    return formatLocalizedSalary({
+      min: job.salaryMin ? Number(job.salaryMin) : null,
+      max: job.salaryMax ? Number(job.salaryMax) : null,
+      originalCurrency: job.salaryCurrency || 'USD',
+      period: (job as any).salaryPeriod || 'year',
+      viewerCurrency,
+      rates: fxRates
+    }).display;
   };
 
   const getRemoteBadgeClass = (type: string) => {
@@ -143,7 +155,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
         <Button
           variant="primary"
           size="sm"
-          icon={<Send size={14} />}
+          icon={isExternalJob(job) ? <ExternalLink size={14} /> : <Send size={14} />}
           onClick={(e) => {
             e.stopPropagation();
             if (onApply) {
@@ -153,7 +165,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
             }
           }}
         >
-          <span>Apply</span>
+          <span>{getApplyButtonLabel(job)}</span>
         </Button>
       </div>
     </Card>

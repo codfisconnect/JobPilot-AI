@@ -138,7 +138,53 @@ export class EmployerService {
       throw new NotFoundError('Job not found in your organization');
     }
 
-    return this.repo.updateJobLifecycleStatus(member.organizationId, jobId, status);
+    const updatedJob = await this.repo.updateJobLifecycleStatus(member.organizationId, jobId, status);
+
+    if (status === EmployerJobStatus.PUBLISHED && updatedJob) {
+      // 1. Trigger candidate job-alert evaluation and immediate outbox processing if enabled
+      import('../../services/jobAlert.service.js')
+        .then(async ({ JobAlertService }) => {
+          await JobAlertService.evaluateAndEnqueue(updatedJob);
+          if (process.env.ENABLE_JOB_ALERT_OUTBOX_PROCESSING === 'true') {
+            await JobAlertService.processOutboxBatch(50);
+          }
+        })
+        .catch(err => {
+          console.error('[EmployerService] Non-blocking job alert evaluation error:', err);
+        });
+
+      // 2. Send employer job publication confirmation email (non-blocking)
+      import('../../services/email/email.service.js')
+        .then(async ({ EmailService }) => {
+          const { prisma } = await import('../../database/prisma.js');
+          const { env } = await import('../../config/env.js');
+          const employerUser = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+          const org = await this.repo.findOrganizationById(member.organizationId);
+          if (employerUser?.email) {
+            const appBaseUrl = env.APP_BASE_URL || 'https://pilotmama.in';
+            const salaryText = updatedJob.salaryMin || updatedJob.salaryMax
+              ? `${updatedJob.salaryCurrency || 'INR'} ${updatedJob.salaryMin ?? ''}${updatedJob.salaryMax ? ` - ${updatedJob.salaryMax}` : ''}`
+              : 'Not specified';
+            await EmailService.getProvider().sendEmail({
+              to: employerUser.email,
+              subject: `Job Published – ${updatedJob.title}`,
+              text: `Hello ${org?.name || 'Employer'},\n\nYour job "${updatedJob.title}" (${updatedJob.location || 'Flexible'}) has been published on PilotMama.\nSalary: ${salaryText}\n\nManage job: ${appBaseUrl}/employer`,
+              html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:10px;">
+                <h2 style="color:#4f46e5;margin-top:0;">PilotMama Employer Portal</h2>
+                <p>Hello ${org?.name || 'Employer'},</p>
+                <p>Your job <strong>${updatedJob.title}</strong> has been published.</p>
+                <p><strong>Location:</strong> ${updatedJob.location || 'Flexible'}<br/><strong>Salary:</strong> ${salaryText}</p>
+                <p><a href="${appBaseUrl}/employer" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;">Manage Published Job</a></p>
+              </div>`
+            });
+          }
+        })
+        .catch(err => {
+          console.error('[EmployerService] Non-blocking employer publication email error:', err);
+        });
+    }
+
+    return updatedJob;
   }
 
   /**

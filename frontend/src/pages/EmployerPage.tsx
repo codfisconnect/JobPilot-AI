@@ -32,8 +32,13 @@ interface EmployerPageProps {
 }
 
 export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSelectSection }) => {
-  const [internalTab, setInternalTab] = useState<'jobs' | 'careers' | 'candidates' | 'team'>('jobs');
-  const activeTab = (activeSection as any) || internalTab;
+  const [internalTab, setInternalTab] = useState<'jobs' | 'careers' | 'candidates' | 'team'>((activeSection as any) || 'jobs');
+  useEffect(() => {
+    if (activeSection) {
+      setInternalTab(activeSection as any);
+    }
+  }, [activeSection]);
+  const activeTab = internalTab;
   const setActiveTab = (tab: 'jobs' | 'careers' | 'candidates' | 'team') => {
     if (onSelectSection) onSelectSection(tab);
     setInternalTab(tab);

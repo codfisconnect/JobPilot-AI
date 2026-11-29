@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { Button } from '../common/Button';
 import { InternalApplyModal } from './InternalApplyModal';
 import { ExternalApplyModal } from './ExternalApplyModal';
+import { detectViewerCurrency, getExchangeRates, formatLocalizedSalary } from '../../utils/currencyLocalization';
 import {
   Building2,
   MapPin,
@@ -59,10 +60,25 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const companyName = job.company?.name || job.company || 'Enterprise';
-  const isExternal = job.applicationType === 'EXTERNAL' || job.isExternal || job.applicationMode === 'external';
+  const isExternal = job.applicationType === 'EXTERNAL' || job.isExternal === true || job.applicationMode === 'external' || (Boolean(job.sourceType) && job.sourceType !== 'EMPLOYER') || (!job.organizationId && Boolean(job.applicationUrl || job.sourceUrl));
+
+  const [fxRates, setFxRates] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    getExchangeRates().then(res => { if (res?.rates) setFxRates(res.rates); }).catch(() => {});
+  }, []);
+  const viewerCurrency = detectViewerCurrency(activeCandidate?.location);
 
   // Format salary
-  const displaySalary = job.salary || (job.salaryMin ? `₹ ${Number(job.salaryMin).toLocaleString()} - ${Number(job.salaryMax || job.salaryMin * 1.5).toLocaleString()} P.A.` : '₹ 12,00,000 - 18,00,000 P.A.');
+  const displaySalary = job.salary || (job.salaryMin
+    ? formatLocalizedSalary({
+        min: Number(job.salaryMin),
+        max: job.salaryMax ? Number(job.salaryMax) : null,
+        originalCurrency: job.salaryCurrency || 'INR',
+        period: job.salaryPeriod || 'year',
+        viewerCurrency,
+        rates: fxRates
+      }).display
+    : 'Compensation not specified');
   const displayExperience = job.experienceRequired || (job.experienceMin ? `${job.experienceMin} - ${job.experienceMax || job.experienceMin + 3} Yrs` : '2 - 5 Yrs');
   const displayLocation = job.location || job.city || 'Bangalore, Karnataka';
   const displayOpenings = job.openingsCount || 3;
@@ -308,7 +324,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
             onClick={handleApplyClick}
             icon={isExternal ? <ExternalLink size={18} /> : <Send size={18} />}
           >
-            {isExternal ? 'Apply on Company Website' : 'Apply Now'}
+            {isExternal ? 'Apply externally' : 'Apply now'}
           </Button>
 
           {onAnalyzeFit && (
@@ -702,7 +718,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
               onClick={handleApplyClick}
               icon={isExternal ? <ExternalLink size={16} /> : <Send size={16} />}
             >
-              {isExternal ? 'Apply on Company Website' : 'Apply Now'}
+              {isExternal ? 'Apply externally' : 'Apply now'}
             </Button>
           </div>
         </div>
