@@ -16,6 +16,9 @@ const envSchema = z.object({
   // One-click auto-apply providers are stubs that cannot really submit to
   // employer portals; keep OFF (honest external redirect) until a provider
   // performs a real, verifiable submission.
+  // Employer verification gate for publishing. Default OFF so existing live
+  // employers keep publishing; set true once verification ops are ready.
+  REQUIRE_EMPLOYER_VERIFICATION: z.string().optional().default('false').transform(v => v === 'true'),
   AUTO_APPLY_ENABLED: z.string().optional().default('false').transform(v => v === 'true'),
   // Auth/OTP rate limiting (per IP). Defaults: auth 30/15min, OTP 10/15min.
   AUTH_RATE_LIMIT_WINDOW_MS: z.string().optional().default('900000').transform(v => parseInt(v, 10) || 900000),

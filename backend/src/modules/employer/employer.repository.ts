@@ -3,6 +3,7 @@ import {
   EmployerRole,
   EmployerJobStatus,
   EmployerApplicationStage,
+  ApplicationStatus,
   JobStatus
 } from '@prisma/client';
 import crypto from 'crypto';
@@ -198,7 +199,8 @@ export class EmployerRepository {
   async createEmployerJob(
     organizationId: string,
     companyId: string,
-    data: any
+    data: any,
+    createdById?: string
   ) {
     const db = prisma;
     const contentHash = crypto
@@ -230,6 +232,9 @@ export class EmployerRepository {
         experienceMin: data.experienceMin || null,
         experienceMax: data.experienceMax || null,
         contentHash,
+        createdById: createdById || null,
+        createdVia: 'EMPLOYER',
+        screeningQuestions: Array.isArray(data.screeningQuestions) ? data.screeningQuestions : [],
         // Drafts are not candidate-visible; publish flips this to ACTIVE
         // (see updateJobLifecycleStatus).
         status: JobStatus.CLOSED
@@ -259,7 +264,8 @@ export class EmployerRepository {
         salaryMax: data.salaryMax,
         salaryCurrency: data.salaryCurrency,
         experienceMin: data.experienceMin,
-        experienceMax: data.experienceMax
+        experienceMax: data.experienceMax,
+        ...(data.screeningQuestions !== undefined ? { screeningQuestions: data.screeningQuestions } : {})
       }
     });
   }
@@ -297,15 +303,19 @@ export class EmployerRepository {
       select: {
         id: true,
         status: true,
+        applicationType: true,
         appliedAt: true,
         createdAt: true,
+        customAnswers: true,
         candidateProfile: {
           select: {
             id: true,
+            userId: true,
             fullName: true,
             headline: true,
             location: true,
-            email: true
+            email: true,
+            phone: true
           }
         },
         resumeVersion: {
@@ -338,20 +348,24 @@ export class EmployerRepository {
       select: {
         id: true,
         status: true,
+        applicationType: true,
         appliedAt: true,
         notesSummary: true,
+        customAnswers: true,
         createdAt: true,
         job: {
           select: {
             id: true,
             title: true,
             location: true,
-            organizationId: true
+            organizationId: true,
+            company: { select: { name: true } }
           }
         },
         candidateProfile: {
           select: {
             id: true,
+            userId: true,
             fullName: true,
             headline: true,
             email: true,
@@ -539,22 +553,63 @@ export class EmployerRepository {
   }
 
   /**
-   * Update or create application review stage/notes
+   * Record an employer review AND sync the candidate-visible status.
+   * Notes-only calls (no stage) keep the current stage and never advance
+   * the pipeline. ARCHIVED is employer-side only (no candidate change).
+   * Returns { review, previousStatus, newStatus, statusChanged }.
    */
   async recordApplicationReview(
     applicationId: string,
     reviewerId: string,
-    data: { stage?: EmployerApplicationStage; rating?: number; notes?: string }
+    data: { stage?: EmployerApplicationStage; rating?: number; notes?: string },
+    candidateStatus?: ApplicationStatus | null
   ) {
     const db = prisma;
-    return db.employerApplicationReview.create({
-      data: {
-        applicationId,
-        reviewerId,
-        stage: data.stage || EmployerApplicationStage.SCREENING,
-        rating: data.rating,
-        notes: data.notes
+    return db.$transaction(async (tx: any) => {
+      const application = await tx.application.findUnique({ where: { id: applicationId } });
+      if (!application) throw new Error('Application not found');
+
+      let stage = data.stage;
+      if (!stage) {
+        const latest = await tx.employerApplicationReview.findFirst({
+          where: { applicationId },
+          orderBy: { createdAt: 'desc' }
+        });
+        stage = latest?.stage || EmployerApplicationStage.NEW;
       }
+
+      const review = await tx.employerApplicationReview.create({
+        data: {
+          applicationId,
+          reviewerId,
+          stage,
+          rating: data.rating,
+          notes: data.notes
+        }
+      });
+
+      const previousStatus: ApplicationStatus = application.status;
+      const newStatus = candidateStatus ?? previousStatus;
+      const statusChanged = Boolean(candidateStatus) && candidateStatus !== previousStatus;
+
+      if (statusChanged) {
+        await tx.application.update({
+          where: { id: applicationId },
+          data: { status: newStatus }
+        });
+        await tx.applicationStatusHistory.create({
+          data: {
+            applicationId,
+            previousStatus,
+            newStatus,
+            reason: `Employer stage: ${stage}`,
+            actorUserId: reviewerId,
+            actorRole: 'EMPLOYER'
+          }
+        });
+      }
+
+      return { review, stage, previousStatus, newStatus, statusChanged };
     });
   }
 }

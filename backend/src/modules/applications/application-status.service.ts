@@ -39,6 +39,7 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
@@ -48,6 +49,7 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
@@ -56,6 +58,7 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
@@ -64,17 +67,20 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.TECHNICAL]: [
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.FINAL_ROUND]: [
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
