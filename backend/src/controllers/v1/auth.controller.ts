@@ -5,6 +5,10 @@ import { OtpPurpose } from '@prisma/client';
 
 const REFRESH_COOKIE_NAME = 'pm_refresh_token';
 
+// The refresh token is delivered ONLY via this httpOnly cookie; it is never
+// returned in a JSON body. SameSite=None+Secure is required in production
+// while the frontend (pilotmama.in) and API (run.app) are cross-site; switch
+// to SameSite=Lax once an api.pilotmama.in same-site domain exists.
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
@@ -48,7 +52,7 @@ export class AuthController {
         res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
         res.status(200).json({
           success: true,
-          data: { user, accessToken, refreshToken }
+          data: { user, accessToken }
         });
         return;
       }
@@ -59,7 +63,7 @@ export class AuthController {
         res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
         res.status(200).json({
           success: true,
-          data: { user, accessToken, refreshToken }
+          data: { user, accessToken }
         });
         return;
       }
@@ -141,8 +145,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -159,7 +162,8 @@ export class AuthController {
    */
   static async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
+      // Cookie-only: refresh tokens are no longer accepted from the request body.
+      const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
       const { accessToken, refreshToken, user } = await authService.refreshToken(rawRefreshToken);
 
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
@@ -168,8 +172,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -257,8 +260,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -293,8 +295,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,

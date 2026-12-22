@@ -1,4 +1,4 @@
-import { JobRepositoryV1, JobFilterParams } from '../repositories/job.repository.js';
+import { JobRepositoryV1, JobFilterParams, isCandidateVisibleJob } from '../repositories/job.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 import { AppError } from '../utils/errors.js';
 
@@ -22,7 +22,9 @@ export class JobQueryService {
    */
   public static async getJobById(id: string) {
     const job = await JobRepositoryV1.findById(id);
-    if (!job) {
+    // Draft/paused/closed/expired jobs are not candidate-visible by ID either
+    // (employers/admins use their own scoped endpoints).
+    if (!job || !isCandidateVisibleJob(job)) {
       throw new AppError('Job not found', 404, 'NOT_FOUND');
     }
 

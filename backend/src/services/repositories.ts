@@ -555,8 +555,9 @@ export class ApplicationRepository {
 
   public static async getByEmployerOrCompany(companyOrEmployerId: string): Promise<ApplicationRecord[]> {
     const db = await getDb();
-    const clean = companyOrEmployerId.toLowerCase();
-    const res = db.exec(`SELECT * FROM applications WHERE LOWER(company) LIKE '%${clean}%' OR employerId = '${companyOrEmployerId}' ORDER BY createdAt DESC`);
+    const clean = companyOrEmployerId.toLowerCase().replace(/['%_\\]/g, '');
+    const safeId = companyOrEmployerId.replace(/'/g, '');
+    const res = db.exec(`SELECT * FROM applications WHERE LOWER(company) LIKE '%${clean}%' OR employerId = '${safeId}' ORDER BY createdAt DESC`);
     if (!res.length || !res[0].values) return [];
     return res[0].values.map(row => {
       const obj: any = {};

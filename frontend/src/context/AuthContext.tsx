@@ -11,7 +11,7 @@ interface AuthContextType {
     email: string;
     password: string;
     fullName?: string;
-    role?: 'CANDIDATE' | 'EMPLOYER' | 'INSTITUTE' | 'ADMIN';
+    role?: 'CANDIDATE' | 'EMPLOYER';
     phone?: string;
     location?: string;
     experience?: number | string;
@@ -41,14 +41,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Session bootstrap: check stored token via getMe first; if expired/absent, attempt refresh
+  // Session bootstrap: access token is in-memory only, so on reload restore
+  // the session via the httpOnly refresh cookie (POST /auth/refresh).
   useEffect(() => {
     let mounted = true;
 
     async function bootstrapSession() {
       try {
-        const storedToken = apiClient.getToken();
-        if (storedToken) {
+        const inMemoryToken = apiClient.getToken();
+        if (inMemoryToken) {
           try {
             const currentUser = await apiClient.getMe();
             if (mounted && currentUser) {
@@ -56,7 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return;
             }
           } catch {
-            // Stored token is invalid or expired, proceed to refresh
+            // In-memory token is invalid or expired, proceed to refresh
           }
         }
 

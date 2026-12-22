@@ -209,10 +209,10 @@ export class JobRecommendationService {
     // Filter candidate jobs
     const where: any = {
       status: 'ACTIVE',
-      NOT: [
-        { status: 'CLOSED' },
-        { status: 'EXPIRED' },
-        { status: 'REMOVED' }
+      // Employer drafts/paused/closed never recommended to candidates.
+      OR: [
+        { organizationJobStatus: null },
+        { organizationJobStatus: 'PUBLISHED' }
       ]
     };
 

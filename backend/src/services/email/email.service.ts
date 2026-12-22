@@ -331,7 +331,7 @@ export class EmailService {
     jobs: MatchedJobAlertItem[],
     unsubscribeToken: string
   ): Promise<EmailSendResult> {
-    const appBaseUrl = env.APP_BASE_URL || 'https://job-pilot-ai-pearl.vercel.app';
+    const appBaseUrl = env.APP_BASE_URL || 'https://pilotmama.in';
     const unsubscribeUrl = `${appBaseUrl}/api/v1/alerts/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
 
     const { subject, html, text } = EmailTemplates.newJobAlert(

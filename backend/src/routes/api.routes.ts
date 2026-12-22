@@ -12,7 +12,10 @@ import {
   LearningController,
   JobAlertController
 } from '../controllers/index.js';
-import { authenticateJwt } from '../middleware/auth.middleware.js';
+import { authenticateJwt, requireRole } from '../middleware/auth.middleware.js';
+import { UserRole } from '@prisma/client';
+import { prisma } from '../database/prisma.js';
+import { CandidateRepository } from '../services/repositories.js';
 import { UnauthorizedError, ForbiddenError } from '../utils/errors.js';
 import type { Request, Response, NextFunction } from 'express';
 
@@ -39,6 +42,40 @@ function requireCandidateOwnership(req: Request, _res: Response, next: NextFunct
   next();
 }
 
+/**
+ * Ownership guard for legacy application writes that take candidateId in the
+ * body: the candidateId must belong to the authenticated user (their user id,
+ * candidate profile id, or legacy candidate record with their email).
+ * ADMIN may act on behalf. Fails closed.
+ */
+async function requireOwnCandidateId(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new UnauthorizedError('Authentication required');
+    if (req.user.role === 'ADMIN') return next();
+    const candidateId = String(req.body?.candidateId || '');
+    if (!candidateId) throw new ForbiddenError('candidateId is required');
+    if (candidateId === req.user.userId) return next();
+    const profile = await prisma.candidateProfile.findUnique({
+      where: { userId: req.user.userId },
+      select: { id: true }
+    }).catch(() => null);
+    if (profile && candidateId === profile.id) return next();
+    const [legacy, user] = await Promise.all([
+      CandidateRepository.getById(candidateId).catch(() => null),
+      prisma.user.findUnique({ where: { id: req.user.userId }, select: { email: true } }).catch(() => null)
+    ]);
+    if (legacy?.email && user?.email && legacy.email.toLowerCase() === user.email.toLowerCase()) {
+      return next();
+    }
+    throw new ForbiddenError('Access denied: candidateId does not belong to the authenticated user');
+  } catch (err) {
+    next(err);
+  }
+}
+
+const requireEmployerOrAdmin = requireRole([UserRole.EMPLOYER, UserRole.ADMIN]);
+const requireAdmin = requireRole([UserRole.ADMIN]);
+
 // 1. Candidate Routes (Strictly Authenticated)
 apiRouter.get('/candidates', authenticateJwt, CandidateController.getAll);
 apiRouter.get('/candidates/:id', authenticateJwt, requireCandidateOwnership, CandidateController.getById);
@@ -49,9 +86,9 @@ apiRouter.post('/candidates/upload', authenticateJwt, upload.single('resume'), C
 apiRouter.get('/jobs', JobController.getAll);
 apiRouter.get('/jobs/sources', JobController.getSources);
 apiRouter.get('/jobs/source-health', LearningController.getSourceHealth);
-apiRouter.post('/jobs/sync-source', authenticateJwt, JobController.syncSource);
+apiRouter.post('/jobs/sync-source', authenticateJwt, requireAdmin, JobController.syncSource);
 apiRouter.get('/jobs/:id', JobController.getById);
-apiRouter.post('/jobs', authenticateJwt, JobController.create);
+apiRouter.post('/jobs', authenticateJwt, requireEmployerOrAdmin, JobController.create);
 apiRouter.post('/jobs/parse', authenticateJwt, JobController.parseAndCreate);
 apiRouter.post('/jobs/extract-url', authenticateJwt, JobController.extractUrl);
 
@@ -82,10 +119,10 @@ apiRouter.get('/resumes/:id', authenticateJwt, ResumeController.getById);
 apiRouter.get('/applications', authenticateJwt, ApplicationController.getAll);
 apiRouter.get('/applications/:id', authenticateJwt, ApplicationController.getById);
 apiRouter.post('/applications', authenticateJwt, requireCandidateOwnership, ApplicationController.createOrUpdate);
-apiRouter.post('/applications/apply-internal', authenticateJwt, ApplicationController.applyInternal);
-apiRouter.post('/applications/track-external', authenticateJwt, ApplicationController.trackExternal);
-apiRouter.patch('/applications/:id/employer-status', authenticateJwt, ApplicationController.updateStatusByEmployer);
-apiRouter.get('/employer/applicants', authenticateJwt, ApplicationController.getEmployerApplicants);
+apiRouter.post('/applications/apply-internal', authenticateJwt, requireOwnCandidateId, ApplicationController.applyInternal);
+apiRouter.post('/applications/track-external', authenticateJwt, requireOwnCandidateId, ApplicationController.trackExternal);
+apiRouter.patch('/applications/:id/employer-status', authenticateJwt, requireEmployerOrAdmin, ApplicationController.updateStatusByEmployer);
+apiRouter.get('/employer/applicants', authenticateJwt, requireEmployerOrAdmin, ApplicationController.getEmployerApplicants);
 apiRouter.delete('/applications/:id', authenticateJwt, ApplicationController.delete);
 apiRouter.delete('/applications', authenticateJwt, requireCandidateOwnership, ApplicationController.deleteByCandidateAndJob);
 

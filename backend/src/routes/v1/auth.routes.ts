@@ -10,19 +10,20 @@ import {
   LinkedInSchema
 } from '../../middleware/validate.middleware.js';
 import { authenticateJwt } from '../../middleware/auth.middleware.js';
+import { authRateLimiter, otpRateLimiter } from '../../middleware/rateLimit.middleware.js';
 
 export const authRouter = Router();
 
 // Public Authentication Endpoints
-authRouter.post('/register', validateRequest({ body: RegisterSchema }), AuthController.register);
-authRouter.post('/verify-otp', validateRequest({ body: VerifyOtpSchema }), AuthController.verifyOtp);
-authRouter.post('/request-otp', validateRequest({ body: RequestOtpSchema }), AuthController.requestOtp);
-authRouter.post('/resend-otp', validateRequest({ body: RequestOtpSchema }), AuthController.resendOtp);
-authRouter.post('/login', validateRequest({ body: LoginSchema }), AuthController.login);
-authRouter.post('/reset-password', validateRequest({ body: VerifyOtpSchema }), AuthController.verifyOtp);
-authRouter.post('/refresh', AuthController.refresh);
-authRouter.post('/google', validateRequest({ body: GoogleSchema }), AuthController.googleAuth);
-authRouter.post('/linkedin', validateRequest({ body: LinkedInSchema }), AuthController.linkedinAuth);
+authRouter.post('/register', authRateLimiter, validateRequest({ body: RegisterSchema }), AuthController.register);
+authRouter.post('/verify-otp', otpRateLimiter, validateRequest({ body: VerifyOtpSchema }), AuthController.verifyOtp);
+authRouter.post('/request-otp', otpRateLimiter, validateRequest({ body: RequestOtpSchema }), AuthController.requestOtp);
+authRouter.post('/resend-otp', otpRateLimiter, validateRequest({ body: RequestOtpSchema }), AuthController.resendOtp);
+authRouter.post('/login', authRateLimiter, validateRequest({ body: LoginSchema }), AuthController.login);
+authRouter.post('/reset-password', otpRateLimiter, validateRequest({ body: VerifyOtpSchema }), AuthController.verifyOtp);
+authRouter.post('/refresh', authRateLimiter, AuthController.refresh);
+authRouter.post('/google', authRateLimiter, validateRequest({ body: GoogleSchema }), AuthController.googleAuth);
+authRouter.post('/linkedin', authRateLimiter, validateRequest({ body: LinkedInSchema }), AuthController.linkedinAuth);
 
 // Authenticated Endpoints
 authRouter.post('/logout', authenticateJwt, AuthController.logout);

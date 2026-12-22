@@ -13,6 +13,24 @@ import { MatchingEngine } from '../analyzers/matching.engine.js';
 import { ResumeTailorService } from '../generators/resume.generator.js';
 import { InterviewPrepService } from '../generators/interview.generator.js';
 import { CandidateProfile, JobDescription, ApplicationRecord } from '../types/index.js';
+import { safeFetchUrl } from '../utils/safeFetch.js';
+import { prisma } from '../database/prisma.js';
+
+/** Organisation names the authenticated employer belongs to (empty if none). */
+async function employerOrgNames(req: Request): Promise<string[]> {
+  if (!req.user) return [];
+  const memberships = await prisma.employerMember.findMany({
+    where: { userId: req.user.userId },
+    include: { organization: { select: { name: true } } }
+  }).catch(() => []);
+  return memberships.map((m: any) => m.organization.name).filter(Boolean);
+}
+
+function companyMatchesOrg(company: string | undefined, orgNames: string[]): boolean {
+  if (!company) return false;
+  const c = company.trim().toLowerCase();
+  return orgNames.some(n => n.trim().toLowerCase() === c);
+}
 
 export class CandidateController {
   public static async getAll(req: Request, res: Response) {
@@ -209,20 +227,12 @@ export class JobController {
         return res.status(400).json({ success: false, error: 'Invalid URL format' });
       }
 
-      // Attempt public fetch
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      // SSRF-safe fetch: validates DNS/private IPs on every redirect hop,
+      // with timeout and response-size limits (utils/safeFetch).
+      const resp = await safeFetchUrl(url, { timeoutMs: 6000, maxResponseSizeBytes: 2 * 1024 * 1024 })
+        .catch(() => null);
 
-      const resp = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 JobPilotAI/1.0'
-        },
-        signal: controller.signal
-      }).catch(err => null);
-
-      clearTimeout(timeoutId);
-
-      if (!resp || !resp.ok) {
+      if (!resp || resp.status < 200 || resp.status >= 300) {
         return res.json({
           success: false,
           fallbackRequired: true,
@@ -230,7 +240,7 @@ export class JobController {
         });
       }
 
-      const html = await resp.text();
+      const html = resp.text;
       // Basic extraction of readable text
       const cleanText = html
         .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
@@ -881,6 +891,14 @@ export class ApplicationController {
         return res.status(404).json({ success: false, error: 'Application not found' });
       }
 
+      // Employers may only update applications for their own organisation.
+      if (req.user?.role !== 'ADMIN') {
+        const orgNames = await employerOrgNames(req);
+        if (!companyMatchesOrg(app.company, orgNames)) {
+          return res.status(403).json({ success: false, error: 'Access denied: application does not belong to your organisation' });
+        }
+      }
+
       const now = new Date().toISOString();
       const statusHistory = app.statusHistory || [];
       statusHistory.push({
@@ -918,8 +936,24 @@ export class ApplicationController {
    */
   public static async getEmployerApplicants(req: Request, res: Response) {
     try {
-      const companyOrEmployerId = String(req.query.company || req.query.employerId || '');
-      const apps = await ApplicationRepository.getByEmployerOrCompany(companyOrEmployerId);
+      if (req.user?.role === 'ADMIN') {
+        const companyOrEmployerId = String(req.query.company || req.query.employerId || '');
+        const apps = await ApplicationRepository.getByEmployerOrCompany(companyOrEmployerId);
+        return res.json({ success: true, data: apps });
+      }
+      // Employers only ever see applicants for their own organisation(s);
+      // the query parameter cannot widen scope.
+      const orgNames = await employerOrgNames(req);
+      if (orgNames.length === 0) {
+        return res.json({ success: true, data: [] });
+      }
+      const perOrg = await Promise.all(orgNames.map(name => ApplicationRepository.getByEmployerOrCompany(name)));
+      const seen = new Set<string>();
+      const apps = perOrg.flat().filter(app => {
+        if (!companyMatchesOrg(app.company, orgNames) || seen.has(app.id)) return false;
+        seen.add(app.id);
+        return true;
+      });
       res.json({ success: true, data: apps });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });

@@ -1,4 +1,5 @@
 import type { User, AuthResponse, RegisterResponse, OtpResponse, ApiError } from '../types/auth';
+import { API_V1_BASE } from './config';
 import type { CanonicalJob } from '../types/job.types';
 import type {
   AdminCandidateItem,
@@ -23,11 +24,19 @@ export interface PaginatedResponse<T> {
   pagination: ApiResponsePagination;
 }
 
-const API_V1_BASE = (import.meta.env?.VITE_API_URL) || (import.meta.env?.PROD ? 'https://jobpilot-ai-backend-a8h6.onrender.com/api/v1' : '/api/v1');
-
 export class ApiClient {
-  private accessToken: string | null = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_access_token') : null;
-  private refreshTokenVal: string | null = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_refresh_token') : null;
+  // Access token lives in memory only. The refresh token is never exposed to
+  // JS: it travels solely in the backend's httpOnly cookie (credentials:
+  // 'include' on every request), and session restore on reload goes through
+  // POST /auth/refresh. Legacy localStorage tokens are purged on startup.
+  private accessToken: string | null = null;
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('pilotmama_access_token');
+      localStorage.removeItem('pilotmama_refresh_token');
+    }
+  }
   private memoryCache = new Map<string, { data: any; expiry: number }>();
   private inflightRequests = new Map<string, Promise<any>>();
   private onUserRefreshedCallbacks: Array<(user: User) => void> = [];
@@ -71,40 +80,15 @@ export class ApiClient {
     this.accessToken = token;
     this.memoryCache.clear();
     this.inflightRequests.clear();
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('pilotmama_access_token', token);
-      } else {
-        localStorage.removeItem('pilotmama_access_token');
-        localStorage.removeItem('pilotmama_refresh_token');
-        this.refreshTokenVal = null;
-      }
+    if (!token && typeof window !== 'undefined') {
+      // Purge any legacy persisted tokens from older builds.
+      localStorage.removeItem('pilotmama_access_token');
+      localStorage.removeItem('pilotmama_refresh_token');
     }
   }
 
   getToken(): string | null {
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
     return this.accessToken;
-  }
-
-  setRefreshToken(token: string | null) {
-    this.refreshTokenVal = token;
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('pilotmama_refresh_token', token);
-      } else {
-        localStorage.removeItem('pilotmama_refresh_token');
-      }
-    }
-  }
-
-  getRefreshToken(): string | null {
-    if (!this.refreshTokenVal && typeof window !== 'undefined') {
-      this.refreshTokenVal = localStorage.getItem('pilotmama_refresh_token');
-    }
-    return this.refreshTokenVal;
   }
 
   getApiUrl(): string {
@@ -119,11 +103,6 @@ export class ApiClient {
       } catch {
         // Refresh failed, proceed to try request or handle 401
       }
-    }
-
-    // Sync latest token from storage if not in memory
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const headers = new Headers(options.headers || {});
@@ -178,10 +157,6 @@ export class ApiClient {
       }
     }
 
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
-
     const headers = new Headers(options.headers || {});
     headers.set('Content-Type', 'application/json');
 
@@ -234,11 +209,6 @@ export class ApiClient {
       } catch {
         // Refresh failed, proceed to try request or handle 401
       }
-    }
-
-    // Sync latest token from storage if not in memory
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const headers = new Headers(options.headers || {});
@@ -322,9 +292,6 @@ export class ApiClient {
     if (res.accessToken) {
       this.setToken(res.accessToken);
     }
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -350,9 +317,6 @@ export class ApiClient {
     if (res?.accessToken) {
       this.setToken(res.accessToken);
     }
-    if (res?.refreshToken) {
-      this.setRefreshToken(res.refreshToken);
-    }
     return res;
   }
 
@@ -370,9 +334,6 @@ export class ApiClient {
       body: JSON.stringify(body)
     });
     this.setToken(res.accessToken);
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -383,9 +344,6 @@ export class ApiClient {
       body: JSON.stringify(body)
     });
     this.setToken(res.accessToken);
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -397,21 +355,13 @@ export class ApiClient {
       return this.refreshPromise;
     }
 
-    const fallbackRefreshToken = this.getRefreshToken();
-    const reqOptions: RequestInit = { method: 'POST' };
-    if (fallbackRefreshToken) {
-      reqOptions.headers = { 'Content-Type': 'application/json' };
-      reqOptions.body = JSON.stringify({ refreshToken: fallbackRefreshToken });
-    }
-
-    this.refreshPromise = this.request<AuthResponse>('/auth/refresh', reqOptions)
+    // Cookie-only refresh: the httpOnly pm_refresh_token cookie is sent via
+    // credentials: 'include' in request(); no token in the request body.
+    this.refreshPromise = this.request<AuthResponse>('/auth/refresh', { method: 'POST' })
       .then(res => {
         const data = (res as any)?.data || res;
         if (data.accessToken) {
           this.setToken(data.accessToken);
-        }
-        if ((data as any).refreshToken) {
-          this.setRefreshToken((data as any).refreshToken);
         }
         if (data.user) {
           this.notifyUserRefreshed(data.user);
@@ -602,10 +552,6 @@ export class ApiClient {
       } catch {}
     }
 
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
-
     const formData = new FormData();
     formData.append('resume', file);
     if (title) formData.append('title', title);
@@ -644,10 +590,6 @@ export class ApiClient {
       try {
         await this.refreshPromise;
       } catch {}
-    }
-
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const formData = new FormData();

@@ -1,5 +1,5 @@
 import { prisma } from '../database/prisma.js';
-import { Job, JobStatus, RemoteType, EmploymentType, Prisma } from '@prisma/client';
+import { Job, JobStatus, EmployerJobStatus, RemoteType, EmploymentType, Prisma } from '@prisma/client';
 import { NormalizedJobData } from '../services/jobNormalization.service.js';
 import { logger } from '../utils/logger.js';
 
@@ -41,6 +41,25 @@ export interface JobFilterParams {
   page?: number;
   pageSize?: number;
   lightweight?: boolean;
+}
+
+/**
+ * Candidate-visible jobs: ACTIVE and not an unpublished employer job.
+ * Ingested jobs have organizationJobStatus=null; employer jobs are visible
+ * only when PUBLISHED (DRAFT/PAUSED/CLOSED must never leak to candidates,
+ * including legacy rows created ACTIVE while still DRAFT).
+ */
+export const candidateVisibleJobWhere: Prisma.JobWhereInput = {
+  status: JobStatus.ACTIVE,
+  OR: [
+    { organizationJobStatus: null },
+    { organizationJobStatus: EmployerJobStatus.PUBLISHED }
+  ]
+};
+
+export function isCandidateVisibleJob(job: { status: JobStatus; organizationJobStatus?: EmployerJobStatus | null }): boolean {
+  return job.status === JobStatus.ACTIVE &&
+    (job.organizationJobStatus == null || job.organizationJobStatus === EmployerJobStatus.PUBLISHED);
 }
 
 export class JobRepositoryV1 {
@@ -308,7 +327,7 @@ export class JobRepositoryV1 {
         prisma.job.findMany({
           where: {
             title: { contains: q, mode: 'insensitive' },
-            status: JobStatus.ACTIVE
+            ...candidateVisibleJobWhere
           },
           select: { title: true },
           distinct: ['title'],
@@ -338,7 +357,7 @@ export class JobRepositoryV1 {
               { location: { contains: q, mode: 'insensitive' } },
               { city: { contains: q, mode: 'insensitive' } }
             ],
-            status: JobStatus.ACTIVE
+            ...candidateVisibleJobWhere
           },
           select: { location: true, city: true },
           distinct: ['location'],
@@ -395,14 +414,9 @@ export class JobRepositoryV1 {
     const pageSize = Math.min(100, Math.max(1, params.pageSize || 20));
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.JobWhereInput = {
-      status: params.status || JobStatus.ACTIVE,
-      NOT: [
-        { status: JobStatus.CLOSED },
-        { status: JobStatus.EXPIRED },
-        { status: JobStatus.REMOVED }
-      ]
-    };
+    // Candidate search is always restricted to candidate-visible jobs;
+    // params.status cannot widen it to drafts/paused/closed/expired.
+    const where: Prisma.JobWhereInput = { ...candidateVisibleJobWhere };
 
     const andConditions: Prisma.JobWhereInput[] = [];
 

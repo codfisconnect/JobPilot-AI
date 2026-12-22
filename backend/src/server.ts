@@ -1,8 +1,10 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
+import { buildAllowedOrigins, isOriginAllowed } from './middleware/cors.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { authRouter } from './routes/v1/auth.routes.js';
 import { healthRouter } from './routes/v1/health.routes.js';
@@ -26,41 +28,27 @@ import { logger } from './utils/logger.js';
 
 export const app = express();
 
+// Cloud Run terminates TLS at Google's front end and forwards with
+// X-Forwarded-For; trust exactly one proxy hop so req.ip (rate limiting)
+// is the real client IP without allowing spoofed chains.
+app.set('trust proxy', 1);
+
 // 1. Structured Request ID & Logging
 app.use(requestLogger);
 
-// 2. Security & Cookie Parsing
-const allowedOrigins = (env.CORS_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map(o => o.trim())
-  .filter(Boolean);
+// 2. Security headers & Cookie Parsing
+app.use(helmet());
+
+// Exact-origin allowlist only: CORS_ORIGIN entries + canonical frontend.
+// No wildcard reflection with credentials. Localhost only outside production.
+const allowedOrigins = buildAllowedOrigins(env.CORS_ORIGIN);
+const isProduction = env.NODE_ENV === 'production';
 
 app.use(cors({
   origin: (requestOrigin, callback) => {
-    // Allow non-browser requests or same-origin
-    if (!requestOrigin) return callback(null, true);
-    
-    // Exact match in allowed origins list
-    if (allowedOrigins.includes(requestOrigin)) {
+    if (isOriginAllowed(requestOrigin, allowedOrigins, isProduction)) {
       return callback(null, true);
     }
-    
-    // Allow local development ports
-    if (/^https?:\/\/localhost(:\d+)?$/.test(requestOrigin) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(requestOrigin)) {
-      return callback(null, true);
-    }
-
-    // Allow official PilotMama and Vercel deployments
-    if (
-      /^https:\/\/.*\.vercel\.app$/.test(requestOrigin) ||
-      /^https:\/\/.*\.pilotmamaglobal\.in$/.test(requestOrigin) ||
-      /^https:\/\/pilotmamaglobal\.in$/.test(requestOrigin) ||
-      /^https:\/\/.*\.pilotmama\.io$/.test(requestOrigin) ||
-      /^https:\/\/pilotmama\.io$/.test(requestOrigin)
-    ) {
-      return callback(null, true);
-    }
-
     return callback(new Error(`Origin ${requestOrigin} not permitted by CORS`));
   },
   credentials: true,

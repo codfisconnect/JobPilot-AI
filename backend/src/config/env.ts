@@ -13,6 +13,15 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // One-click auto-apply providers are stubs that cannot really submit to
+  // employer portals; keep OFF (honest external redirect) until a provider
+  // performs a real, verifiable submission.
+  AUTO_APPLY_ENABLED: z.string().optional().default('false').transform(v => v === 'true'),
+  // Auth/OTP rate limiting (per IP). Defaults: auth 30/15min, OTP 10/15min.
+  AUTH_RATE_LIMIT_WINDOW_MS: z.string().optional().default('900000').transform(v => parseInt(v, 10) || 900000),
+  AUTH_RATE_LIMIT_MAX: z.string().optional().default('30').transform(v => parseInt(v, 10) || 30),
+  OTP_RATE_LIMIT_WINDOW_MS: z.string().optional().default('900000').transform(v => parseInt(v, 10) || 900000),
+  OTP_RATE_LIMIT_MAX: z.string().optional().default('10').transform(v => parseInt(v, 10) || 10),
   // Optional prototype / integration variables
   GEMINI_API_KEY: z.string().optional(),
   // Razorpay Payment Gateway (Sprint 7)

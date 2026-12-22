@@ -230,7 +230,9 @@ export class EmployerRepository {
         experienceMin: data.experienceMin || null,
         experienceMax: data.experienceMax || null,
         contentHash,
-        status: JobStatus.ACTIVE
+        // Drafts are not candidate-visible; publish flips this to ACTIVE
+        // (see updateJobLifecycleStatus).
+        status: JobStatus.CLOSED
       }
     });
   }

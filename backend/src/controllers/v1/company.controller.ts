@@ -7,7 +7,7 @@ export class CompanyControllerV1 {
    */
   public static async listCompanies(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const limit = req.query.limit ? Number(req.query.limit) : 100;
+      const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 100));
       const companies = await JobQueryService.getCompanies(limit);
       res.status(200).json({
         success: true,

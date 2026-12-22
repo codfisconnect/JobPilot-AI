@@ -169,12 +169,21 @@ export class CompanyRepository {
   }
 
   public static async getCompanyWithSources(id: string) {
+    // Public endpoint: never leak ingestion source rows/config internals.
     return prisma.company.findUnique({
       where: { id },
-      include: {
-        sources: true,
+      select: {
+        id: true, name: true, officialDomain: true, careersUrl: true,
+        industry: true, country: true, description: true, logoUrl: true,
         _count: {
-          select: { jobs: true }
+          select: {
+            jobs: {
+              where: {
+                status: 'ACTIVE',
+                OR: [{ organizationJobStatus: null }, { organizationJobStatus: 'PUBLISHED' }]
+              }
+            }
+          }
         }
       }
     });
@@ -182,11 +191,20 @@ export class CompanyRepository {
 
   public static async getAllCompanies(limit = 100) {
     return prisma.company.findMany({
-      take: limit,
-      include: {
-        sources: true,
+      where: { status: 'ACTIVE' },
+      take: Math.max(1, Math.min(100, limit || 100)),
+      select: {
+        id: true, name: true, officialDomain: true, careersUrl: true,
+        industry: true, country: true, description: true, logoUrl: true,
         _count: {
-          select: { jobs: true }
+          select: {
+            jobs: {
+              where: {
+                status: 'ACTIVE',
+                OR: [{ organizationJobStatus: null }, { organizationJobStatus: 'PUBLISHED' }]
+              }
+            }
+          }
         }
       },
       orderBy: { name: 'asc' }

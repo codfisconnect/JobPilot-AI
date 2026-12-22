@@ -231,9 +231,16 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
     assert.ok(attempt.attemptId, 'Attempt ID must be generated');
     assert.equal(attempt.resumeChoice, 'master');
     assert.equal(attempt.selectedResumeId, resumeVersionA.id, 'Must resolve preferred Master Resume');
-    assert.equal(attempt.state, 'SUBMITTED', 'Should automatically complete to SUBMITTED');
-    assert.ok(attempt.submissionResult, 'Must contain submissionResult');
-    assert.ok(attempt.submissionResult?.confirmationNumber, 'Must have confirmationNumber');
+    // AUTO_APPLY_ENABLED is off by default: honest external handoff, never a
+    // fabricated submission/confirmation.
+    assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER', 'Must hand off to employer portal, not claim submission');
+    assert.ok(attempt.submissionResult, 'Must contain handoff details');
+    assert.equal(attempt.submissionResult?.confirmationNumber, '', 'Must not invent a confirmation number');
+    assert.ok(attempt.submissionResult?.employerUrl, 'Must provide the external employer URL');
+    const persisted = await prisma.application.findFirst({
+      where: { candidateProfileId: candidateUserA.candidateProfile.id, jobId: standardJob.id }
+    });
+    assert.equal(persisted?.status, 'READY_TO_APPLY', 'Persisted status must not be APPLIED');
     assert.equal(attempt.submissionResult?.role, standardJob.title);
   });
 
@@ -249,22 +256,17 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
       };
     };
 
-    // Attempting to start again for the same job and candidate
-    await assert.rejects(
-      async () => {
-        await ApplicationOrchestratorService.startAttempt(
-          candidateUserA.id,
-          {
-            jobId: standardJob.id,
-            resumeChoice: 'master'
-          }
-        );
-      },
-      (err: any) => {
-        assert.ok(err.message.includes('already applied') || err.message.includes('already submitted'), `Expected duplicate error, got: ${err.message}`);
-        return true;
-      }
+    // Retrying the handoff must not duplicate the application record.
+    const retry = await ApplicationOrchestratorService.startAttempt(
+      candidateUserA.id,
+      { jobId: standardJob.id, resumeChoice: 'master' }
     );
+    assert.equal(retry.state, 'REDIRECTED_TO_EMPLOYER');
+    const records = await prisma.application.findMany({
+      where: { candidateProfileId: candidateUserA.candidateProfile.id, jobId: standardJob.id }
+    });
+    assert.equal(records.length, 1, 'Retry must not duplicate application record');
+    assert.equal(records[0].status, 'READY_TO_APPLY');
   });
 
   // TEST 6: Candidate can select Tailored Resume optionally without forcing tailoring
@@ -288,13 +290,13 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
     );
 
     assert.equal(attempt.resumeChoice, 'tailored');
-    assert.equal(attempt.state, 'SUBMITTED');
-    assert.ok(attempt.submissionResult?.confirmationNumber);
-    assert.equal(attempt.submissionResult?.provider, 'RIPPLEHIRE');
+    assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER');
+    assert.equal(attempt.submissionResult?.confirmationNumber, '');
+    assert.equal(attempt.submissionResult?.provider, 'EXTERNAL_REDIRECT');
   });
 
   // TEST 7: Mandatory missing information triggers WAITING_FOR_CANDIDATE without asking for known fields
-  test('7. Missing mandatory field triggers WAITING_FOR_CANDIDATE for that specific field only', async () => {
+  test('7. With auto-apply off, missing fields do not block honest external handoff', async () => {
     // Deterministic Mock: Return OPEN for workdayJob
     JobAvailabilityService.verifyJobAvailability = async (jobId: string, _checkLive = false): Promise<JobAvailabilityResult> => {
       return {
@@ -345,29 +347,15 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
       }
     );
 
-    assert.equal(attempt.state, 'WAITING_FOR_CANDIDATE', 'Must pause when mandatory phone is missing');
-    assert.ok(attempt.missingField, 'Must include missingField descriptor');
-    assert.equal(attempt.missingField?.fieldKey, 'phone', 'Must specifically prompt for missing phone');
-    assert.ok(!attempt.submissionResult, 'Must not claim submitted while waiting');
-
-    // TEST 8: Providing missing field resumes application and completes submission
-    const resumedAttempt = await ApplicationOrchestratorService.respondMissingField(
-      candC.id,
-      attempt.attemptId,
-      {
-        fieldKey: 'phone',
-        value: '+919888877777'
-      }
-    );
-
-    assert.equal(resumedAttempt.state, 'SUBMITTED', 'Must resume and reach SUBMITTED');
-    assert.ok(resumedAttempt.submissionResult?.confirmationNumber);
-
-    // Verify phone was persisted to profile
-    const updatedProfile = await prisma.candidateProfile.findUnique({
-      where: { id: candC.candidateProfile!.id }
+    // No provider form is filled while auto-apply is off, so a missing phone
+    // must not pause or fabricate anything: straight to employer handoff.
+    assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER');
+    assert.equal(attempt.submissionResult?.confirmationNumber, '');
+    assert.ok(attempt.submissionResult?.employerUrl);
+    const persistedC = await prisma.application.findFirst({
+      where: { candidateProfileId: candC.candidateProfile!.id, jobId: workdayJob.id }
     });
-    assert.equal(updatedProfile?.phone, '+919888877777', 'Must persist supplied field to profile');
+    assert.equal(persistedC?.status, 'READY_TO_APPLY');
 
     // TEST 9: Candidate B cannot inspect Candidate C orchestration attempt (IDOR protection)
     assert.throws(
