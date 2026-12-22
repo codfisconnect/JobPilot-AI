@@ -133,7 +133,8 @@ export class JobController {
     try {
       const id = req.params.id as string;
       const job = await JobRepository.getById(id);
-      if (!job) {
+      const requester = (req as any).user;
+      if (!job || (job.ownerUserId && job.ownerUserId !== requester?.userId && requester?.role !== 'ADMIN')) {
         return res.status(404).json({ success: false, error: 'Job not found' });
       }
       res.json({ success: true, data: job });
@@ -206,7 +207,8 @@ export class JobController {
       }
 
       const job = await JobParserService.parseJobText(rawText, sourceType || 'pasted', sourceUrl);
-      const saved = await JobRepository.save(job);
+      // Candidate-pasted JD is private to the caller, not a public listing.
+      const saved = await JobRepository.save(job, (req as any).user?.userId || null);
       res.json({ success: true, data: saved });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
@@ -258,7 +260,7 @@ export class JobController {
       }
 
       const job = await JobParserService.parseJobText(cleanText.slice(0, 10000), 'url', url);
-      const saved = await JobRepository.save(job);
+      const saved = await JobRepository.save(job, (req as any).user?.userId || null);
       res.json({ success: true, data: saved });
     } catch (err: any) {
       res.json({

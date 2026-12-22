@@ -135,9 +135,9 @@ export class EmployerService {
   /**
    * List jobs for organization
    */
-  async listJobs(userId: string) {
+  async listJobs(userId: string, page = 1, pageSize = 50) {
     const member = await this.requireEmployerContext(userId);
-    return this.repo.listOrganizationJobs(member.organizationId);
+    return this.repo.listOrganizationJobs(member.organizationId, page, pageSize);
   }
 
   /**
@@ -204,14 +204,14 @@ export class EmployerService {
   /**
    * List applicants for a specific organization job
    */
-  async listJobApplications(userId: string, jobId: string) {
+  async listJobApplications(userId: string, jobId: string, page = 1, pageSize = 50) {
     const member = await this.requireEmployerContext(userId);
     const job = await this.repo.findOrganizationJob(member.organizationId, jobId);
     if (!job) {
       throw new NotFoundError('Job not found in your organization');
     }
 
-    return this.repo.listJobApplications(member.organizationId, jobId);
+    return this.repo.listJobApplications(member.organizationId, jobId, page, pageSize);
   }
 
   /**

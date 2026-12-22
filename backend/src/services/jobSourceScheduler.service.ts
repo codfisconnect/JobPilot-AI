@@ -3,6 +3,8 @@ import { logger } from '../utils/logger.js';
 import { SourceHealth } from '@prisma/client';
 import { JobSourceDiscoveryService, DiscoveryResult, SyncOutcome } from './jobSourceDiscovery.service.js';
 import crypto from 'crypto';
+import { env } from '../config/env.js';
+import { JobRepositoryV1 } from '../repositories/job.repository.js';
 
 export interface SchedulerRunResult {
   totalSources: number;
@@ -12,6 +14,7 @@ export interface SchedulerRunResult {
   jobsCreated: number;
   jobsUpdated: number;
   jobsExpired: number;
+  staleJobsExpired?: number;
   startedAt: string;
   completedAt: string;
   durationMs: number;
@@ -32,7 +35,7 @@ export class JobSourceSchedulerService {
   public static readonly SYNC_INTERVAL_HUMAN = 'Every 30 mins'; // Standard human-readable representation
   private static readonly GLOBAL_LOCK_ID = 918273645; // Deterministic BigInt key for PostgreSQL advisory lock
   private static readonly MAX_CONCURRENCY = 4; // Bounded worker concurrency
-  private static readonly STALE_THRESHOLD_DAYS = 14;
+  private static get STALE_THRESHOLD_DAYS(): number { return env.JOB_EXPIRY_GRACE_DAYS; }
 
   /**
    * Acquire a PostgreSQL session-level or transaction advisory lock for global scheduler runs.
@@ -219,6 +222,10 @@ export class JobSourceSchedulerService {
             syncLockToken: null
           }
         });
+        if (shouldDisable) {
+          // A disabled source's ingested jobs must not stay candidate-visible.
+          await JobRepositoryV1.expireJobsForSource(configId).catch(() => 0);
+        }
 
         return {
           success: false,
@@ -346,6 +353,15 @@ export class JobSourceSchedulerService {
       }
 
       await Promise.all(activeWorkers);
+
+      // Scheduled stale expiry (ingested jobs only), still under global lock.
+      // Failure here must not fail the sync run.
+      try {
+        summary.staleJobsExpired = await JobRepositoryV1.expireStaleJobs(env.JOB_EXPIRY_GRACE_DAYS);
+      } catch (err: any) {
+        logger.warn(`[JobSourceScheduler] Stale job expiry failed: ${err.message}`);
+        summary.staleJobsExpired = 0;
+      }
 
       const completedAt = new Date();
       summary.completedAt = completedAt.toISOString();

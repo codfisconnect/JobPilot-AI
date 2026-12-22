@@ -95,6 +95,10 @@ export class JobQueryService {
     return CompanyRepository.getAllCompanies(limit);
   }
 
+  public static async searchCompanies(params: { q?: string; page?: number; pageSize?: number; hasJobs?: boolean; sort?: string }) {
+    return CompanyRepository.searchCompanies(params);
+  }
+
   /**
    * Get company details with associated sources and jobs count
    */

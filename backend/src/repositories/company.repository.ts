@@ -190,24 +190,49 @@ export class CompanyRepository {
   }
 
   public static async getAllCompanies(limit = 100) {
-    return prisma.company.findMany({
-      where: { status: 'ACTIVE' },
-      take: Math.max(1, Math.min(100, limit || 100)),
-      select: {
-        id: true, name: true, officialDomain: true, careersUrl: true,
-        industry: true, country: true, description: true, logoUrl: true,
-        _count: {
-          select: {
-            jobs: {
-              where: {
-                status: 'ACTIVE',
-                OR: [{ organizationJobStatus: null }, { organizationJobStatus: 'PUBLISHED' }]
-              }
-            }
-          }
-        }
-      },
-      orderBy: { name: 'asc' }
-    });
+    const { items } = await this.searchCompanies({ page: 1, pageSize: Math.max(1, Math.min(100, limit || 100)) });
+    return items;
+  }
+
+  /** Candidate companies surface: bounded, searchable, paginated, active-job counts. */
+  public static async searchCompanies(params: {
+    q?: string; page?: number; pageSize?: number; hasJobs?: boolean; sort?: string;
+  } = {}) {
+    const page = Math.max(1, params.page || 1);
+    const pageSize = Math.min(100, Math.max(1, params.pageSize || 24));
+    const q = params.q?.trim().slice(0, 100);
+    const candidateVisible = {
+      status: 'ACTIVE' as const,
+      OR: [{ organizationJobStatus: null }, { organizationJobStatus: 'PUBLISHED' as const }]
+    };
+    const where: any = { status: 'ACTIVE' };
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { industry: { contains: q, mode: 'insensitive' } },
+        { country: { contains: q, mode: 'insensitive' } },
+        { officialDomain: { contains: q, mode: 'insensitive' } }
+      ];
+    }
+    if (params.hasJobs) where.jobs = { some: candidateVisible };
+    const select = {
+      id: true, name: true, officialDomain: true, careersUrl: true,
+      industry: true, country: true, description: true, logoUrl: true,
+      _count: { select: { jobs: { where: candidateVisible } } }
+    } as const;
+    const [total, items] = await Promise.all([
+      prisma.company.count({ where }),
+      prisma.company.findMany({
+        where, select,
+        skip: (page - 1) * pageSize, take: pageSize,
+        orderBy: params.sort === 'jobs'
+          ? [{ jobs: { _count: 'desc' } }, { name: 'asc' }]
+          : [{ name: 'asc' }]
+      })
+    ]);
+    return {
+      items: items.map((c: any) => ({ ...c, activeJobCount: c._count.jobs })),
+      pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) }
+    };
   }
 }

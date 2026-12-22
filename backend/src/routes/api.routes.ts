@@ -12,7 +12,7 @@ import {
   LearningController,
   JobAlertController
 } from '../controllers/index.js';
-import { authenticateJwt, requireRole } from '../middleware/auth.middleware.js';
+import { authenticateJwt, optionalAuthenticateJwt, requireRole } from '../middleware/auth.middleware.js';
 import { UserRole } from '@prisma/client';
 import { prisma } from '../database/prisma.js';
 import { CandidateRepository } from '../services/repositories.js';
@@ -87,7 +87,7 @@ apiRouter.get('/jobs', JobController.getAll);
 apiRouter.get('/jobs/sources', JobController.getSources);
 apiRouter.get('/jobs/source-health', LearningController.getSourceHealth);
 apiRouter.post('/jobs/sync-source', authenticateJwt, requireAdmin, JobController.syncSource);
-apiRouter.get('/jobs/:id', JobController.getById);
+apiRouter.get('/jobs/:id', optionalAuthenticateJwt, JobController.getById);
 apiRouter.post('/jobs', authenticateJwt, requireEmployerOrAdmin, JobController.create);
 apiRouter.post('/jobs/parse', authenticateJwt, JobController.parseAndCreate);
 apiRouter.post('/jobs/extract-url', authenticateJwt, JobController.extractUrl);

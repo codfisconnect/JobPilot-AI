@@ -449,6 +449,7 @@ model Company {
   employerOrganizations   EmployerOrganization[]
 
   @@index([name])
+  @@index([status, name])
   @@map("companies")
 }
 
@@ -508,10 +509,13 @@ model JobSourceConfiguration {
 
   company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companySource CompanySource? @relation(fields: [companySourceId], references: [id], onDelete: SetNull)
+  jobs          Job[]
 
   @@index([companyId])
   @@index([sourceUrl])
   @@index([jobsEndpoint])
+  @@index([enabled, healthStatus])
+  @@index([companyId, enabled])
   @@map("job_source_configurations")
 }
 
@@ -573,6 +577,10 @@ model Job {
   createdById           String?            @map("created_by_id")
   createdVia            String             @default("INGESTED") @map("created_via")
   screeningQuestions    Json?              @map("screening_questions")
+  // P2 ingestion lifecycle: which configured career-link source ingested this
+  // job (null for employer/staff/legacy jobs). Lets disable/delete of a
+  // source expire exactly its own ingested jobs.
+  jobSourceId           String?            @map("job_source_id")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -580,6 +588,7 @@ model Job {
   company           Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   organization      EmployerOrganization?         @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   createdBy         User?                         @relation("JobCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  jobSource         JobSourceConfiguration?       @relation(fields: [jobSourceId], references: [id], onDelete: SetNull)
   skills            JobSkill[]
   jobMatches        JobMatch[]
   interviewSessions InterviewPreparationSession[]
@@ -603,6 +612,13 @@ model Job {
   @@index([sourceType, externalJobId])
   @@index([createdById])
   @@index([createdVia])
+  @@index([status, postedAt])
+  @@index([status, sourcePublishedAt])
+  @@index([status, lastSeenAt])
+  @@index([organizationId, organizationJobStatus])
+  @@index([companyId, status])
+  @@index([jobSourceId, status])
+  @@index([createdVia, status])
   @@map("jobs")
 }
 
@@ -904,6 +920,8 @@ model Application {
   @@index([jobId])
   @@index([status])
   @@index([appliedAt])
+  @@index([jobId, status])
+  @@index([candidateProfileId, status])
   @@map("applications")
 }
 

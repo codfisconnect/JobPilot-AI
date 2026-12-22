@@ -119,23 +119,12 @@ export class EmployerRepository {
       db.job.count({ where: { organizationId, organizationJobStatus: EmployerJobStatus.CLOSED } })
     ]);
 
-    // Aggregate applicants for all jobs belonging to this org
-    const orgJobs = await db.job.findMany({
-      where: { organizationId },
-      select: { id: true }
-    });
-    const jobIds = orgJobs.map((j) => j.id);
-
-    const totalApplicants = await db.application.count({
-      where: { jobId: { in: jobIds } }
-    });
-
-    const newApplicants = await db.employerApplicationReview.count({
-      where: {
-        application: { jobId: { in: jobIds } },
-        stage: EmployerApplicationStage.NEW
-      }
-    });
+    const [totalApplicants, newApplicants] = await Promise.all([
+      db.application.count({ where: { job: { organizationId } } }),
+      db.employerApplicationReview.count({
+        where: { application: { job: { organizationId } }, stage: EmployerApplicationStage.NEW }
+      })
+    ]);
 
     return {
       jobs: {
@@ -154,22 +143,31 @@ export class EmployerRepository {
   /**
    * List jobs for employer organization
    */
-  async listOrganizationJobs(organizationId: string) {
+  async listOrganizationJobs(organizationId: string, page = 1, pageSize = 50) {
     const db = prisma;
-    const jobs = await db.job.findMany({
-      where: { organizationId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        _count: {
-          select: { applications: true }
+    const safePage = Math.max(1, page || 1);
+    const safeSize = Math.min(100, Math.max(1, pageSize || 50));
+    const [total, jobs] = await Promise.all([
+      db.job.count({ where: { organizationId } }),
+      db.job.findMany({
+        where: { organizationId },
+        orderBy: { createdAt: 'desc' },
+        skip: (safePage - 1) * safeSize,
+        take: safeSize,
+        select: {
+          id: true, companyId: true, title: true, location: true, country: true, city: true,
+          remoteType: true, employmentType: true, salaryMin: true, salaryMax: true,
+          salaryCurrency: true, experienceMin: true, experienceMax: true,
+          status: true, organizationJobStatus: true, createdVia: true,
+          postedAt: true, createdAt: true, updatedAt: true,
+          _count: { select: { applications: true } }
         }
-      }
-    });
-
-    return jobs.map((job) => ({
-      ...job,
-      applicantCount: job._count.applications
-    }));
+      })
+    ]);
+    return {
+      items: jobs.map((job: any) => ({ ...job, applicantCount: job._count.applications })),
+      pagination: { page: safePage, pageSize: safeSize, total, totalPages: Math.ceil(total / safeSize) }
+    };
   }
 
   /**
@@ -292,14 +290,18 @@ export class EmployerRepository {
   /**
    * List applicants for a specific organization job
    */
-  async listJobApplications(organizationId: string, jobId: string) {
+  async listJobApplications(organizationId: string, jobId: string, page = 1, pageSize = 50) {
     const db = prisma;
-    return db.application.findMany({
-      where: {
-        jobId,
-        job: { organizationId }
-      },
+    const safePage = Math.max(1, page || 1);
+    const safeSize = Math.min(100, Math.max(1, pageSize || 50));
+    const where = { jobId, job: { organizationId } };
+    const [total, items] = await Promise.all([
+      db.application.count({ where }),
+      db.application.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
+      skip: (safePage - 1) * safeSize,
+      take: safeSize,
       select: {
         id: true,
         status: true,
@@ -319,20 +321,21 @@ export class EmployerRepository {
           }
         },
         resumeVersion: {
-          select: {
-            id: true,
-            versionName: true,
-            summary: true,
-            pdfPath: true,
-            structuredContent: true
-          }
+          // Slim list: structuredContent (full parsed resume) only on detail.
+          select: { id: true, versionName: true, summary: true, pdfPath: true }
         },
         reviews: {
           orderBy: { createdAt: 'desc' },
-          take: 1
+          take: 1,
+          select: { id: true, stage: true, notes: true, createdAt: true }
         }
       }
-    });
+      })
+    ]);
+    return {
+      items,
+      pagination: { page: safePage, pageSize: safeSize, total, totalPages: Math.ceil(total / safeSize) }
+    };
   }
 
   /**
