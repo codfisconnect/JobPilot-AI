@@ -505,6 +505,10 @@ export class AdminRepository {
           preferredQualifications: true,
           externalJobId: true,
           applicationUrl: true,
+          organizationId: true,
+          organizationJobStatus: true,
+          createdVia: true,
+          createdById: true,
           company: {
             select: {
               id: true,
@@ -550,6 +554,11 @@ export class AdminRepository {
         createdAt: j.createdAt,
         companyName: j.company?.name || 'Unknown Company',
         companyId: j.company?.id || '',
+        organizationId: (j as any).organizationId || null,
+        organizationJobStatus: (j as any).organizationJobStatus || null,
+        createdVia: (j as any).createdVia || 'INGESTED',
+        createdById: (j as any).createdById || null,
+        applicationType: ((j as any).organizationId || (j as any).createdVia === 'EMPLOYER' || (j as any).createdVia === 'STAFF_ON_BEHALF') ? 'INTERNAL' : 'EXTERNAL',
         applicationCount: j._count.applications
       })),
       total,

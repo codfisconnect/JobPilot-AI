@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createEmployerJobSchema, updateEmployerJobSchema } from '../employer/employer.schemas.js';
 
 export const paginationQuerySchema = z.object({
   page: z.string().optional().transform(v => (v ? Math.max(1, parseInt(v, 10) || 1) : 1)),
@@ -31,3 +32,14 @@ export const subscriptionsFilterSchema = paginationQuerySchema.extend({
 export const candidateIdParamSchema = z.object({
   id: z.string().uuid()
 });
+
+// Source 3: Pilot Mama staff creates a posting on behalf of an employer org.
+export const createJobOnBehalfSchema = createEmployerJobSchema.extend({
+  organizationId: z.string().uuid('organizationId must be a valid UUID'),
+  publish: z.boolean().default(false)
+});
+
+export const updateJobOnBehalfSchema = updateEmployerJobSchema;
+
+export type CreateJobOnBehalfInput = z.infer<typeof createJobOnBehalfSchema>;
+export type UpdateJobOnBehalfInput = z.infer<typeof updateJobOnBehalfSchema>;
