@@ -7,6 +7,7 @@ import type {
   EmployerJob,
   EmployerApplicant
 } from '../types/employer';
+import { EMPLOYER_STAGE_OPTIONS } from '../types/employer';
 import {
   Briefcase,
   Users,
@@ -700,13 +701,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                                 fontWeight: 600
                               }}
                             >
-                              <option value="NEW">New (Applied)</option>
-                              <option value="SCREENING">Shortlisted</option>
-                              <option value="INTERVIEW">Called for Interview</option>
-                              <option value="OFFER">Offer</option>
-                              <option value="HIRED">Hired</option>
-                              <option value="REJECTED">Rejected</option>
-                              <option value="ARCHIVED">Archived</option>
+                              {EMPLOYER_STAGE_OPTIONS.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                              ))}
                             </select>
                           </td>
                           <td style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>

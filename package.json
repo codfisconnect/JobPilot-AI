@@ -16,7 +16,8 @@
     "build:extension": "npm --prefix extension run build",
     "lint": "eslint backend/src frontend/src extension/src --max-warnings=9999",
     "format:check": "prettier --check \"frontend/src/**/*.{ts,tsx,css}\" \"extension/src/**/*.{ts,html}\" \"*.{json,md}\"",
-    "verify": "npm run build:frontend && npm run build:extension && npm --prefix backend test"
+    "verify": "npm --prefix frontend test && npm run build:frontend && npm run build:extension && npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
