@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { authService } from '../../services/auth.service.js';
 import { env } from '../../config/env.js';
 import { OtpPurpose } from '@prisma/client';
+import { signExtensionToken, EXTENSION_TOKEN_SCOPE } from '../../utils/jwt.js';
 
 const REFRESH_COOKIE_NAME = 'pm_refresh_token';
 
@@ -226,6 +227,38 @@ export class AuthController {
         success: true,
         data: {
           user
+        },
+        meta: {
+          requestId: (req as any).id,
+          timestamp: new Date().toISOString()
+        }
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/extension-token
+   * Issues a short-lived, single-scope token for the browser extension to an
+   * authenticated web session, replacing the old "paste your access token"
+   * flow. The token can only save parsed jobs privately
+   * (scope extension:jobs:parse, 7-day expiry); general API auth rejects it,
+   * and it cannot mint further tokens. Revocation is expiry or rotating
+   * JWT_ACCESS_SECRET (see signExtensionToken).
+   */
+  static async extensionToken(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const token = signExtensionToken(req.user!);
+      const expiresInSeconds = 7 * 24 * 60 * 60;
+      res.status(201).json({
+        success: true,
+        data: {
+          token,
+          tokenType: 'extension',
+          scope: EXTENSION_TOKEN_SCOPE,
+          expiresInSeconds,
+          expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString()
         },
         meta: {
           requestId: (req as any).id,

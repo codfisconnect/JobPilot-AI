@@ -24,6 +24,31 @@ export function signRefreshToken(payload: TokenPayload): string {
   });
 }
 
+/** The one capability an extension token grants: save a parsed job privately. */
+export const EXTENSION_TOKEN_SCOPE = 'extension:jobs:parse';
+export const EXTENSION_TOKEN_TTL = '7d';
+
+/**
+ * Short-lived, single-scope token for the browser extension, issued to an
+ * already-authenticated web session (POST /api/v1/auth/extension-token).
+ * It is NOT a general access token: authenticateJwt rejects scoped tokens.
+ * Revocation: tokens are stateless, so revocation today is expiry (7d) or
+ * rotating JWT_ACCESS_SECRET (invalidates all access/extension tokens).
+ * A DB-backed jti denylist is the follow-up if per-token revocation is needed.
+ */
+export function signExtensionToken(payload: TokenPayload): string {
+  return jwt.sign(
+    { userId: payload.userId, email: payload.email, role: payload.role, scope: EXTENSION_TOKEN_SCOPE, typ: 'extension' },
+    env.JWT_ACCESS_SECRET,
+    {
+      algorithm: 'HS256',
+      expiresIn: EXTENSION_TOKEN_TTL as any,
+      jwtid: randomUUID(),
+      issuer: JWT_ISSUER
+    }
+  );
+}
+
 export function verifyAccessToken(token: string): TokenPayload {
   return jwt.verify(token, env.JWT_ACCESS_SECRET, {
     algorithms: ['HS256'],

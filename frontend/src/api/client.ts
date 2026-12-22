@@ -402,6 +402,11 @@ export class ApiClient {
     return res.user;
   }
 
+  /** Short-lived, single-scope token for the browser extension (7 days). */
+  async createExtensionToken(): Promise<{ token: string; scope: string; expiresAt: string }> {
+    return this.request('/auth/extension-token', { method: 'POST' });
+  }
+
   async getHealth(): Promise<any> {
     return this.request<any>('/health');
   }

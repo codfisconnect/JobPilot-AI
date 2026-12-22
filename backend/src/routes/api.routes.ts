@@ -12,7 +12,8 @@ import {
   LearningController,
   JobAlertController
 } from '../controllers/index.js';
-import { authenticateJwt, optionalAuthenticateJwt, requireRole } from '../middleware/auth.middleware.js';
+import { authenticateJwt, authenticateJwtOrScope, optionalAuthenticateJwt, requireRole } from '../middleware/auth.middleware.js';
+import { EXTENSION_TOKEN_SCOPE } from '../utils/jwt.js';
 import { UserRole } from '@prisma/client';
 import { prisma } from '../database/prisma.js';
 import { CandidateRepository } from '../services/repositories.js';
@@ -89,7 +90,7 @@ apiRouter.get('/jobs/source-health', LearningController.getSourceHealth);
 apiRouter.post('/jobs/sync-source', authenticateJwt, requireAdmin, JobController.syncSource);
 apiRouter.get('/jobs/:id', optionalAuthenticateJwt, JobController.getById);
 apiRouter.post('/jobs', authenticateJwt, requireEmployerOrAdmin, JobController.create);
-apiRouter.post('/jobs/parse', authenticateJwt, JobController.parseAndCreate);
+apiRouter.post('/jobs/parse', authenticateJwtOrScope(EXTENSION_TOKEN_SCOPE), JobController.parseAndCreate);
 apiRouter.post('/jobs/extract-url', authenticateJwt, JobController.extractUrl);
 
 // 3. Company Registry & Reviews Routes

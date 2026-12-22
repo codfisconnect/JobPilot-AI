@@ -44,6 +44,9 @@ export const SettingsPage: React.FC = () => {
   const [allowMatching, setAllowMatching] = useState(true);
 
   const [saving, setSaving] = useState(false);
+  const [extensionToken, setExtensionToken] = useState<string | null>(null);
+  const [extensionTokenExpiry, setExtensionTokenExpiry] = useState<string | null>(null);
+  const [issuingExtensionToken, setIssuingExtensionToken] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const handleSaveAccount = async (e: React.FormEvent) => {
@@ -60,6 +63,20 @@ export const SettingsPage: React.FC = () => {
       setMessage({ text: err.message || 'Failed to update account settings.', type: 'error' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCreateExtensionToken = async () => {
+    try {
+      setIssuingExtensionToken(true);
+      setMessage(null);
+      const issued = await apiClient.createExtensionToken();
+      setExtensionToken(issued.token);
+      setExtensionTokenExpiry(issued.expiresAt);
+    } catch (err: any) {
+      setMessage({ text: err.message || 'Failed to create extension token.', type: 'error' });
+    } finally {
+      setIssuingExtensionToken(false);
     }
   };
 
@@ -415,6 +432,33 @@ export const SettingsPage: React.FC = () => {
                     style={{ width: '18px', height: '18px', accentColor: 'var(--accent-primary)' }}
                   />
                 </label>
+
+                <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Browser Extension</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '4px 0 10px' }}>
+                    Create a 7-day token that can only save job pages privately to your workspace,
+                    then paste it into the Pilot Mama extension. It cannot access your account
+                    settings, applications, or profile.
+                  </div>
+                  <Button onClick={handleCreateExtensionToken} disabled={issuingExtensionToken}>
+                    {issuingExtensionToken ? 'Creating…' : 'Create extension token'}
+                  </Button>
+                  {extensionToken && (
+                    <div style={{ marginTop: '10px' }}>
+                      <input
+                        readOnly
+                        value={extensionToken}
+                        aria-label="Extension token"
+                        onFocus={e => e.currentTarget.select()}
+                        style={{ width: '100%', boxSizing: 'border-box', padding: '8px', borderRadius: '6px', fontSize: '0.75rem' }}
+                      />
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                        Copy it now — it expires {extensionTokenExpiry ? new Date(extensionTokenExpiry).toLocaleDateString() : 'in 7 days'}.
+                        Creating a new one does not revoke earlier tokens before they expire.
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </Card>
           )}

@@ -1,7 +1,9 @@
 // Pilot Mama extension popup.
 // No static content script: extraction runs only on explicit user click via
 // activeTab + scripting. The parsed job is saved privately to the signed-in
-// candidate (legacy /api/jobs/parse is owner-scoped server-side).
+// candidate (legacy /api/jobs/parse is owner-scoped server-side and accepts
+// the scoped extension token issued by POST /api/v1/auth/extension-token;
+// full session tokens still work for backward compatibility).
 const DEFAULT_API_BASE = 'https://pilotmama-api-318878936821.asia-south1.run.app/api';
 
 interface ExtractedJob {
@@ -65,7 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await chrome.storage.local.set({ pilotMamaAccessToken: token });
       }
       if (!token) {
-        throw new Error('Sign in at pilotmama.in, then paste your Pilot Mama access token above. It is stored only in this browser.');
+        throw new Error('Create an extension token at pilotmama.in (Settings → Privacy → Browser Extension), then paste it above. It is stored only in this browser.');
       }
 
       const [injected] = await chrome.scripting.executeScript({
@@ -89,7 +91,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!res.ok || !result.success) {
         if (res.status === 401 || res.status === 403) {
           await chrome.storage.local.remove('pilotMamaAccessToken');
-          throw new Error('Your Pilot Mama session token expired. Sign in again and paste a fresh token.');
+          throw new Error('Your extension token expired or was rejected. Create a fresh one at pilotmama.in (Settings → Privacy) and paste it above.');
         }
         throw new Error(result.error || `Pilot Mama API error (${res.status})`);
       }

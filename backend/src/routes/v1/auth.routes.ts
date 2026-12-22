@@ -28,3 +28,4 @@ authRouter.post('/linkedin', authRateLimiter, validateRequest({ body: LinkedInSc
 // Authenticated Endpoints
 authRouter.post('/logout', authenticateJwt, AuthController.logout);
 authRouter.get('/me', authenticateJwt, AuthController.me);
+authRouter.post('/extension-token', authRateLimiter, authenticateJwt, AuthController.extensionToken);
