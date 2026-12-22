@@ -14,14 +14,17 @@ interface ApplicationFiltersProps {
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
   { label: 'All Statuses', value: 'ALL' },
+  { label: 'Viewed', value: 'VIEWED' },
   { label: 'Saved', value: 'SAVED' },
   { label: 'Ready to Apply', value: 'READY_TO_APPLY' },
   { label: 'Applied', value: 'APPLIED' },
+  { label: 'Shortlisted', value: 'SHORTLISTED' },
   { label: 'Assessment', value: 'ASSESSMENT' },
   { label: 'HR Screen', value: 'HR_SCREEN' },
   { label: 'Technical', value: 'TECHNICAL' },
   { label: 'Final Round', value: 'FINAL_ROUND' },
   { label: 'Offer', value: 'OFFER' },
+  { label: 'Hired', value: 'HIRED' },
   { label: 'Rejected', value: 'REJECTED' },
   { label: 'Withdrawn', value: 'WITHDRAWN' }
 ];

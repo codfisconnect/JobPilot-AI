@@ -15,22 +15,28 @@ export const ApplicationStatusBadge: React.FC<ApplicationStatusBadgeProps> = ({
 }) => {
   const getStatusConfig = (s: string) => {
     switch (s) {
+      case 'VIEWED':
+        return { label: 'Viewed', colorClass: 'badge-saved' };
       case 'SAVED':
         return { label: 'Saved', colorClass: 'badge-saved' };
       case 'READY_TO_APPLY':
         return { label: 'Ready to Apply', colorClass: 'badge-ready' };
       case 'APPLIED':
         return { label: 'Applied', colorClass: 'badge-applied' };
+      case 'SHORTLISTED':
+        return { label: 'Shortlisted', colorClass: 'badge-interview' };
       case 'ASSESSMENT':
         return { label: 'Assessment', colorClass: 'badge-interview' };
       case 'HR_SCREEN':
-        return { label: 'HR Screen', colorClass: 'badge-interview' };
+        return { label: 'Called for Interview', colorClass: 'badge-interview' };
       case 'TECHNICAL':
         return { label: 'Technical Round', colorClass: 'badge-interview' };
       case 'FINAL_ROUND':
         return { label: 'Final Round', colorClass: 'badge-interview' };
       case 'OFFER':
         return { label: 'Offer Received 🎉', colorClass: 'badge-offer' };
+      case 'HIRED':
+        return { label: 'Hired 🎉', colorClass: 'badge-offer' };
       case 'REJECTED':
         return { label: 'Rejected', colorClass: 'badge-rejected' };
       case 'WITHDRAWN':

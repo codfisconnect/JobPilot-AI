@@ -32,6 +32,69 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
+  // Staff-on-behalf creation (Source 3)
+  const [showOnBehalf, setShowOnBehalf] = useState(false);
+  const [employers, setEmployers] = useState<any[]>([]);
+  const [obOrgId, setObOrgId] = useState('');
+  const [obTitle, setObTitle] = useState('');
+  const [obDesc, setObDesc] = useState('');
+  const [obLocation, setObLocation] = useState('');
+  const [obSkills, setObSkills] = useState('');
+  const [obQuestions, setObQuestions] = useState('');
+  const [obPublish, setObPublish] = useState(true);
+  const [obSubmitting, setObSubmitting] = useState(false);
+  const [obError, setObError] = useState<string | null>(null);
+  const [obSuccess, setObSuccess] = useState<string | null>(null);
+
+  const openOnBehalf = async () => {
+    setShowOnBehalf(true);
+    setObError(null);
+    try {
+      const res: any = await apiClient.getAdminEmployers({ page: 1, pageSize: 100 });
+      const list = res?.data || [];
+      setEmployers(list);
+      if (list.length > 0 && !obOrgId) setObOrgId(list[0].id);
+    } catch (err: any) {
+      setObError(err.message || 'Could not load employer organisations');
+    }
+  };
+
+  const handleCreateOnBehalf = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setObSubmitting(true);
+      setObError(null);
+      await apiClient.createAdminJobOnBehalf({
+        organizationId: obOrgId,
+        title: obTitle,
+        description: obDesc,
+        location: obLocation || undefined,
+        requirements: obSkills.split(',').map(x => x.trim()).filter(Boolean),
+        responsibilities: [obDesc],
+        skills: obSkills.split(',').map(x => x.trim()).filter(Boolean),
+        screeningQuestions: obQuestions.split(',').map(x => x.trim()).filter(Boolean),
+        publish: obPublish
+      });
+      setObSuccess(`Job "${obTitle}" created on behalf of the employer (${obPublish ? 'published' : 'draft'}).`);
+      setShowOnBehalf(false);
+      setObTitle(''); setObDesc('');
+      await loadJobs(1);
+    } catch (err: any) {
+      setObError(err.message || 'Failed to create job on behalf');
+    } finally {
+      setObSubmitting(false);
+    }
+  };
+
+  const handleStaffLifecycle = async (jobId: string, action: 'publish' | 'pause' | 'close') => {
+    try {
+      await apiClient.adminJobOnBehalfLifecycle(jobId, action);
+      await loadJobs(page);
+    } catch (err: any) {
+      alert(err.message || 'Action failed');
+    }
+  };
+
   // Job Detail Modal State
   const [selectedJob, setSelectedJob] = useState<any | null>(null);
   const [loadingJobDetail, setLoadingJobDetail] = useState(false);
@@ -108,7 +171,18 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
             All jobs discovered, normalized, and persisted into the PostgreSQL production database.
           </p>
         </div>
+        <button
+          onClick={openOnBehalf}
+          style={{ padding: '10px 16px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+        >
+          + Create job on behalf of employer
+        </button>
       </div>
+      {obSuccess && (
+        <div style={{ padding: '0.75rem 1rem', background: 'rgba(34,197,94,0.12)', color: '#4ade80', borderRadius: '8px', marginBottom: '1rem' }}>
+          {obSuccess}
+        </div>
+      )}
 
       <div className="admin-table-container">
         <div className="admin-table-controls">
@@ -228,7 +302,7 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
 
                     <td>
                       <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 600 }}>
-                        {job.sourceType}
+                        {job.createdVia === 'STAFF_ON_BEHALF' ? 'STAFF (on behalf)' : job.createdVia === 'EMPLOYER' ? 'EMPLOYER' : job.sourceType}
                       </span>
                     </td>
 
@@ -283,6 +357,19 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
                       >
                         <Eye size={12} />
                       </button>
+                      {job.createdVia === 'STAFF_ON_BEHALF' && (
+                        <span style={{ display: 'inline-flex', gap: '4px', marginLeft: '6px' }}>
+                          {job.organizationJobStatus !== 'PUBLISHED' && (
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'publish'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(34,197,94,0.15)', color: '#4ade80', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Publish</button>
+                          )}
+                          {job.organizationJobStatus === 'PUBLISHED' && (
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'pause'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Pause</button>
+                          )}
+                          {job.organizationJobStatus !== 'CLOSED' && (
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'close'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: '#f87171', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Close</button>
+                          )}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -312,6 +399,54 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
           </div>
         </div>
       </div>
+
+      {/* Create job on behalf of employer (Source 3) */}
+      {showOnBehalf && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ background: 'var(--bg-surface, #1e293b)', borderRadius: '12px', padding: '24px', maxWidth: '640px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <h2 style={{ marginTop: 0 }}>Create job on behalf of employer</h2>
+            <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+              Candidates will see the employer's branding and apply inside Pilot Mama. The posting is attributed to you as Pilot Mama staff.
+            </p>
+            {obError && <div style={{ color: '#f87171', marginBottom: '12px' }}>{obError}</div>}
+            <form onSubmit={handleCreateOnBehalf} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <label>Employer organisation
+                <select required value={obOrgId} onChange={e => setObOrgId(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }}>
+                  <option value="">Select employer…</option>
+                  {employers.map((org: any) => (
+                    <option key={org.id} value={org.id}>{org.name}{org.verificationStatus ? ` (${org.verificationStatus})` : ''}</option>
+                  ))}
+                </select>
+              </label>
+              <label>Job title
+                <input required value={obTitle} onChange={e => setObTitle(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }} />
+              </label>
+              <label>Location
+                <input value={obLocation} onChange={e => setObLocation(e.target.value)} placeholder="Bengaluru, India" style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }} />
+              </label>
+              <label>Skills (comma-separated)
+                <input value={obSkills} onChange={e => setObSkills(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }} />
+              </label>
+              <label>Screening questions (comma-separated)
+                <input value={obQuestions} onChange={e => setObQuestions(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }} />
+              </label>
+              <label>Description
+                <textarea required minLength={20} value={obDesc} onChange={e => setObDesc(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px', minHeight: '110px' }} />
+              </label>
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input type="checkbox" checked={obPublish} onChange={e => setObPublish(e.target.checked)} />
+                Publish immediately (otherwise saved as draft)
+              </label>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setShowOnBehalf(false)} style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" disabled={obSubmitting || !obOrgId} style={{ padding: '10px 16px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+                  {obSubmitting ? 'Creating…' : 'Create job'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Complete Normalized Job Detail Modal */}
       {selectedJob && (

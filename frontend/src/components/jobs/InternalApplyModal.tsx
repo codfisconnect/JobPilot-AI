@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { api } from '../../api/index';
+import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import {
@@ -53,7 +53,6 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
   const [experience, setExperience] = useState('3');
   const [designation, setDesignation] = useState('');
 
-  const candidateId = activeCandidate?.id || user?.id || 'cand-default-aarav';
 
   // Load candidate resumes and prefill profile info
   useEffect(() => {
@@ -62,40 +61,41 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
       setError(null);
 
       // Prefill details from activeCandidate or user
-      setFullName(activeCandidate?.name || user?.candidateProfile?.fullName || 'Aarav Patel');
-      setEmail(activeCandidate?.email || user?.email || 'aarav.patel@example.com');
-      setPhone(activeCandidate?.phone || '+91 98765 43210');
-      setLocation(activeCandidate?.location || 'Bangalore, India');
-      setExperience(String(activeCandidate?.yearsOfExperience || 3));
-      setDesignation(activeCandidate?.targetRoles?.[0] || 'QA Automation Engineer');
+      setFullName(activeCandidate?.name || user?.candidateProfile?.fullName || '');
+      setEmail(activeCandidate?.email || user?.email || '');
+      setPhone(activeCandidate?.phone || user?.candidateProfile?.phone || '');
+      setLocation(activeCandidate?.location || user?.candidateProfile?.location || '');
+      setExperience(String(activeCandidate?.yearsOfExperience || ''));
+      setDesignation(activeCandidate?.targetRoles?.[0] || (user?.candidateProfile as any)?.headline || '');
 
-      // Fetch resume versions
-      api.getResumeVersions(candidateId)
-        .then(versions => {
-          if (Array.isArray(versions) && versions.length > 0) {
-            setResumes(versions);
-            setSelectedResumeId(versions[0].id);
-          } else {
-            // Default master profile resume
-            setResumes([{ id: 'default-profile-resume', versionName: 'Primary Profile Resume (Auto-generated)' }]);
-            setSelectedResumeId('default-profile-resume');
+      // Fetch real resume versions via v1 API (resume is optional)
+      (async () => {
+        try {
+          const resumesRes: any = await apiClient.listResumes();
+          const resumes = Array.isArray(resumesRes) ? resumesRes : (resumesRes?.data || []);
+          const versions: any[] = [];
+          for (const resume of resumes.slice(0, 5)) {
+            try {
+              const vRes: any = await apiClient.listResumeVersions(resume.id);
+              const vs = Array.isArray(vRes) ? vRes : (vRes?.data || []);
+              versions.push(...vs);
+            } catch { /* skip resume without versions */ }
           }
-        })
-        .catch(() => {
-          setResumes([{ id: 'default-profile-resume', versionName: 'Primary Profile Resume' }]);
-          setSelectedResumeId('default-profile-resume');
-        });
+          setResumes(versions);
+          setSelectedResumeId(versions[0]?.id || '');
+        } catch {
+          setResumes([]);
+          setSelectedResumeId('');
+        }
+      })();
     }
-  }, [isOpen, candidateId, activeCandidate, user]);
+  }, [isOpen, activeCandidate, user]);
 
   if (!isOpen || !job) return null;
 
-  const screeningQuestions: string[] = Array.isArray(job.screeningQuestions) && job.screeningQuestions.length > 0
-    ? job.screeningQuestions
-    : [
-        'How many years of relevant experience do you possess for this role?',
-        'What is your notice period with your current organization?'
-      ];
+  const screeningQuestions: string[] = Array.isArray(job.screeningQuestions)
+    ? job.screeningQuestions.filter((q: any) => typeof q === 'string' && q.trim())
+    : [];
 
   const handleScreeningAnswerChange = (question: string, answer: string) => {
     setScreeningAnswers(prev => ({ ...prev, [question]: answer }));
@@ -112,11 +112,10 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      const app = await api.applyInternal({
+      const app = await apiClient.applyInternal({
         jobId: job.id,
-        candidateId,
-        resumeId: selectedResumeId,
-        screeningAnswers
+        resumeVersionId: selectedResumeId || undefined,
+        customAnswers: screeningAnswers
       });
 
       setSubmittedRecord(app);
@@ -147,7 +146,7 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
               <div>
                 <h3 className="apply-job-role">{job.title || job.role}</h3>
                 <span className="apply-job-company">{job.company?.name || job.company}</span>
-                <span className="apply-job-type-badge">Direct JobPilot Application (Internal)</span>
+                <span className="apply-job-type-badge">Direct Pilot Mama Application</span>
               </div>
             </div>
 
@@ -165,6 +164,9 @@ export const InternalApplyModal: React.FC<InternalApplyModalProps> = ({
                 <h4 className="apply-sec-title">1. Select Resume</h4>
               </div>
               <p className="apply-sec-desc">Choose which resume version to submit to the employer:</p>
+              {resumes.length === 0 && (
+                <p className="apply-sec-desc">No resume version found — you can still apply; the employer will see your Pilot Mama profile.</p>
+              )}
               <div className="resume-options-list">
                 {resumes.map(r => (
                   <label key={r.id} className={`resume-option-card ${selectedResumeId === r.id ? 'selected' : ''}`}>

@@ -828,6 +828,29 @@ export class ApiClient {
     });
   }
 
+  // P1 three-flows
+  async trackExternal(data: { jobId: string; action: 'VIEWED' | 'CLICKED_LINK' | 'CONFIRMED_APPLIED' | 'APPLY_LATER' | 'REQUEST_EMAIL'; resumeVersionId?: string }): Promise<any> {
+    return this.request<any>('/applications/track-external', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async applyInternal(data: { jobId: string; resumeVersionId?: string; customAnswers?: Record<string, any>; notesSummary?: string }): Promise<any> {
+    return this.request<any>('/applications/apply-internal', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async listNotifications(): Promise<any[]> {
+    return this.request<any[]>('/applications/notifications');
+  }
+
+  async markNotificationRead(id: string): Promise<any> {
+    return this.request<any>(`/applications/notifications/${id}/read`, { method: 'POST' });
+  }
+
   async updateApplication(id: string, data: any): Promise<any> {
     return this.request<any>(`/applications/${id}`, {
       method: 'PATCH',
@@ -1052,6 +1075,13 @@ export class ApiClient {
     });
   }
 
+  async updateEmployerJob(jobId: string, data: any): Promise<{ success: boolean; data: any }> {
+    return this.request(`/employer/jobs/${jobId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
   async updateEmployerJobStatus(jobId: string, action: 'publish' | 'pause' | 'close'): Promise<{ success: boolean; data: any }> {
     return this.request(`/employer/jobs/${jobId}/${action}`, {
       method: 'POST'
@@ -1212,6 +1242,24 @@ export class ApiClient {
     });
   }
 
+
+  async createAdminJobOnBehalf(data: any): Promise<any> {
+    return this.request<any>('/admin/jobs/on-behalf', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async updateAdminJobOnBehalf(jobId: string, data: any): Promise<any> {
+    return this.request<any>(`/admin/jobs/${jobId}/on-behalf`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async adminJobOnBehalfLifecycle(jobId: string, action: 'publish' | 'pause' | 'close'): Promise<any> {
+    return this.request<any>(`/admin/jobs/${jobId}/on-behalf/${action}`, { method: 'POST' });
+  }
 
   async getAdminPayments(params: { page?: number; pageSize?: number; search?: string; status?: string } = {}): Promise<PaginatedResponse<AdminPaymentItem>> {
     const qs = new URLSearchParams();

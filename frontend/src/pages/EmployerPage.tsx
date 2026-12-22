@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
-import { api } from '../api/index';
 import type {
   EmployerOrganization,
   EmployerMember,
@@ -74,6 +73,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
 
   // New Job Modal State
   const [showJobModal, setShowJobModal] = useState<boolean>(false);
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [newJobTitle, setNewJobTitle] = useState<string>('');
   const [newJobDesc, setNewJobDesc] = useState<string>('');
   const [newJobLoc, setNewJobLoc] = useState<string>('Bangalore, India');
@@ -153,46 +153,49 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = {
+      title: newJobTitle,
+      description: newJobDesc,
+      location: newJobLoc || 'Bangalore, India',
+      remoteType: newJobWorkMode === 'Remote' ? 'REMOTE' : newJobWorkMode === 'Onsite' ? 'ON_SITE' : 'HYBRID',
+      requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
+      responsibilities: [newJobDesc],
+      skills: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
+      screeningQuestions: newJobScreeningQuestions.split(',').map(q => q.trim()).filter(Boolean)
+    };
     try {
-      // 1. Direct JobPilot Catalogue & SQLite persistence
-      await api.createJob({
-        role: newJobTitle,
-        company: org?.name || 'ABC Technologies',
-        location: newJobLoc || 'Bangalore, India',
-        department: newJobDept,
-        roleCategory: newJobRoleCategory,
-        workMode: newJobWorkMode,
-        experienceRequired: newJobExperience,
-        salary: newJobSalary,
-        openingsCount: Number(newJobOpenings) || 1,
-        mustHaveSkills: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
-        responsibilities: [newJobDesc],
-        rawText: `${newJobTitle} at ${org?.name || 'Company'}\n\n${newJobDesc}`,
-        screeningQuestions: newJobScreeningQuestions.split(',').map(q => q.trim()).filter(Boolean),
-        applicationType: 'INTERNAL'
-      });
-
-      // 2. Also register in employer client store
-      try {
-        await apiClient.createEmployerJob({
-          title: newJobTitle,
-          description: newJobDesc,
-          location: newJobLoc || 'Bangalore, India',
-          requirements: newJobSkills.split(',').map(s => s.trim()).filter(Boolean),
-          responsibilities: [newJobDesc]
-        });
-      } catch {
-        // Fallback gracefully
+      if (editingJobId) {
+        await apiClient.updateEmployerJob(editingJobId, payload);
+        setActionSuccess(`Job "${newJobTitle}" updated.`);
+      } else {
+        const created: any = await apiClient.createEmployerJob(payload);
+        const job = created?.data ?? created;
+        // Publish immediately (OWNER/ADMIN); recruiters leave a draft.
+        try {
+          await apiClient.updateEmployerJobStatus(job.id, 'publish');
+          setActionSuccess(`Job "${newJobTitle}" published! Candidates can apply directly on Pilot Mama.`);
+        } catch {
+          setActionSuccess(`Job "${newJobTitle}" saved as draft — an owner/admin can publish it.`);
+        }
       }
-
       setShowJobModal(false);
+      setEditingJobId(null);
       setNewJobTitle('');
       setNewJobDesc('');
-      setActionSuccess(`Job "${newJobTitle}" successfully published! Candidates can apply directly.`);
       await loadEmployerData();
     } catch (err: any) {
-      alert(err.message || 'Failed to create job');
+      alert(err.message || 'Failed to save job');
     }
+  };
+
+  const handleEditJob = (job: any) => {
+    setEditingJobId(job.id);
+    setNewJobTitle(job.title || '');
+    setNewJobDesc(job.description || '');
+    setNewJobLoc(job.location || '');
+    setNewJobSkills((job.requirements || []).join(', '));
+    setNewJobScreeningQuestions(Array.isArray(job.screeningQuestions) ? job.screeningQuestions.join(', ') : '');
+    setShowJobModal(true);
   };
 
   const handleJobLifecycle = async (jobId: string, action: 'publish' | 'pause' | 'close') => {
@@ -207,41 +210,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
   const handleViewApplicants = async (jobId: string) => {
     try {
       setSelectedJobId(jobId);
-      const [v1Res, repoApps] = await Promise.allSettled([
-        apiClient.getJobApplicants(jobId),
-        api.getEmployerApplicants(org?.name || '')
-      ]);
-
-      let combined: any[] = [];
-      if (repoApps.status === 'fulfilled' && Array.isArray(repoApps.value)) {
-        combined = repoApps.value.map((a: any) => ({
-          id: a.id,
-          candidateProfile: {
-            fullName: a.candidateName || 'Candidate',
-            headline: `${a.candidateDesignation || 'Professional'} • ${a.candidateExperience || 3} yrs exp`,
-            email: a.candidateEmail,
-            phone: a.candidatePhone,
-            location: a.candidateLocation
-          },
-          resumeVersion: {
-            versionName: a.resumeId || a.tailoredResumeId || 'Tailored Resume'
-          },
-          screeningAnswers: a.screeningAnswers,
-          appliedAt: a.createdAt,
-          stage: a.status || 'SUBMITTED',
-          employerNotes: a.employerNotes || '',
-          reviews: [{ stage: a.status || 'SUBMITTED' }]
-        }));
-      }
-
-      if (v1Res.status === 'fulfilled') {
-        const appData = (v1Res.value as any)?.data !== undefined ? (v1Res.value as any).data : v1Res.value;
-        if (Array.isArray(appData) && appData.length > 0) {
-          combined = [...appData, ...combined];
-        }
-      }
-
-      setApplicants(combined);
+      const res: any = await apiClient.getJobApplicants(jobId);
+      const appData = res?.data !== undefined ? res.data : res;
+      const list = Array.isArray(appData) ? appData : [];
+      setApplicants(list.map((a: any) => ({
+        ...a,
+        stage: a.reviews?.[0]?.stage || 'NEW',
+        screeningAnswers: a.customAnswers || {}
+      })));
     } catch (err: any) {
       alert(err.message || 'Failed to fetch applicants');
     }
@@ -249,9 +225,9 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
 
   const handleUpdateApplicantStage = async (applicantId: string, newStage: string) => {
     try {
-      await api.updateEmployerApplicationStatus(applicantId, { status: newStage });
+      await apiClient.updateApplicantStage(applicantId, { stage: newStage });
       setApplicants(prev => prev.map(a => a.id === applicantId ? { ...a, stage: newStage, reviews: [{ stage: newStage }] } : a));
-      setActionSuccess(`Candidate application moved to ${newStage}`);
+      setActionSuccess(`Candidate moved to ${newStage} — their tracker has been updated.`);
     } catch (err: any) {
       alert(err.message || 'Failed to update applicant status');
     }
@@ -621,6 +597,28 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                                 Pause
                               </button>
                             )}
+                            {job.organizationJobStatus === 'PAUSED' && (
+                              <button
+                                onClick={() => handleJobLifecycle(job.id, 'publish')}
+                                className="action-btn action-primary"
+                              >
+                                Resume
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleEditJob(job)}
+                              className="action-btn action-outline"
+                            >
+                              Edit
+                            </button>
+                            {job.organizationJobStatus !== 'CLOSED' && (
+                              <button
+                                onClick={() => handleJobLifecycle(job.id, 'close')}
+                                className="action-btn action-outline"
+                              >
+                                Close
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -690,7 +688,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                           </td>
                           <td>
                             <select
-                              value={app.stage || app.reviews?.[0]?.stage || 'SUBMITTED'}
+                              value={app.stage || app.reviews?.[0]?.stage || 'NEW'}
                               onChange={(e) => handleUpdateApplicantStage(app.id, e.target.value)}
                               style={{
                                 padding: '4px 8px',
@@ -702,13 +700,13 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                                 fontWeight: 600
                               }}
                             >
-                              <option value="Submitted">Submitted</option>
-                              <option value="Viewed">Viewed</option>
-                              <option value="Under Review">Under Review</option>
-                              <option value="Shortlisted">Shortlisted</option>
-                              <option value="Interview Scheduled">Interview Scheduled</option>
-                              <option value="Selected">Selected</option>
-                              <option value="Rejected">Rejected</option>
+                              <option value="NEW">New (Applied)</option>
+                              <option value="SCREENING">Shortlisted</option>
+                              <option value="INTERVIEW">Called for Interview</option>
+                              <option value="OFFER">Offer</option>
+                              <option value="HIRED">Hired</option>
+                              <option value="REJECTED">Rejected</option>
+                              <option value="ARCHIVED">Archived</option>
                             </select>
                           </td>
                           <td style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
@@ -949,7 +947,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '1rem', overflowY: 'auto' }}>
           <div style={{ background: 'var(--bg-surface)', padding: '2rem', borderRadius: 'var(--radius-lg)', width: '100%', maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto' }}>
             <h3 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '1.25rem' }}>
-              Post a New Job Opening (Internal Job)
+              {editingJobId ? 'Edit Job Opening' : 'Post a New Job Opening (Internal Job)'}
             </h3>
             <form onSubmit={handleCreateJob} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
               <div className="form-field">
@@ -1074,7 +1072,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
                 <button
                   type="button"
-                  onClick={() => setShowJobModal(false)}
+                  onClick={() => { setShowJobModal(false); setEditingJobId(null); }}
                   className="action-btn action-outline"
                 >
                   Cancel
@@ -1083,7 +1081,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                   type="submit"
                   className="action-btn action-primary"
                 >
-                  Publish Role to JobPilot
+                  {editingJobId ? 'Save Changes' : 'Publish Role to Pilot Mama'}
                 </button>
               </div>
             </form>
