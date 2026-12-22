@@ -140,6 +140,51 @@ async function main() {
     }
   });
 
+  // Check 7: Frontend SPA Route Handling (/companies)
+  await runCheck('Frontend SPA Routing (https://pilotmama.in/companies)', async () => {
+    const res = await fetchWithTimeout(`${FRONTEND_URL}/companies`);
+    if (res.status !== 200) {
+      throw new Error(`Expected HTTP 200, got ${res.status}`);
+    }
+    const html = await res.text();
+    if (!html.includes('<div id="root">') && !html.includes('id="root"')) {
+      throw new Error('Expected HTML to contain Vite SPA mount root element for /companies route rewrite');
+    }
+  });
+
+  // Check 8: Served bundle must call the canonical Cloud Run API and must
+  // not reference retired backends (Render sample / dead pilotmamaglobal.in).
+  // Read-only: fetches the HTML shell and its JS assets only.
+  await runCheck('Frontend Bundle API Target (Cloud Run, no retired backends)', async () => {
+    const res = await fetchWithTimeout(`${FRONTEND_URL}/`);
+    if (res.status !== 200) {
+      throw new Error(`Expected HTTP 200, got ${res.status}`);
+    }
+    const html = await res.text();
+    const assetPaths = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map((m) => m[1]);
+    if (assetPaths.length === 0) {
+      throw new Error('No JS bundle <script> assets found in served HTML');
+    }
+    let bundle = '';
+    for (const assetPath of assetPaths.slice(0, 10)) {
+      const assetUrl = new URL(assetPath, `${FRONTEND_URL}/`).toString();
+      const assetRes = await fetchWithTimeout(assetUrl);
+      if (assetRes.status !== 200) {
+        throw new Error(`Bundle asset ${assetPath} returned HTTP ${assetRes.status}`);
+      }
+      bundle += await assetRes.text();
+    }
+    const backendHost = new URL(BACKEND_URL).host;
+    if (!bundle.includes(backendHost)) {
+      throw new Error(`Served bundle does not reference canonical backend host ${backendHost}`);
+    }
+    for (const retired of ['onrender.com', 'pilotmamaglobal.in']) {
+      if (bundle.includes(retired)) {
+        throw new Error(`Served bundle still references retired backend domain ${retired}`);
+      }
+    }
+  });
+
   console.log('\n====================================================');
   console.log(`Smoke Test Summary: ${passedCount} passed, ${failedCount} failed`);
   console.log('====================================================');

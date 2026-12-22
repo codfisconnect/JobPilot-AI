@@ -35,5 +35,7 @@ See `.env.example`. At minimum: `DATABASE_URL`, `DIRECT_URL`, distinct
 + bucket, OAuth client IDs/secrets if social login is enabled.
 `JOB_EXPIRY_GRACE_DAYS` (default 14) controls stale ingested-job expiry.
 
-Deployment is currently configured in provider dashboards (no Dockerfile /
-Cloud Build config in-repo yet); keep dashboard settings in sync with this doc.
+Deployment-as-code lives in-repo: `backend/Dockerfile`, `cloudbuild.yaml`,
+`frontend/vercel.json`. Full sequence, env checklist, and rollback:
+`docs/operations/deploy-runbook.md`. Keep any dashboard settings in sync
+with those files.
