@@ -60,6 +60,9 @@ model User {
   creditLedgers   CreditLedger[]
   payments        Payment[]
   employerMembers EmployerMember[]
+  createdJobs     Job[]                 @relation("JobCreatedBy")
+  notifications   Notification[]
+  statusChanges   ApplicationStatusHistory[] @relation("StatusChangedBy")
 
   @@map("users")
 }
@@ -563,12 +566,20 @@ model Job {
   status                JobStatus          @default(ACTIVE)
   organizationId        String?            @map("organization_id")
   organizationJobStatus EmployerJobStatus? @map("organization_job_status")
+  // P1 three-flows attribution: who created the posting and via which source.
+  // createdVia: INGESTED (career-link sync) | EMPLOYER (employer dashboard) |
+  // STAFF_ON_BEHALF (Pilot Mama staff for an employer). organizationId is the
+  // on-behalf organisation for STAFF_ON_BEHALF jobs.
+  createdById           String?            @map("created_by_id")
+  createdVia            String             @default("INGESTED") @map("created_via")
+  screeningQuestions    Json?              @map("screening_questions")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   company           Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   organization      EmployerOrganization?         @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdBy         User?                         @relation("JobCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   skills            JobSkill[]
   jobMatches        JobMatch[]
   interviewSessions InterviewPreparationSession[]
@@ -590,6 +601,8 @@ model Job {
   @@index([firstDiscoveredAt])
   @@index([sourceType])
   @@index([sourceType, externalJobId])
+  @@index([createdById])
+  @@index([createdVia])
   @@map("jobs")
 }
 
@@ -839,16 +852,24 @@ model CareerTrackAssessment {
 // ==========================================
 
 enum ApplicationStatus {
+  VIEWED
   SAVED
   READY_TO_APPLY
   APPLIED
+  SHORTLISTED
   ASSESSMENT
   HR_SCREEN
   TECHNICAL
   FINAL_ROUND
   OFFER
+  HIRED
   REJECTED
   WITHDRAWN
+}
+
+enum ApplicationType {
+  EXTERNAL
+  INTERNAL
 }
 
 model Application {
@@ -857,7 +878,11 @@ model Application {
   jobId              String            @map("job_id")
   resumeVersionId    String?           @map("resume_version_id")
   status             ApplicationStatus @default(SAVED)
+  applicationType    ApplicationType   @default(EXTERNAL) @map("application_type")
   appliedAt          DateTime?         @map("applied_at")
+  viewedAt           DateTime?         @map("viewed_at")
+  externalClickedAt  DateTime?         @map("external_clicked_at")
+  selfReportedAppliedAt DateTime?      @map("self_reported_applied_at")
   externalUrl        String?           @map("external_url")
   notesSummary       String?           @map("notes_summary")
   customAnswers      Json?             @map("custom_answers")
@@ -872,6 +897,7 @@ model Application {
   notes            ApplicationNote[]
   reminders        ApplicationReminder[]
   reviews          EmployerApplicationReview[]
+  notifications    Notification[]
 
   @@unique([candidateProfileId, jobId])
   @@index([candidateProfileId])
@@ -887,13 +913,36 @@ model ApplicationStatusHistory {
   previousStatus ApplicationStatus? @map("previous_status")
   newStatus      ApplicationStatus  @map("new_status")
   reason         String?
+  actorUserId    String?            @map("actor_user_id")
+  actorRole      String?            @map("actor_role") // CANDIDATE | EMPLOYER | ADMIN | SYSTEM
   changedAt      DateTime           @default(now()) @map("changed_at")
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User?       @relation("StatusChangedBy", fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([applicationId])
   @@index([changedAt])
   @@map("application_status_history")
+}
+
+model Notification {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  type          String    // APPLICATION_STATUS | JOB_LINK_EMAIL | SYSTEM
+  title         String
+  body          String
+  applicationId String?   @map("application_id")
+  jobId         String?   @map("job_id")
+  emailDeliveryStatus String? @map("email_delivery_status") // SENT | NOT_CONFIGURED | FAILED | null (in-app only)
+  readAt        DateTime? @map("read_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
+  @@index([applicationId])
+  @@map("notifications")
 }
 
 model SavedJob {

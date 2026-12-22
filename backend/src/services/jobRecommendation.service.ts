@@ -2,6 +2,7 @@ import { prisma } from '../database/prisma.js';
 import { CandidateProfileRepository } from '../repositories/candidateProfile.repository.js';
 import { calculateWorkHistoryExperienceYears } from '../utils/readiness.js';
 import { ProductionMatchingService } from './matching.service.js';
+import { withApplicationType } from '../utils/applicationType.js';
 
 export interface RecommendationExplanation {
   headline: string;
@@ -281,7 +282,7 @@ export class JobRecommendationService {
       const threshold = options.minScore || 45;
       if (evaluation.score >= threshold) {
         // Adapt job object to match canonical response shape
-        const adaptedJob = {
+        const adaptedJob = withApplicationType({
           ...job,
           salaryMin: job.salaryMin ? Number(job.salaryMin) : null,
           salaryMax: job.salaryMax ? Number(job.salaryMax) : null,
@@ -296,7 +297,7 @@ export class JobRecommendationService {
             reasons: evaluation.reasons,
             isStrongMatch: evaluation.isStrongMatch
           }
-        };
+        } as any);
 
         scoredJobs.push({
           job: adaptedJob,

@@ -222,6 +222,39 @@ export class EmailService {
     return this.provider;
   }
 
+  /** True only when a real provider (SMTP/Brevo, or dev in-memory) can send. */
+  public static isConfigured(): boolean {
+    return this.provider.isConfigured();
+  }
+
+  /**
+   * Send a job link to the candidate ("Get job on email").
+   * Returns success=false when email is not configured — callers must
+   * surface an honest error instead of claiming the email was sent.
+   */
+  public static async sendJobLinkEmail(
+    email: string,
+    job: { title: string; companyName: string; url: string }
+  ): Promise<EmailSendResult> {
+    if (!this.isConfigured()) {
+      return {
+        success: false,
+        error: 'Email is not configured on the server (SMTP/Brevo missing)',
+        provider: this.provider.name,
+        timestamp: new Date().toISOString()
+      };
+    }
+    const safeTitle = job.title.replace(/</g, '&lt;');
+    const safeCompany = job.companyName.replace(/</g, '&lt;');
+    return this.sendWithRetry({
+      to: email,
+      subject: `Job link: ${job.title} at ${job.companyName}`,
+      html: `<p>Here is the job you asked for:</p><p><strong>${safeTitle}</strong> at <strong>${safeCompany}</strong></p><p><a href="${job.url}">Open the job / apply</a></p><p>— Pilot Mama</p>`,
+      text: `Here is the job you asked for: ${job.title} at ${job.companyName}\nApply here: ${job.url}\n— Pilot Mama`,
+      metadata: { type: 'JOB_LINK_EMAIL' }
+    });
+  }
+
   public static getSentEmails(): EmailOptions[] {
     if (this.provider instanceof InMemoryEmailProvider) {
       return this.provider.getSentMails();

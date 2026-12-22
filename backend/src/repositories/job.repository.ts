@@ -2,6 +2,7 @@ import { prisma } from '../database/prisma.js';
 import { Job, JobStatus, EmployerJobStatus, RemoteType, EmploymentType, Prisma } from '@prisma/client';
 import { NormalizedJobData } from '../services/jobNormalization.service.js';
 import { logger } from '../utils/logger.js';
+import { withApplicationType } from '../utils/applicationType.js';
 
 export interface JobSuggestionItem {
   label: string;
@@ -623,7 +624,7 @@ export class JobRepositoryV1 {
     ]);
 
     // When lightweight list view is requested (e.g. Dashboard cards), omit multi-kilobyte description text blobs
-    const items = params.lightweight
+    const items = (params.lightweight
       ? rawItems.map(j => ({
           ...j,
           description: j.description ? (j.description.length > 200 ? `${j.description.slice(0, 197)}...` : j.description) : '',
@@ -631,7 +632,8 @@ export class JobRepositoryV1 {
           requirements: [],
           preferredQualifications: []
         }))
-      : rawItems;
+      : rawItems
+    ).map(j => withApplicationType(j as any));
 
     return {
       items,

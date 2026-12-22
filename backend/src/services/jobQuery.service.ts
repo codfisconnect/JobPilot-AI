@@ -1,6 +1,7 @@
 import { JobRepositoryV1, JobFilterParams, isCandidateVisibleJob } from '../repositories/job.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 import { AppError } from '../utils/errors.js';
+import { deriveApplicationType, externalApplyUrl } from '../utils/applicationType.js';
 
 export class JobQueryService {
   /**
@@ -73,6 +74,11 @@ export class JobQueryService {
       sourceName: job.sourceName,
       sourceUrl: job.sourceUrl,
       applicationUrl: job.applicationUrl || job.sourceUrl,
+      applicationType: deriveApplicationType(job as any),
+      externalApplyUrl: externalApplyUrl(job as any),
+      organizationId: (job as any).organizationId ?? null,
+      createdVia: (job as any).createdVia ?? 'INGESTED',
+      screeningQuestions: Array.isArray((job as any).screeningQuestions) ? (job as any).screeningQuestions : [],
       skills: job.skills.map(s => ({
         id: s.skill.id,
         name: s.skill.name,

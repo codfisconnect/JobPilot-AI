@@ -8,7 +8,9 @@ import {
   CreateApplicationNoteSchema,
   CreateApplicationReminderSchema,
   ApplicationFilterSchema,
-  SaveJobBodySchema
+  SaveJobBodySchema,
+  TrackExternalSchema,
+  ApplyInternalSchema
 } from './application.schemas.js';
 
 export class ApplicationController {
@@ -271,6 +273,41 @@ export class ApplicationController {
     } catch (err) {
       next(err);
     }
+  }
+
+  // POST /api/v1/applications/track-external (Source 1: viewed/clicked/self-reported)
+  public static async trackExternal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const body = TrackExternalSchema.parse(req.body);
+      const result = await ApplicationService.trackExternal(req.user!.userId, body);
+      res.json({ success: true, data: result });
+    } catch (err) { next(err); }
+  }
+
+  // POST /api/v1/applications/apply-internal (Sources 2/3: in-app apply)
+  public static async applyInternal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const body = ApplyInternalSchema.parse(req.body);
+      const result = await ApplicationService.applyInternal(req.user!.userId, body);
+      res.status(201).json({ success: true, data: result });
+    } catch (err) { next(err); }
+  }
+
+  // GET /api/v1/applications/notifications
+  public static async listNotifications(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await ApplicationService.listNotifications(req.user!.userId);
+      res.json({ success: true, data: result });
+    } catch (err) { next(err); }
+  }
+
+  // POST /api/v1/applications/notifications/:id/read
+  public static async markNotificationRead(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const result = await ApplicationService.markNotificationRead(req.user!.userId, id);
+      res.json({ success: true, data: result });
+    } catch (err) { next(err); }
   }
 
   // POST /api/v1/applications/orchestrate/start
