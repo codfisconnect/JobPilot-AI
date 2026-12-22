@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 import { Card } from "../components/common/Card";
 import { Button } from "../components/common/Button";
 import { Badge } from "../components/common/Badge";
-import { api } from "../api/index";
 import { apiClient } from "../api/client";
 import {
   User,
@@ -226,11 +225,6 @@ export const ProfilePage: React.FC = () => {
         location: profile.location,
         summary: profile.summary
       }).catch(() => null);
-
-      // Fallback save to prototype API if candidate ID matches prototype
-      if (profile.id) {
-        await api.updateCandidate(profile.id, profile).catch(() => {});
-      }
 
       // Immediately propagate verified candidate identity to AuthContext and AppContext
       const canonicalName = updated?.fullName || profile.name;
