@@ -39,6 +39,17 @@ export class ApiClient {
   }
   private memoryCache = new Map<string, { data: any; expiry: number }>();
   private inflightRequests = new Map<string, Promise<any>>();
+  private static readonly MAX_CACHE_ENTRIES = 50;
+  /** Bounded LRU-ish cache: refresh recency, evict oldest beyond cap. */
+  private setCache(key: string, data: any, ttlMs: number) {
+    this.memoryCache.delete(key);
+    this.memoryCache.set(key, { data, expiry: Date.now() + ttlMs });
+    while (this.memoryCache.size > ApiClient.MAX_CACHE_ENTRIES) {
+      const oldest = this.memoryCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.memoryCache.delete(oldest);
+    }
+  }
   private onUserRefreshedCallbacks: Array<(user: User) => void> = [];
   private onAuthClearedCallbacks: Array<() => void> = [];
 
@@ -412,7 +423,7 @@ export class ApiClient {
     const promise = this.request<any>('/candidates/me')
       .then(data => {
         // Cache profile for 30 seconds
-        this.memoryCache.set(cacheKey, { data, expiry: Date.now() + 30000 });
+        this.setCache(cacheKey, data, 30000);
         return data;
       })
       .finally(() => {
@@ -695,7 +706,7 @@ export class ApiClient {
     const promise = this.requestPaginated<CanonicalJob>(endpoint)
       .then(res => {
         // Cache canonical job listing for 60 seconds (prevents refetching when navigating between Dashboard and other tabs)
-        this.memoryCache.set(cacheKey, { data: res, expiry: Date.now() + 60000 });
+        this.setCache(cacheKey, res, 60000);
         return res;
       })
       .finally(() => {
@@ -746,7 +757,7 @@ export class ApiClient {
         };
         // Cache recommended jobs for 30s only if results are populated
         if (result.data.length > 0) {
-          this.memoryCache.set(cacheKey, { data: result, expiry: Date.now() + 30000 });
+          this.setCache(cacheKey, result, 30000);
         }
         return result;
       })
@@ -764,6 +775,20 @@ export class ApiClient {
 
   async listCompanies(limit = 100): Promise<any[]> {
     return this.request<any[]>(`/companies?limit=${limit}`);
+  }
+
+  async searchCompanies(params: { q?: string; page?: number; pageSize?: number; hasJobs?: boolean; sort?: string } = {}): Promise<PaginatedResponse<any>> {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    qs.set('page', String(params.page || 1));
+    qs.set('pageSize', String(params.pageSize || 24));
+    if (params.hasJobs) qs.set('hasJobs', 'true');
+    if (params.sort) qs.set('sort', params.sort);
+    return this.requestPaginated<any>(`/companies?${qs.toString()}`);
+  }
+
+  async getCompanyById(id: string): Promise<any> {
+    return this.request<any>(`/companies/${encodeURIComponent(id)}`);
   }
 
   async syncJobs(sourceType?: string): Promise<any> {
@@ -1065,7 +1090,7 @@ export class ApiClient {
   }
 
   async getEmployerJobs(): Promise<{ success: boolean; data: any[] }> {
-    return this.request('/employer/jobs');
+    return this.request('/employer/jobs?page=1&pageSize=100');
   }
 
   async createEmployerJob(data: any): Promise<{ success: boolean; data: any }> {
@@ -1089,7 +1114,7 @@ export class ApiClient {
   }
 
   async getJobApplicants(jobId: string): Promise<{ success: boolean; data: any[] }> {
-    return this.request(`/employer/jobs/${jobId}/applications`);
+    return this.request(`/employer/jobs/${jobId}/applications?page=1&pageSize=100`);
   }
 
   async getApplicantDetail(applicationId: string): Promise<{ success: boolean; data: any }> {
@@ -1358,7 +1383,7 @@ export class ApiClient {
   }
 
   async getAdminJobSources(): Promise<any[]> {
-    return this.request<any[]>('/admin/job-sources');
+    return this.request<any[]>('/admin/job-sources?page=1&pageSize=200');
   }
 
   async syncAdminJobSource(id: string): Promise<any> {

@@ -1,11 +1,12 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { AppShell } from "./layouts/AppShell";
-import { DashboardPage } from "./pages/DashboardPage";
 import { useAuth } from "./context/AuthContext";
 
 // Lazy-loaded routes for code-splitting non-critical paths
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then(m => ({ default: m.ProfilePage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
 const JobsPage = lazy(() => import("./pages/JobsPage").then(m => ({ default: m.JobsPage })));
+const CompaniesPage = lazy(() => import("./pages/CompaniesPage").then(m => ({ default: m.CompaniesPage })));
 const JobAnalysisPage = lazy(() => import("./pages/JobAnalysisPage").then(m => ({ default: m.JobAnalysisPage })));
 const ResumesPage = lazy(() => import("./pages/ResumesPage").then(m => ({ default: m.ResumesPage })));
 const ResumeStudioPage = lazy(() => import("./pages/ResumeStudioPage").then(m => ({ default: m.ResumeStudioPage })));
@@ -45,6 +46,12 @@ export const App: React.FC = () => {
     if (cleanPath === '/jobs') {
       return 'jobs';
     }
+    if (cleanPath === '/companies' || cleanPath.startsWith('/companies/')) {
+      return 'companies';
+    }
+    if (cleanPath === '/pricing') {
+      return 'pricing';
+    }
     if (cleanPath === '/resumes') {
       return 'resumes';
     }
@@ -77,9 +84,9 @@ export const App: React.FC = () => {
 
   const getContextIdFromPath = (path: string): string | undefined => {
     const cleanPath = path.replace(/\/$/, '');
-    if (cleanPath.startsWith('/studio/')) {
+    if (cleanPath.startsWith('/studio/') || cleanPath.startsWith('/companies/')) {
       const parts = cleanPath.split('/');
-      return parts[2] || undefined;
+      return parts[2] ? decodeURIComponent(parts[2]) : undefined;
     }
     return undefined;
   };
@@ -107,6 +114,7 @@ export const App: React.FC = () => {
       dashboard: 'Pilot Mama | Dashboard',
       profile: 'Pilot Mama | My Profile',
       jobs: 'Pilot Mama | Jobs',
+      companies: 'Pilot Mama | Companies',
       resumes: 'Pilot Mama | Resumes',
       studio: 'Pilot Mama | Resume Studio & Diff View',
       analysis: 'Pilot Mama | Job Fit Analysis',
@@ -134,6 +142,7 @@ export const App: React.FC = () => {
       admin: '/admin',
       auth: '/login',
       jobs: '/jobs',
+      companies: id ? `/companies/${encodeURIComponent(id)}` : '/companies',
       resumes: '/resumes',
       studio: id ? `/studio/${id}` : '/studio',
       applications: '/applications',
@@ -334,11 +343,10 @@ export const App: React.FC = () => {
 
   return (
     <AppShell currentTab={currentTab} onSelectTab={tab => handleNavigate(tab)}>
-      {currentTab === 'dashboard' && (
-        <DashboardPage onNavigate={handleNavigate} />
-      )}
-
       <Suspense fallback={<RouteLoadingFallback />}>
+        {currentTab === 'dashboard' && (
+          <DashboardPage onNavigate={handleNavigate} />
+        )}
         {currentTab === 'profile' && (
           <ProfilePage />
         )}
@@ -353,6 +361,10 @@ export const App: React.FC = () => {
             preselectedJobId={contextId}
             onNavigate={handleNavigate}
           />
+        )}
+
+        {currentTab === 'companies' && (
+          <CompaniesPage onNavigate={handleNavigate} initialCompanyId={contextId} />
         )}
 
         {currentTab === 'analysis' && contextId && (

@@ -70,7 +70,8 @@ export const api = {
     return json.data || [];
   },
   getJob: async (id: string): Promise<JobDescription> => {
-    const res = await fetch(`${API_BASE}/jobs/${id}`);
+    // Auth header lets the owner read their private pasted job.
+    const res = await fetch(`${API_BASE}/jobs/${id}`, { headers: getAuthHeaders() });
     const json = await res.json();
     return json.data;
   },

@@ -87,7 +87,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({
   const handleDirectApply = async (job: CanonicalJob) => {
     let fullJob = job;
     // Fetch authoritative detail (applicationType/externalApplyUrl/screeningQuestions)
-    if (!job.applicationType || !job.description) {
+    // List payloads are slim (excerpt only); always fetch authoritative detail before apply.
+    {
       try {
         const res = await apiClient.getCanonicalJobById(job.id);
         if (res?.data || res?.title) {
@@ -175,7 +176,6 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           setTotalPages(res.pagination.totalPages);
           setTotalCount(res.pagination.total);
         }
-        console.log('TAB SWITCH TO ALL JOBS:', res.data.length);
       } else {
         // 2. Recommended for You tab: fetch personalized recommendations
         const res = await apiClient.getRecommendedJobs({
@@ -187,26 +187,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           employmentType: employmentFilter || undefined
         });
 
-        console.log('RECOMMENDATION API RESPONSE:', {
-          hasData: Boolean(res?.data),
-          dataLength: Array.isArray(res?.data) ? res.data.length : 0,
-          pagination: res?.pagination,
-          profileState: res?.profileState,
-          status: res?.status
-        });
-
         if (res?.profileState) {
           setProfileState(res.profileState);
         }
 
         const jobList = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.items) ? res.items : (Array.isArray(res) ? res : []));
-        console.log('FRONTEND PARSED JOBS COUNT:', jobList.length);
-
-        console.log('BEFORE MEMORY FILTERS:', jobList.length);
-        console.log('AFTER MEMORY FILTERS:', jobList.length);
 
         setJobs(jobList);
-        console.log('RECOMMENDED STATE SET:', jobList.length);
 
         if (res?.pagination) {
           setPage(res.pagination.page);
@@ -217,7 +204,6 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           setTotalPages(Math.max(1, Math.ceil(jobList.length / 12)));
           setTotalCount(jobList.length);
         }
-        console.log('TAB SWITCH TO RECOMMENDED:', jobList.length);
       }
     } catch (err: any) {
       console.error('Failed to load opportunities:', err);
