@@ -1,5 +1,8 @@
 # JobPilot AI REST API Documentation
 
+> **Status note (Dec 2026):** canonical production is pilotmama.in + Google Cloud Run + PostgreSQL. Prototype-era references below (SQLite/Render/Vercel) are historical unless explicitly marked current.
+
+
 Base URL: `http://localhost:5000/api`
 
 ---

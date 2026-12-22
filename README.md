@@ -1,92 +1,64 @@
-# JobPilot AI 🚀
-> **Your AI agent for smarter job applications.**
+# Pilot Mama (JobPilot-AI)
 
-[![Node.js](https://img.shields.io/badge/Node.js-24+-green.svg)](https://nodejs.org)
-[![React](https://img.shields.io/badge/React-18-blue.svg)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org)
-[![SQLite](https://img.shields.io/badge/Database-SQLite-blue.svg)](https://sqlite.org)
-[![Manifest V3](https://img.shields.io/badge/Chrome_Extension-MV3-orange.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
+Pilot Mama is a job platform for candidates, employers, and the Pilot Mama team.
 
-JobPilot AI is a functional, end-to-end prototype designed to help candidates apply smarter and more authentically. It processes candidate master resumes, analyzes real publicly accessible job descriptions, computes transparent match scores, performs ATS-style analysis, enforces strict **zero-fabrication truth checking**, generates tailored resume versions, tracks submitted applications with exact version history, and produces personalized interview preparation guides.
+**Canonical production:** https://pilotmama.in (frontend) + Google Cloud Run backend
+(`https://pilotmama-api-318878936821.asia-south1.run.app`, API under `/api/v1`).
+The Vercel "pearl" URL was an early sample and the Render backend is not canonical;
+do not point production traffic, smoke tests, or job sync at them.
 
----
+## How jobs reach candidates
 
-## Key Features
+1. **Ingested (external):** an admin adds a company's career-page link in the admin
+   dashboard; jobs are discovered/ingested and listed. Candidates apply on the
+   company's own page (new tab); Pilot Mama tracks viewed/clicked and the
+   candidate's self-reported "I applied". It never fabricates a submission.
+2. **Employer-direct (internal):** employers post from the employer dashboard;
+   candidates apply inside Pilot Mama and track applied → shortlisted →
+   interview → offer/hired. Employer stage changes update the candidate.
+3. **Staff-on-behalf (internal):** Pilot Mama staff create postings for an
+   employer from the admin dashboard, attributed to that organisation.
 
-1. **Master Profile Synchronization**: Upload PDF/DOCX master resumes or switch between 5 pre-configured realistic demo candidates.
-2. **Transparent 14-Point Match Engine**: Deterministic scoring across skills, experience, role track, location, and seniority.
-3. **Strict Truth System**: Classifies job requirements into **GREEN** (verified), **YELLOW** (transferable), and **RED** (unverified). RED skills are strictly excluded from fabricated experience.
-4. **ATS Analyzer Simulation**: Estimates keyword alignment and readability indexes with clear disclaimers.
-5. **Resume Studio & Diff Comparison**: Generates immutable versioned resumes (`HCL_SeniorQA_v1`), displaying side-by-side modifications and reasoning.
-6. **Pipeline Application Tracker**: Logs applied opportunities alongside exact resume snapshots and suggested Q&A answers.
-7. **Interview Prep Studio**: Generates high-yield technical topics, resume defense questions, and STAR behavioral answers based on the exact JD and submitted resume.
-8. **Manifest V3 Chrome Extension**: One-click extraction from public job pages directly to your JobPilot dashboard.
+Candidates also get a companies directory (`/companies`), resume tooling,
+match analysis, saved jobs, and an application tracker.
 
----
+## Stack
 
-## Quick Start
+- Frontend: React 18 + Vite + TypeScript (`frontend/`)
+- Backend: Express + Prisma + PostgreSQL 16 (`backend/`), Node 24
+- Extension: Chrome MV3, click-to-save (`extension/`) — no static content script
+- Storage: Google Cloud Storage in production; email via Brevo/SMTP
+- A legacy prototype API (`/api`, sql.js) still serves some candidate tooling;
+  canonical data lives in PostgreSQL via `/api/v1`. Candidate-pasted jobs are
+  private to their owner and never public listings.
 
-### 1. Monorepo Setup
+## Local development
+
+Prerequisites: Node 24, PostgreSQL 16.
+
 ```bash
-# Install all workspace dependencies
-npm install
-npm --prefix backend install
-npm --prefix frontend install
-npm --prefix extension install
-
-# Seed SQLite database with test candidates and job opportunities
-npm run seed
-
-# Run Backend and Frontend concurrently
-npm run dev
+npm ci && npm --prefix backend ci && npm --prefix frontend ci && npm --prefix extension ci
+cp .env.example backend/.env   # fill in DATABASE_URL / DIRECT_URL / JWT secrets
+cd backend && npx prisma migrate deploy && cd ..
+npm run dev                    # backend :5000 + frontend :5173 (Vite proxy)
 ```
 
-- **Frontend Application**: [http://localhost:5173](http://localhost:5173)
-- **Backend REST API**: [http://localhost:5000](http://localhost:5000)
+## Verify
 
-### 2. Run Test Suite
 ```bash
-npm run test
-```
-Runs 18 automated integration tests verifying parser logic, scoring equations, truth checking, and resume tailoring.
-
-### 3. Load Chrome Extension
-1. Run `npm run extension` to compile TypeScript to `extension/dist`.
-2. In Google Chrome, navigate to `chrome://extensions/`.
-3. Toggle **Developer mode** ON (top-right).
-4. Click **Load unpacked** and select `extension/dist`.
-
----
-
-## Technology Stack
-
-- **Frontend**: React 18, TypeScript, Vite, Lucide Icons, Vanilla CSS modular design system.
-- **Backend**: Node.js, Express, TypeScript, Multer, PDF-Parse, Mammoth.
-- **Database**: Embedded SQLite (via pure WebAssembly `sql.js`).
-- **AI**: Google Gemini 1.5 Flash (free tier) with resilient deterministic fallback.
-- **Extension**: Chrome Manifest V3, TypeScript.
-
----
-
-## Project Structure
-
-```
-Jobpilot-AI/
-├── frontend/             # React 18 + Vite client
-├── backend/              # Node.js + Express + SQLite API
-├── extension/            # Chrome Extension Manifest V3
-├── database/             # SQLite storage and seed scripts
-├── test-data/            # Candidates, jobs, and test fixtures
-├── resumes/              # Resume templates and storage
-├── docs/                 # Architecture, API, Setup, and Testing guides
-└── package.json          # Root monorepo orchestration
+npm run verify   # frontend build + extension build + backend tests
+npm run lint     # ESLint baseline (warnings tracked, errors fail)
+npm run smoke:production  # read-only checks against pilotmama.in + Cloud Run
 ```
 
----
+## Docs
 
-## Documentation Links
+- [Setup](docs/setup.md)
+- [API](docs/api.md)
+- [Architecture](docs/architecture.md)
+- [Security](docs/architecture/security.md)
+- [Deployment](docs/operations/deployment.md)
+- [Environment strategy](docs/operations/environment-strategy.md)
 
-- [Architecture & Scoring Specification](file:///d:/VS%20Code%20-%20Actual/Jobpilot-AI/docs/architecture.md)
-- [REST API Reference](file:///d:/VS%20Code%20-%20Actual/Jobpilot-AI/docs/api.md)
-- [Setup & Installation](file:///d:/VS%20Code%20-%20Actual/Jobpilot-AI/docs/setup.md)
-- [Testing & Verification](file:///d:/VS%20Code%20-%20Actual/Jobpilot-AI/docs/testing.md)
+Historical sprint/QA docs under `docs/development` and `docs/qa` describe earlier
+prototype states (SQLite/Render/Vercel) and are not current production truth.

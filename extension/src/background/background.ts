@@ -1,4 +1,4 @@
-// Background service worker for JobPilot Extension
+// Background service worker for Pilot Mama Extension
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('JobPilot AI Extension installed and active.');
+  console.log('Pilot Mama Extension installed and active.');
 });

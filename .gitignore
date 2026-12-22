@@ -1,23 +1,31 @@
 node_modules/
 dist/
 build/
+coverage/
 
+# Env files: ignore all, but keep templates (negation must come last)
 .env
 .env.*
 !.env.example
+!**/.env.example
 
 *.sqlite
 *.sqlite-journal
 *.log
+*.pem
+*.key
+*.p12
 
 .DS_Store
 
 resumes/generated/*
 !resumes/generated/.gitkeep
 
-# Sprint 2 Private storage
+# Private storage
 /backend/storage/
 /storage/
 !backend/src/storage/
 .vercel
-.env*
+
+# Compiled duplicates beside extension sources (build emits to dist/)
+extension/src/**/*.js

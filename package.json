@@ -2,7 +2,7 @@
   "name": "jobpilot-ai-root",
   "version": "1.0.0",
   "private": true,
-  "description": "JobPilot AI - Complete End-to-End Prototype Monorepo",
+  "description": "Pilot Mama (JobPilot-AI) \u2014 canonical production: pilotmama.in + Google Cloud Run",
   "scripts": {
     "dev": "concurrently \"npm run backend\" \"npm run frontend\"",
     "backend": "npm --prefix backend run dev",
@@ -11,12 +11,25 @@
     "seed": "npm --prefix backend run seed",
     "test": "npm --prefix backend run test",
     "smoke:production": "node scripts/production-smoke.mjs",
-    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install && npm --prefix extension install"
+    "install:all": "npm ci && npm --prefix backend ci && npm --prefix frontend ci && npm --prefix extension ci",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:extension": "npm --prefix extension run build",
+    "lint": "eslint backend/src frontend/src extension/src --max-warnings=9999",
+    "format:check": "prettier --check \"frontend/src/**/*.{ts,tsx,css}\" \"extension/src/**/*.{ts,html}\" \"*.{json,md}\"",
+    "verify": "npm run build:frontend && npm run build:extension && npm --prefix backend test"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^8.2.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "puppeteer-core": "^25.12.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

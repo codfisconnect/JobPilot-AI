@@ -1,27 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "JobPilot AI — Assistant",
-  "version": "1.0.0",
-  "description": "Extract publicly visible job requirements and match against your candidate profile.",
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
+  "name": "Pilot Mama — Assistant",
+  "version": "1.1.0",
+  "description": "Save a job page you are viewing to your private Pilot Mama workspace for match analysis.",
+  "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [
-    "http://localhost:5000/*"
+    "https://pilotmama.in/*",
+    "https://pilotmama-api-318878936821.asia-south1.run.app/*"
   ],
+  "optional_host_permissions": ["http://localhost:5000/*"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "JobPilot AI Assistant"
+    "default_title": "Pilot Mama Assistant"
   },
   "background": {
     "service_worker": "background.js"
-  },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ]
+  }
 }

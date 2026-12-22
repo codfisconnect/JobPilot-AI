@@ -21,9 +21,9 @@ Security and candidate data privacy are foundational pillars of the Pilot Mama p
 - **JWT Architecture**:
   - **Access Tokens**: Short-lived (15 minutes), digitally signed with HMAC-SHA256 or asymmetric RS256, carrying user ID and role claims.
   - **Refresh Tokens**: Long-lived (7 days), stored in the database with cryptographically random entropy, revocable on demand.
-  - **Storage**: In web browsers, refresh tokens are delivered via `httpOnly`, `Secure`, `SameSite=Strict` cookies to eliminate XSS token theft.
+  - **Storage**: In web browsers, refresh tokens are delivered only via `httpOnly`, `Secure` cookies (never in response bodies or localStorage). `SameSite=None` is currently required because pilotmama.in calls the cross-site Cloud Run domain; move to `Lax`/`Strict` once the API is same-site (e.g. api.pilotmama.in).
 - **Brute Force & Rate Limiting**:
-  - Authentication endpoints (`/auth/login`, `/auth/register`, `/auth/forgot-password`) enforce strict rate limits: maximum 5 failed attempts per IP within a 15-minute rolling window before a cooldown lock is triggered.
+  - Authentication endpoints (`/auth/login`, `/auth/register`, `/auth/forgot-password`) enforce strict rate limits: per-IP rate limits (defaults: auth 30 requests/15 min, OTP 10/15 min; env-configurable via AUTH_RATE_LIMIT_* / OTP_RATE_LIMIT_*).
 
 ---
 
@@ -54,7 +54,7 @@ Candidate resumes (PDF, DOCX, TXT) represent a significant threat vector if unco
 
 ## 5. API Gateway & Network Protections
 
-- **CORS Configuration**: Restricts API calls to explicitly allowed frontend origins (e.g., `https://app.pilotmama.com` in production; `http://localhost:5173` in local development).
+- **CORS Configuration**: Restricts API calls to explicitly allowed frontend origins (e.g., `https://pilotmama.in` in production; `http://localhost:5173` in local development).
 - **Security Headers (Helmet)**: Enforces `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Strict-Transport-Security` (HSTS), and disables `X-Powered-By`.
 - **Input Sanitization & Injection Prevention**:
   - SQL Injection is prevented by parameterized queries via node-postgres (`pg`) or Prisma. Raw string concatenations are banned.

@@ -58,7 +58,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({ onNavigate, initia
     }
   }, [hasJobsOnly, sort]);
 
-  useEffect(() => { load(1, query); /* initial + filter changes */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(1, query); /* initial + filter changes */
   }, [hasJobsOnly, sort]);
 
   const onQueryChange = (value: string) => {

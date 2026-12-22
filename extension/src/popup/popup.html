@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>JobPilot AI Assistant</title>
+  <title>Pilot Mama Assistant</title>
   <style>
     body {
       width: 340px;
@@ -101,9 +101,9 @@
 </head>
 <body>
   <div class="header">
-    <div class="logo-badge">JP</div>
+    <div class="logo-badge">PM</div>
     <div>
-      <div class="title">JobPilot AI Assistant</div>
+      <div class="title">Pilot Mama Assistant</div>
       <div class="subtitle">Analyze Live Opportunity</div>
     </div>
   </div>
@@ -115,8 +115,15 @@
     <div class="field-value" id="page-url">...</div>
   </div>
 
+  <div class="preview-card">
+    <span class="field-label">Pilot Mama access token</span>
+    <input id="access-token" type="password" autocomplete="off" placeholder="Paste token after signing in at pilotmama.in"
+      style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f8fafc;padding:8px;font-size:12px;" />
+    <div class="subtitle" style="margin-top:6px;">Stored only in this browser. Extraction runs only when you click below.</div>
+  </div>
+
   <button class="btn-primary" id="btn-analyze">
-    Analyze with JobPilot
+    Save to Pilot Mama
   </button>
 
   <div id="status-display"></div>
