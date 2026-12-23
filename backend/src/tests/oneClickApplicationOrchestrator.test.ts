@@ -456,7 +456,10 @@ describe('One-Click Application Orchestrator Deterministic Test Suite', () => {
     );
 
     assert.ok(attempt.attemptId, 'Attempt must proceed when status is UNKNOWN');
-    assert.equal(attempt.state, 'SUBMITTED', 'Proceeds normally through orchestration pipeline');
+    // AUTO_APPLY_ENABLED is off by default: UNKNOWN must not block creation,
+    // and the honest outcome is an employer-portal handoff, never a claimed
+    // submission (same contract as the OPEN-availability tests above).
+    assert.equal(attempt.state, 'REDIRECTED_TO_EMPLOYER', 'Proceeds normally through orchestration pipeline');
 
     // Cleanup
     await prisma.application.deleteMany({ where: { candidateProfileId: candidateUserB.candidateProfile.id } });

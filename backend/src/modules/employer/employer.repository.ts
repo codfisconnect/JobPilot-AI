@@ -612,7 +612,9 @@ export class EmployerRepository {
         });
       }
 
-      return { review, stage, previousStatus, newStatus, statusChanged };
+      // Backward-compatible shape: review fields (id/rating/notes/stage) at top
+      // level, plus candidate-status transition info for P1 tracking.
+      return { ...review, review, stage, previousStatus, newStatus, statusChanged };
     });
   }
 }

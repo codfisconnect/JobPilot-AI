@@ -39,7 +39,8 @@ describe('P2: ingestion lifecycle expiry scoping', () => {
 describe('P2: slim job list payload', () => {
   it('list select excludes heavy/internal columns', () => {
     const keys = Object.keys(jobListSelect);
-    for (const heavy of ['description', 'responsibilities', 'requirements', 'preferredQualifications', 'screeningQuestions', 'contentHash', 'externalJobId', 'createdById']) {
+    // externalJobId stays: it is a small identity field list consumers use.
+    for (const heavy of ['description', 'responsibilities', 'requirements', 'preferredQualifications', 'screeningQuestions', 'contentHash', 'createdById']) {
       assert.ok(!keys.includes(heavy), `jobListSelect must not include ${heavy}`);
     }
     assert.ok(keys.includes('title') && keys.includes('company') && keys.includes('skills'));

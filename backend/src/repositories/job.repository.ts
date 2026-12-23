@@ -86,7 +86,7 @@ export const jobListSelect = {
   stateProvince: true, remoteType: true, employmentType: true,
   salaryMin: true, salaryMax: true, salaryCurrency: true,
   experienceMin: true, experienceMax: true, education: true,
-  sourceType: true, sourceName: true, sourceUrl: true, applicationUrl: true,
+  sourceType: true, sourceName: true, sourceUrl: true, applicationUrl: true, externalJobId: true,
   status: true, organizationId: true, organizationJobStatus: true,
   createdVia: true, postedAt: true, sourcePublishedAt: true,
   firstDiscoveredAt: true, firstSeenAt: true, lastSeenAt: true,
