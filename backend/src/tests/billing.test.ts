@@ -6,10 +6,36 @@ import { prisma } from '../database/prisma.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { UserRole, PlanCode, PaymentStatus, SubscriptionStatus } from '@prisma/client';
 import { BillingService } from '../modules/billing/billing.service.js';
-import { paymentGateway } from '../modules/billing/razorpay.gateway.js';
+import { paymentGateway, RazorpayPaymentGateway } from '../modules/billing/razorpay.gateway.js';
 import { BILLING_CONSTANTS } from '../modules/billing/billing.constants.js';
 import crypto from 'node:crypto';
 
+describe('Razorpay production safety guard', () => {
+  const testKeyId = 'rzp_test_mockKeyIdSprint7';
+  const testKeySecret = 'rzp_test_mockSecretSprint7KeyMinimum32';
+  const testWebhookSecret = 'rzp_webhook_secret_pilotmama_sprint7';
+  const productionGateway = new RazorpayPaymentGateway(testKeyId, testKeySecret, testWebhookSecret, 'production');
+
+  it('must not create mock checkout orders in production', async () => {
+    await assert.rejects(
+      productionGateway.createOrder({ amount: 49900, currency: 'INR', receipt: 'production-safety-test' }),
+      /disabled in production/
+    );
+  });
+
+  it('must reject checkout signatures generated with the committed test secret in production', () => {
+    const providerOrderId = 'order_forged';
+    const providerPaymentId = 'pay_forged';
+    const signature = crypto.createHmac('sha256', testKeySecret).update(providerOrderId + '|' + providerPaymentId).digest('hex');
+    assert.strictEqual(productionGateway.verifyCheckoutSignature({ providerOrderId, providerPaymentId, signature }), false);
+  });
+
+  it('must reject webhook signatures generated with the committed test secret in production', () => {
+    const rawBody = JSON.stringify({ event: 'payment.captured' });
+    const signature = crypto.createHmac('sha256', testWebhookSecret).update(rawBody).digest('hex');
+    assert.strictEqual(productionGateway.verifyWebhookSignature(rawBody, signature), false);
+  });
+});
 describe('Sprint 7: Payments, Credits, Entitlements & Razorpay Suite', () => {
   let userA: any;
   let userB: any;
