@@ -8,23 +8,41 @@ import type {
 import { env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 
+const DEFAULT_TEST_KEY_SECRET = 'rzp_test_mockSecretSprint7KeyMinimum32';
+const DEFAULT_TEST_WEBHOOK_SECRET = 'rzp_webhook_secret_pilotmama_sprint7';
+
 export class RazorpayPaymentGateway implements IPaymentGateway {
   public readonly providerName = 'RAZORPAY';
   private readonly keyId: string;
   private readonly keySecret: string;
   private readonly webhookSecret: string;
+  private readonly runtimeEnvironment: string;
 
   constructor(
     keyId: string = env.RAZORPAY_KEY_ID,
     keySecret: string = env.RAZORPAY_KEY_SECRET,
-    webhookSecret: string = env.RAZORPAY_WEBHOOK_SECRET
+    webhookSecret: string = env.RAZORPAY_WEBHOOK_SECRET,
+    runtimeEnvironment: string = env.NODE_ENV
   ) {
     this.keyId = keyId;
     this.keySecret = keySecret;
     this.webhookSecret = webhookSecret;
+    this.runtimeEnvironment = runtimeEnvironment;
+  }
+
+  private hasUnsafeProductionCredentials(): boolean {
+    return this.runtimeEnvironment === 'production' && (
+      !this.keyId ||
+      this.keyId.startsWith('rzp_test_') ||
+      this.keySecret === DEFAULT_TEST_KEY_SECRET ||
+      this.webhookSecret === DEFAULT_TEST_WEBHOOK_SECRET
+    );
   }
 
   public async createOrder(params: CreateGatewayOrderParams): Promise<GatewayOrderResult> {
+    if (this.hasUnsafeProductionCredentials()) {
+      throw new Error('Razorpay checkout is disabled in production until live gateway credentials are configured.');
+    }
     // If running in development/test without real live network call or if live keys are test keys,
     // produce deterministic gateway order IDs.
     // If real razorpay SDK or REST endpoint is wired with live credentials, it executes here.
@@ -79,6 +97,7 @@ export class RazorpayPaymentGateway implements IPaymentGateway {
   }
 
   public verifyCheckoutSignature(params: VerifyCheckoutSignatureParams): boolean {
+    if (this.hasUnsafeProductionCredentials()) return false;
     const { providerOrderId, providerPaymentId, signature } = params;
     if (!providerOrderId || !providerPaymentId || !signature) {
       return false;
@@ -99,7 +118,7 @@ export class RazorpayPaymentGateway implements IPaymentGateway {
   }
 
   public verifyWebhookSignature(rawBody: string | Buffer, signature: string): boolean {
-    if (!rawBody || !signature || !this.webhookSecret) {
+    if (this.hasUnsafeProductionCredentials() || !rawBody || !signature || !this.webhookSecret) {
       return false;
     }
 
