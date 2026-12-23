@@ -36,8 +36,8 @@ jobs:
 
       - name: Install Root & Backend Dependencies
         run: |
-          npm ci || npm install
-          cd backend && npm install
+          npm ci
+          cd backend && npm ci
 
       - name: Prisma Validate & Generate
         run: |
@@ -83,12 +83,12 @@ jobs:
       - name: Use Node.js 20.x
         uses: actions/setup-node@v3
         with:
-          node-version: 20.x
+          node-version: 24.x
 
       - name: Install Frontend Dependencies
         run: |
           cd frontend
-          npm install
+          npm ci
 
       - name: Build Frontend
         run: |
