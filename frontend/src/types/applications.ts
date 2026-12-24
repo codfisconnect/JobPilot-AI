@@ -115,9 +115,12 @@ export interface SavedJobItem {
 export interface ApplicationStats {
   total: number;
   active: number;
+  viewed?: number;
   saved: number;
   readyToApply: number;
   applied: number;
+  shortlisted?: number;
+  hired?: number;
   assessment: number;
   hrScreen: number;
   technical: number;
