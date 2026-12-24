@@ -55,6 +55,7 @@ export const renderDescriptionBlocks = (text?: string) => {
 // Plain-language versions of parser review reasons.
 export const simpleReviewReason = (reason: string): string => {
   const r = reason.toLowerCase();
+  if (r.includes('company')) return 'We could not find the company name for one job. Please add it.';
   if (r.includes('location')) return 'We could not find your location. Please add it.';
   if (r.includes('project') && r.includes('description')) return 'Some project details look short. Please check them.';
   if (r.includes('experience') || r.includes('job')) return 'Please check your job details.';
@@ -889,6 +890,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                                 <input
                                   type="text"
                                   className="text-input"
+                                  placeholder="Company not found — please add"
                                   value={exp.company || ''}
                                   onChange={e => {
                                     setHasUserEdited(prev => ({ ...prev, experience: true }));
@@ -957,10 +959,14 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                         <div key={idx} className="review-entity-card">
                           <div className="review-card-top-row">
                             <div>
-                              <div className="font-bold text-sm text-primary">{exp.jobTitle}</div>
-                              <div className="text-xs font-semibold">{exp.company}</div>
+                              <div className="font-bold text-sm text-primary">{exp.jobTitle || 'Job title not found — please add'}</div>
+                              <div className="text-xs font-semibold">{exp.company || 'Company not found — please add'}</div>
                               <div className="text-xs text-muted">
-                                {exp.duration ? exp.duration : `${exp.startDate || ''} - ${exp.isCurrent ? 'Present' : (exp.endDate || '')}`}
+                                {exp.duration
+                                  ? exp.duration
+                                  : (exp.startDate || exp.endDate || exp.isCurrent)
+                                    ? `${exp.startDate || ''}${exp.startDate && (exp.endDate || exp.isCurrent) ? ' - ' : ''}${exp.isCurrent ? 'Present' : (exp.endDate || '')}`
+                                    : 'Dates not found — please add'}
                                 {exp.location ? ` • ${exp.location}` : ''}
                               </div>
                             </div>

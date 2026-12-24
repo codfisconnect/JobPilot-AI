@@ -202,3 +202,67 @@ describe('Resume parsing unit cases', () => {
     assert.ok((parsed.totalYearsExperience ?? 0) > 2);
   });
 });
+
+describe('Resume parser round 2 (live screenshot shapes)', () => {
+  it('summary: bullet + duplicated title + pipe deduped, starts with SDET', () => {
+    const out = ResumeParsingService.sanitizeProfessionalSummary(
+      '• SOFTWARE DEVELOPMENT ENGINEER IN TEST SOFTWARE DEVELOPMENT ENGINEER IN TEST | SDET 10 years of industry experience in Manual and Automation Testing across web, mobile platforms.',
+      'Arun Kumar');
+    assert.ok(out.startsWith('SDET 10 years of industry experience'), out);
+    assert.ok(!out.includes('•'), out);
+    assert.ok(!out.includes('SOFTWARE DEVELOPMENT'), out);
+  });
+
+  it('summary: PDF private-use bullet glyph and NBSP stripped, title deduped', () => {
+    const out = ResumeParsingService.sanitizeProfessionalSummary(
+      '\uF0B7\u00A0SOFTWARE DEVELOPMENT ENGINEER IN TEST SOFTWARE DEVELOPMENT ENGINEER IN TEST | SDET 10 years of industry experience in Manual and Automation Testing.',
+      'Arun Kumar');
+    assert.ok(out.startsWith('SDET 10 years'), out);
+  });
+
+  it('summary: wrapped mid-title line with pipe+years is not eaten as contact line', () => {
+    const out = ResumeParsingService.sanitizeProfessionalSummary([
+      '• SOFTWARE DEVELOPMENT ENGINEER IN TEST SOFTWARE DEVELOPMENT',
+      'ENGINEER IN TEST | SDET 10 years of industry experience in Manual and Automation Testing.'
+    ].join('\n'), 'Arun Kumar');
+    assert.ok(out.includes('SDET 10 years of industry experience'), out);
+    assert.ok(!out.startsWith('•'), out);
+  });
+
+  it('experience: unknown company stays blank, never invented; review reason added', () => {
+    const parsed = ResumeParsingService.parse([
+      'Arun Kumar',
+      'arun@example.com | +91 9876543210 | Chennai, Tamil Nadu',
+      'EXPERIENCE',
+      'SENIOR TEST ENGINEER',
+      '• Develop and maintain automation test frameworks using Selenium WebDriver, Cucumber BDD, TestNG, and related tools.',
+      'QA Engineer',
+      'ShopKart Solutions',
+      '2020 - 2022',
+      '• Automated checkout journeys.'
+    ].join('\n'));
+    assert.strictEqual(parsed.experience.length, 2);
+    assert.strictEqual(parsed.experience[0].company, '');
+    assert.strictEqual(parsed.experience[0].startDate, '');
+    assert.deepStrictEqual(parsed.experience[0].technologies, []);
+    assert.ok(!JSON.stringify(parsed.experience).includes('Enterprise Organization'));
+    assert.ok(parsed.reviewReasons.some(r => /company/i.test(r)), parsed.reviewReasons.join(';'));
+    assert.strictEqual(parsed.experience[1].company, 'ShopKart Solutions');
+  });
+
+  it('location: Chennai, Tamil Nadu inside packed contact line', () => {
+    const parsed = ResumeParsingService.parse(
+      'Arun Kumar\nSenior Test Engineer\narun@example.com | +91 9876543210 | Chennai, Tamil Nadu\nEXPERIENCE\nQA Engineer\nAcme\n2020 - 2022\n• Did testing.');
+    assert.strictEqual(parsed.personalInfo.city, 'Chennai');
+    assert.strictEqual(parsed.personalInfo.stateProvince, 'Tamil Nadu');
+    assert.strictEqual(parsed.personalInfo.location, 'Chennai, India');
+    assert.ok(!parsed.reviewReasons.some(r => /location/i.test(r)));
+  });
+
+  it('location: label, pincode, bracket and dash forms', () => {
+    for (const line of ['Location: Chennai, Tamil Nadu', 'Chennai, Tamil Nadu 600001', 'Chennai (Tamil Nadu)', 'Chennai - Tamil Nadu', 'Chennai, India']) {
+      const parsed = ResumeParsingService.parse(`Arun Kumar\narun@example.com\n${line}\nEXPERIENCE\nQA Engineer\nAcme\n2020 - 2022\n• Did testing.`);
+      assert.strictEqual(parsed.personalInfo.city, 'Chennai', `${line} -> ${parsed.personalInfo.location}`);
+    }
+  });
+});

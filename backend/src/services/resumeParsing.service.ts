@@ -98,20 +98,41 @@ export class ResumeParsingService {
     const bottomLines = lines.length > 10 ? lines.slice(Math.max(10, lines.length - 10)) : [];
     const candidateLines = [...topLines, ...bottomLines];
 
+    // Header contact lines often pack everything into one line:
+    // "name@example.com | +91 98765 43210 | Chennai, Tamil Nadu". Split such
+    // lines into segments and test each segment, instead of skipping the
+    // whole line because it contains an email/phone.
+    const candidateSegments: string[] = [];
     for (const rawL of candidateLines) {
-      const l = rawL.trim();
+      for (const seg of rawL.split(/[|•·\uE000-\uF8FF]/)) {
+        const t = seg.trim();
+        if (t) candidateSegments.push(t);
+      }
+    }
+
+    for (const rawL of candidateSegments) {
+      // Strip "Location:" / "Address:" labels and a trailing PIN/ZIP code.
+      const l = rawL.trim()
+        .replace(/^(?:location|address|based in|residing in)\s*[:\-–—]\s*/i, '')
+        .replace(/\s*[-–—,]?\s*\b\d{5,6}\b\s*$/, '')
+        .trim();
       if (!l || l.length > 80) continue;
-      // Skip if this line is clearly an email, phone, URL, or degree/institution
+      // Skip if this segment is clearly an email, phone, URL, or degree/institution
       if (l.includes('@') || /https?:\/\//i.test(l) || /linkedin\.com|github\.com/i.test(l)) continue;
       if (/university|college|institute|b\.tech|b\.e\.|school|degree|bachelor|master/i.test(l)) continue;
       if (/pvt\.?\s*ltd|inc\.|llc|technologies|solutions/i.test(l)) continue;
+      if (/^[+\d][\d\s().-]{6,}$/.test(l)) continue; // phone segment
+
+      // "Chennai (Tamil Nadu)" / "Chennai - Tamil Nadu" -> "Chennai, Tamil Nadu"
+      const lNorm = l.replace(/^([a-zA-Z\s.-]+?)\s*\(\s*([a-zA-Z\s.-]+?)\s*\)$/, '$1, $2')
+                     .replace(/^([a-zA-Z\s.-]+?)\s*[-–—]\s*([a-zA-Z\s.-]+)$/, '$1, $2');
 
       // Pattern A: City, State/Country, Country OR City, Country
       const threePartRegex = new RegExp(`^([a-zA-Z\\s.-]+),\\s*([a-zA-Z\\s.-]+),\\s*(${countryPattern})$`, 'i');
       const twoPartRegex = new RegExp(`^([a-zA-Z\\s.-]+),\\s*(${countryPattern})$`, 'i');
       const cityStateRegex = new RegExp(`^([a-zA-Z\\s.-]+),\\s*([a-zA-Z\\s.-]+)$`, 'i');
 
-      const m3 = l.match(threePartRegex);
+      const m3 = lNorm.match(threePartRegex);
       if (m3) {
         city = m3[1].trim();
         stateProvince = m3[2].trim();
@@ -120,7 +141,7 @@ export class ResumeParsingService {
         break;
       }
 
-      const m2 = l.match(twoPartRegex);
+      const m2 = lNorm.match(twoPartRegex);
       if (m2) {
         city = m2[1].trim();
         country = m2[2].trim();
@@ -129,7 +150,7 @@ export class ResumeParsingService {
       }
 
       // Standalone City, State if city is in major locations
-      const mCity = l.match(cityStateRegex);
+      const mCity = lNorm.match(cityStateRegex);
       if (mCity) {
         const potentialCity = mCity[1].trim();
         const potentialState = mCity[2].trim();
@@ -146,7 +167,7 @@ export class ResumeParsingService {
       }
 
       // Standalone known city on its own line
-      const matchedCity = majorLocations.find(loc => loc.toLowerCase() === l.toLowerCase());
+      const matchedCity = majorLocations.find(loc => loc.toLowerCase() === lNorm.toLowerCase());
       if (matchedCity) {
         city = matchedCity;
         country = 'India';
@@ -163,6 +184,26 @@ export class ResumeParsingService {
         city = boundedLocMatch[1].trim();
         country = boundedLocMatch[boundedLocMatch.length - 1].trim();
         location = `${city}, ${country}`;
+      }
+    }
+
+    // Priority 3: known city paired with a known state/country anywhere in
+    // the header/footer lines (e.g. inside a longer contact line).
+    if (!location) {
+      const headerText = candidateLines.join(' | ');
+      outer: for (const cityName of majorLocations) {
+        for (const region of [...majorLocations, ...countryNames]) {
+          if (region.toLowerCase() === cityName.toLowerCase()) continue;
+          const re = new RegExp(`\\b${cityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[,\\-–—(]\\s*${region.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+          if (re.test(headerText)) {
+            city = cityName;
+            const isCountry = countryNames.some(c => c.toLowerCase() === region.toLowerCase());
+            stateProvince = isCountry ? '' : region;
+            country = isCountry ? region : 'India';
+            location = `${city}, ${country}`;
+            break outer;
+          }
+        }
       }
     }
 
@@ -196,6 +237,9 @@ export class ResumeParsingService {
 
     if (experience.length === 0) {
       reviewReasons.push('No work experience entries could be identified with high confidence');
+    }
+    if (experience.some(e => !e.company)) {
+      reviewReasons.push('Company name could not be found for one job');
     }
 
     if (education.length === 0) {
@@ -277,8 +321,12 @@ export class ResumeParsingService {
    * the old regex stripped every leading digit/dot and mangled such bullets.
    */
   private static stripBullet(line: string): string {
-    const m = line.trim().match(this.BULLET_RE);
-    let text = (m ? m[1] : line).trim();
+    // PDF extraction often emits bullet glyphs as private-use characters
+    // (\uF0B7 etc.) or non-breaking spaces; normalise before matching.
+    const normalised = line.replace(/[\u00A0\u2000-\u200B\uFEFF]/g, ' ')
+      .replace(/^[\s\uE000-\uF8FF•▪▸◦·*\-–—]+(?=[A-Za-z0-9])/, '');
+    const m = normalised.trim().match(this.BULLET_RE);
+    let text = (m ? m[1] : normalised).trim();
     // "• 1. Develop ..." — a numbering token after a glyph bullet is a marker,
     // but only when followed by a capitalised word (not "99.9% ...").
     text = text.replace(/^\d{1,2}[.)]\s+(?=[A-Z])/, '');
@@ -660,7 +708,8 @@ export class ResumeParsingService {
    * the paragraph by "|" or ":" is also stripped.
    */
   private static dedupeRepeatedTitlePrefix(text: string): string {
-    let result = text.trim();
+    let result = text.replace(/[\u00A0\u2000-\u200B\uFEFF]/g, ' ')
+      .replace(/^[\s\uE000-\uF8FF•▪▸◦·*|\-–—:.]+/, '').trim();
     for (let guard = 0; guard < 3; guard++) {
       const tokens = result.split(/\s+/).filter(Boolean);
       let removed = false;
@@ -706,7 +755,11 @@ export class ResumeParsingService {
     if (/\b(?:phone|mobile|tel|contact|email|linkedin|github)\b/i.test(trimmed) && trimmed.length < 50) return true;
     if (/\b\d{5,6}\b/.test(trimmed)) return true; // Postal codes
 
-    if (/[•|*]/.test(trimmed) && (trimmed.includes('@') || /\d/.test(trimmed))) return true;
+    // A separator plus a number is NOT enough: summary text such as
+    // "... | SDET 10 years of experience" must survive. Only treat it as a
+    // contact line when it also carries a phone-like digit run.
+    if (/[•|*]/.test(trimmed) && trimmed.includes('@')) return true;
+    if (/[•|*]/.test(trimmed) && /(?:\+?\d[\d\s().-]{7,}\d)/.test(trimmed) && trimmed.length < 90) return true;
 
     const lower = trimmed.toLowerCase();
     const sectionHeaders = [
@@ -1077,15 +1130,17 @@ export class ResumeParsingService {
   }
 
   private static finalizeExperience(exp: Partial<ParsedExperience>, idx: number): ParsedExperience {
+    // Never invent employer/title/bullets/technologies: unknown stays blank
+    // so the review screen can ask the candidate to add it.
     const bullets = exp.responsibilities && exp.responsibilities.length > 0
       ? exp.responsibilities
-      : ['Contributed to core deliverables and organizational initiatives.'];
+      : [];
 
     return {
-      company: exp.company || 'Enterprise Organization',
-      jobTitle: exp.jobTitle || 'Professional Role',
+      company: exp.company || '',
+      jobTitle: exp.jobTitle || '',
       location: exp.location || '',
-      employmentType: 'Full-time',
+      employmentType: exp.employmentType || '',
       startDate: exp.startDate || '',
       endDate: exp.isCurrent ? undefined : (exp.endDate || ''),
       duration: exp.duration || '',
@@ -1095,7 +1150,7 @@ export class ResumeParsingService {
       description: bullets.map(b => `• ${b}`).join('\n'),
       responsibilities: bullets,
       achievements: bullets.slice(0, 2),
-      technologies: exp.technologies && exp.technologies.length > 0 ? exp.technologies : ['Agile', 'Jira'],
+      technologies: exp.technologies && exp.technologies.length > 0 ? exp.technologies : [],
       displayOrder: idx
     };
   }

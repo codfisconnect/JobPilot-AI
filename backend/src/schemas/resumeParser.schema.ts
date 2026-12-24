@@ -18,8 +18,8 @@ export const ParsedPersonalInfoSchema = z.object({
 });
 
 export const ParsedExperienceSchema = z.object({
-  company: z.string().min(1, 'Company is required'),
-  jobTitle: z.string().min(1, 'Job title is required'),
+  company: z.string().default(''), // blank when not found; never invented
+  jobTitle: z.string().default(''),
   location: z.string().optional().or(z.literal('')),
   employmentType: z.string().optional().or(z.literal('')),
   startDate: z.string().optional().or(z.literal('')),
