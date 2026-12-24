@@ -5,6 +5,7 @@ import { DiscoveredJobRaw } from '../types.js';
 import { logger } from '../../utils/logger.js';
 import { JobSourceDiscoveryService } from '../../services/jobSourceDiscovery.service.js';
 import * as cheerio from 'cheerio';
+import { prettifySlug, resolveCompanyName } from '../companyName.js';
 
 export class PhenomAdapter implements IJobSourceStrategy {
   public readonly name = 'PHENOM_ADAPTER';
@@ -32,16 +33,30 @@ export class PhenomAdapter implements IJobSourceStrategy {
     const { normalizedUrl, initialHtml } = context;
     if (!initialHtml) return { matched: false } as any;
 
-    const { companyName, domain } = JobSourceDiscoveryService.extractCompanyMetadata(normalizedUrl.normalizedUrl, initialHtml);
+    const meta = JobSourceDiscoveryService.extractCompanyMetadata(normalizedUrl.normalizedUrl, initialHtml);
+    const domain = meta.domain;
+    const brandLabel = ['careers', 'jobs', 'career', 'www'].includes(domain.split('.')[0])
+      ? domain.split('.')[1] : domain.split('.')[0];
+    const companyName = resolveCompanyName({ title: meta.companyName, slug: brandLabel, fallback: prettifySlug(brandLabel) });
 
     // Determine Phenom search-results endpoint URL
     // Standard Phenom URLs:
     // https://www.virtusa.com/careers/job-search/global/en
     // Search results URL: https://www.virtusa.com/careers/job-search/global/en/search-results
+    // Phenom search lives at /{country}/{lang}/search-results. Landing
+    // pages (e.g. Kuehne+Nagel /global/en/chennai-tech-centre) are NOT
+    // parents of search-results; appending produced a dead URL in batch 1.
     let searchResultsUrl = normalizedUrl.normalizedUrl;
     if (!searchResultsUrl.includes('/search-results')) {
       const u = new URL(searchResultsUrl);
-      u.pathname = u.pathname.replace(/\/+$/, '') + '/search-results';
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && /^[a-z]{2}$/i.test(parts[1])) {
+        u.pathname = `/${parts[0]}/${parts[1]}/search-results`;
+      } else if (parts.length >= 1 && /^[a-z]{2}[-_][a-z]{2}$/i.test(parts[0])) {
+        u.pathname = `/${parts[0]}/search-results`;
+      } else {
+        u.pathname = u.pathname.replace(/\/+$/, '') + '/search-results';
+      }
       u.search = '';
       searchResultsUrl = u.toString();
     }
@@ -74,7 +89,7 @@ export class PhenomAdapter implements IJobSourceStrategy {
     // If initial HTML did not yield totalHits or jobs, fetch the search-results page
     if (totalHits === null || allJobs.length === 0) {
       try {
-        const firstRes = await safeFetchUrl(`${searchResultsUrl}?from=0&s=1`, { timeoutMs: 12000 });
+        const firstRes = await safeFetchUrl(`${searchResultsUrl}?from=0&s=1`, { timeoutMs: 30000 });
         if (firstRes.status === 200) {
           const ddo = this.extractDdo(firstRes.text);
           if (ddo?.eagerLoadRefineSearch) {
@@ -95,56 +110,37 @@ export class PhenomAdapter implements IJobSourceStrategy {
       }
     }
 
-    // Pagination: Phenom paginates by `from` offset (10 results per page)
+    // Pagination: Phenom paginates by `from` offset (10 results per page).
+    // Fetch pages in parallel batches — sequential paging of a 1,100-job
+    // board (Kuehne+Nagel) took minutes and timed out bulk import.
     const pageSize = 10;
-    const targetTotal = totalHits || allJobs.length;
-    let currentFrom = allJobs.length;
-    let pageCount = 0;
-    let consecutiveEmptyPages = 0;
-    const maxPages = 600; // Cap to prevent infinite loops while supporting full inventory
-
-    while (currentFrom < targetTotal && pageCount < maxPages) {
-      pageCount++;
-      const pageUrl = `${searchResultsUrl}?from=${currentFrom}&s=1`;
-      try {
-        const pageRes = await safeFetchUrl(pageUrl, { timeoutMs: 10000 });
-        if (pageRes.status !== 200) {
-          logger.warn(`[PhenomAdapter] Non-200 status ${pageRes.status} on offset ${currentFrom}`);
-          break;
-        }
-
-        const ddo = this.extractDdo(pageRes.text);
-        const pageJobs = ddo?.eagerLoadRefineSearch?.data?.jobs || [];
-        if (pageJobs.length === 0) {
-          logger.info(`[PhenomAdapter] Empty page encountered at offset ${currentFrom}`);
-          break;
-        }
-
-        let newRecords = 0;
-        for (const item of pageJobs) {
+    const targetTotal = Math.min(totalHits || allJobs.length, 5000);
+    const offsets: number[] = [];
+    for (let o = Math.floor(allJobs.length / pageSize) * pageSize; o < targetTotal; o += pageSize) {
+      if (o === 0 && allJobs.length > 0) continue;
+      offsets.push(o);
+    }
+    const concurrency = 8;
+    for (let i = 0; i < offsets.length; i += concurrency) {
+      const batch = offsets.slice(i, i + concurrency);
+      const results = await Promise.allSettled(
+        batch.map(async (from) => {
+          const pageRes = await safeFetchUrl(`${searchResultsUrl}?from=${from}&s=1`, { timeoutMs: 30000 });
+          if (pageRes.status !== 200) throw new Error(`status ${pageRes.status}`);
+          const ddo = this.extractDdo(pageRes.text);
+          return ddo?.eagerLoadRefineSearch?.data?.jobs || [];
+        })
+      );
+      for (const r of results) {
+        if (r.status !== 'fulfilled') continue;
+        for (const item of r.value) {
           const parsed = this.mapPhenomJob(item, normalizedUrl.baseUrl);
           const jobId = parsed?.externalJobId || parsed?.title;
           if (parsed && jobId && !seenJobIds.has(jobId)) {
             seenJobIds.add(jobId);
             allJobs.push(parsed);
-            newRecords++;
           }
         }
-
-        if (newRecords === 0) {
-          consecutiveEmptyPages++;
-          if (consecutiveEmptyPages >= 5) {
-            logger.info(`[PhenomAdapter] Reached 5 consecutive duplicate pages at offset ${currentFrom}, stopping pagination`);
-            break;
-          }
-        } else {
-          consecutiveEmptyPages = 0;
-        }
-
-        currentFrom += pageJobs.length;
-      } catch (err: any) {
-        logger.warn(`[PhenomAdapter] Error fetching page at offset ${currentFrom}: ${err.message}`);
-        break;
       }
     }
 
@@ -162,7 +158,13 @@ export class PhenomAdapter implements IJobSourceStrategy {
       jobs: allJobs,
       expectedJobCount: totalHits,
       completeness: evaluation.completeness,
-      paginationSupported: true
+      paginationSupported: true,
+      mappingConfig: {
+        externalJobIdField: 'jobId',
+        titleField: 'title',
+        locationField: 'city',
+        countryField: 'country'
+      }
     };
   }
 
@@ -207,6 +209,9 @@ export class PhenomAdapter implements IJobSourceStrategy {
       externalJobId: id,
       title,
       location: location || undefined,
+      city: item.city || undefined,
+      stateProvince: item.state || undefined,
+      country: item.country || undefined,
       description,
       employmentType: item.type || undefined,
       applicationUrl: appUrl || undefined,

@@ -99,7 +99,14 @@ export class InfosysAdapter implements IJobSourceStrategy {
       jobs: allJobs,
       expectedJobCount: expectedCount,
       completeness: evaluation.completeness,
-      paginationSupported: true
+      paginationSupported: true,
+      mappingConfig: {
+        externalJobIdField: 'referenceCode',
+        titleField: 'postingTitle',
+        locationField: 'location',
+        countryField: 'country',
+        descriptionField: 'postingDescription'
+      }
     };
   }
 }

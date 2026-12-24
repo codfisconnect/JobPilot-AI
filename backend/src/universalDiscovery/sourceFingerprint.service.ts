@@ -50,6 +50,7 @@ export class SourceFingerprintService {
       // Check Workday patterns
       if (
         normalized.domain.includes('myworkdayjobs.com') ||
+        normalized.domain.includes('myworkdaysite.com') ||
         normalized.domain.includes('workday.com') ||
         lowerHtml.includes('wday/cxs') ||
         lowerHtml.includes('workday-recruiting')
@@ -137,7 +138,9 @@ export class SourceFingerprintService {
       // Check SAP SuccessFactors patterns
       if (
         normalized.domain.includes('sapsf.com') ||
-        normalized.domain.includes('successfactors.com') ||
+        normalized.domain.includes('successfactors.') ||
+        lowerHtml.includes('successfactors.com/') ||
+        lowerHtml.includes('successfactors.eu/') ||
         lowerHtml.includes('career_job_req_id') ||
         lowerHtml.includes('careerform') ||
         lowerHtml.includes('rcmcareer')

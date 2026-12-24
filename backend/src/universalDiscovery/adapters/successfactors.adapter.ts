@@ -3,24 +3,39 @@ import { safeFetchUrl } from '../../utils/safeFetch.js';
 import { CompletenessEstimatorService } from '../completenessEstimator.service.js';
 import { DiscoveredJobRaw } from '../types.js';
 import { logger } from '../../utils/logger.js';
-import { JobSourceDiscoveryService } from '../../services/jobSourceDiscovery.service.js';
+import { safeParseJson } from '../../utils/safeJson.js';
+import { identityDomain, prettifySlug, resolveCompanyName } from '../companyName.js';
 import * as cheerio from 'cheerio';
 
+/**
+ * SAP SuccessFactors discovery, three generations of portal:
+ *  1. RMK career sites (careers.wipro.com, careers.vestas.com,
+ *     jobs.cmacgm-group.com/CMACGM, careers.firstsource.com...):
+ *     public JSON API POST {base}/services/recruiting/v1/jobs
+ *     {locale,pageNumber,keywords,location,facetFilters,...}
+ *     -> {totalJobs, jobSearchResult:[{response:{...}}]} (25/page).
+ *     Some RMK sites 401 that API (Firstsource) but server-render
+ *     /search/?q=&locationsearch= HTML with /job/{slug}/{id}/ links.
+ *  2. Legacy RCM portals: /career?company=X&career_ns=job_listing_summary
+ *     HTML with career_job_req_id links.
+ * Batch-1 failed all of these: the old adapter only knew (2) and
+ * required a company= parameter RMK sites do not have.
+ */
 export class SuccessFactorsAdapter implements IJobSourceStrategy {
   public readonly name = 'SUCCESSFACTORS_ADAPTER';
-  public readonly priority = 14; // High priority specialized enterprise ATS adapter
+  public readonly priority = 14;
 
   public canHandle(context: StrategyContext): boolean {
     const { normalizedUrl, initialHtml, fingerprint } = context;
     if (fingerprint.atsVendor === 'SUCCESSFACTORS') return true;
-    if (normalizedUrl.domain.includes('sapsf.com') || normalizedUrl.domain.includes('successfactors.com')) return true;
+    if (normalizedUrl.domain.includes('sapsf.com') || normalizedUrl.domain.includes('successfactors.')) return true;
     if (initialHtml) {
       const lower = initialHtml.toLowerCase();
       if (
+        lower.includes('successfactors') ||
         lower.includes('career_job_req_id') ||
         lower.includes('careerform') ||
-        lower.includes('rcmcareer') ||
-        lower.includes('successfactors')
+        lower.includes('rcmcareer')
       ) {
         return true;
       }
@@ -30,202 +45,323 @@ export class SuccessFactorsAdapter implements IJobSourceStrategy {
 
   public async execute(context: StrategyContext): Promise<StrategyExecutionResult> {
     const { normalizedUrl, initialHtml } = context;
-
-    // 1. Extract company parameter from query or HTML
-    let companyParam = normalizedUrl.searchParams['company'] ||
-                       normalizedUrl.searchParams['career_company'];
-
-    if (!companyParam && initialHtml) {
-      const companyMatch = initialHtml.match(/name="career_company"\s+value="([^"]+)"/i) ||
-                           initialHtml.match(/companyId:\s*"([^"]+)"/i) ||
-                           initialHtml.match(/company=([a-zA-Z0-9_\-]+)/i);
-      if (companyMatch) {
-        companyParam = companyMatch[1];
-      }
-    }
-
-    if (!companyParam) {
-      return { matched: false } as any;
-    }
-
-    // 2. Resolve human-readable company name
-    let { companyName, domain } = JobSourceDiscoveryService.extractCompanyMetadata(normalizedUrl.normalizedUrl, initialHtml);
-    if (!companyName || companyName.toLowerCase().startsWith('career') || companyName.toLowerCase().includes('successfactors')) {
-      // Derive company name from companyParam
-      if (companyParam.toLowerCase().includes('maveric')) {
-        companyName = 'Maveric Systems';
-      } else {
-        companyName = companyParam.charAt(0).toUpperCase() + companyParam.slice(1);
-      }
-    }
-
-    // 3. SAP SuccessFactors Job Search & Summary extraction
-    // SF career platforms render jobs via /career?company=<company>&career_ns=job_listing_summary
-    // or through candidate search queries.
-    const allJobs: DiscoveredJobRaw[] = [];
-    const seenJobIds = new Set<string>();
-
     const baseUrl = normalizedUrl.baseUrl;
-    const searchEndpoint = `${baseUrl}/career?company=${encodeURIComponent(companyParam)}&career_ns=job_listing_summary&navBarLevel=JOB_SEARCH`;
+    // RMK sites may live under a path prefix (jobs.cmacgm-group.com/CMACGM).
+    const pathPrefix = rmkPathPrefix(normalizedUrl.normalizedUrl);
+    const rmkBase = baseUrl + pathPrefix;
 
-    logger.info(`[SuccessFactorsAdapter] Probing SAP SuccessFactors career portal for company: ${companyParam}`);
-
-    // If initial HTML already has job listings or links:
+    const hostLabel = normalizedUrl.domain.split('.')[0];
+    const brandLabel = ['careers', 'jobs', 'career'].includes(hostLabel)
+      ? normalizedUrl.domain.split('.')[1] || hostLabel
+      : hostLabel;
+    let title = '';
     if (initialHtml) {
-      this.extractJobsFromSfHtml(initialHtml, baseUrl, companyParam, allJobs, seenJobIds);
-    }
-
-    // If no jobs extracted from initial HTML, probe portal endpoint or search endpoint
-    if (allJobs.length === 0) {
       try {
-        const res = await safeFetchUrl(searchEndpoint, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-          },
-          timeoutMs: 12000
-        });
-
-        if (res.status === 200 && res.text) {
-          this.extractJobsFromSfHtml(res.text, baseUrl, companyParam, allJobs, seenJobIds);
-        }
-      } catch (err: any) {
-        logger.warn(`[SuccessFactorsAdapter] Error fetching SF search endpoint: ${err.message}`);
-      }
-    }
-
-    // If still 0, probe portalcareer endpoint
-    if (allJobs.length === 0) {
-      try {
-        const portalUrl = `${baseUrl}/portalcareer?company=${encodeURIComponent(companyParam)}&career_company=${encodeURIComponent(companyParam)}&lang=en_US&navBarLevel=JOB_SEARCH`;
-        const res = await safeFetchUrl(portalUrl, { timeoutMs: 10000 });
-        if (res.status === 200 && res.text) {
-          this.extractJobsFromSfHtml(res.text, baseUrl, companyParam, allJobs, seenJobIds);
-        }
+        title = cheerio.load(initialHtml)('title').text().trim();
       } catch {}
     }
+    const companyName = resolveCompanyName({
+      title,
+      slug: pathPrefix ? pathPrefix.slice(1) : brandLabel,
+      fallback: prettifySlug(brandLabel)
+    });
 
-    // If still 0, invoke generic browser-rendered fallback (DWR AJAX client initialization)
-    if (allJobs.length === 0) {
-      try {
-        logger.info(`[SuccessFactorsAdapter] SAP SuccessFactors portal renders jobs dynamically via DWR client. Initiating generic browser discovery.`);
-        const { GenericBrowserDiscoveryService } = await import('../services/genericBrowserDiscovery.service.js');
-        const browserRes = await GenericBrowserDiscoveryService.discoverRenderedJobs(
-          normalizedUrl.normalizedUrl,
-          companyName,
-          { maxPages: 2 }
-        );
-        if (browserRes.jobs.length > 0) {
-          for (const bj of browserRes.jobs) {
-            const key = bj.externalJobId || bj.applicationUrl || bj.title;
-            if (!seenJobIds.has(key)) {
-              seenJobIds.add(key);
-              allJobs.push(bj);
+    const allJobs: DiscoveredJobRaw[] = [];
+    const seen = new Set<string>();
+    let expectedCount: number | null = null;
+    let endpoint = `${rmkBase}/services/recruiting/v1/jobs`;
+    let pagesFetched = 0;
+    let pagesFailed = 0;
+
+    const addJobs = (jobs: DiscoveredJobRaw[]) => {
+      for (const j of jobs) {
+        const key = j.externalJobId || j.applicationUrl || j.title;
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        allJobs.push(j);
+      }
+    };
+
+    // 1) RMK JSON API (paginate; 25 jobs/page, parallel batches).
+    try {
+      const first = await this.fetchRmkPage(rmkBase, 0);
+      if (first) {
+        pagesFetched++;
+        expectedCount = first.total;
+        addJobs(first.jobs.map(r => mapRmkJob(r, rmkBase, companyName)).filter(Boolean) as DiscoveredJobRaw[]);
+        const pageSize = Math.max(first.jobs.length, 1);
+        const target = Math.min(expectedCount ?? allJobs.length, 10000);
+        const pages: number[] = [];
+        for (let p = 1; p * pageSize < target; p++) pages.push(p);
+        const concurrency = 10;
+        for (let i = 0; i < pages.length; i += concurrency) {
+          const results = await Promise.allSettled(
+            pages.slice(i, i + concurrency).map(p => this.fetchRmkPage(rmkBase, p))
+          );
+          for (const r of results) {
+            if (r.status === 'fulfilled' && r.value) {
+              pagesFetched++;
+              addJobs(r.value.jobs.map(x => mapRmkJob(x, rmkBase, companyName)).filter(Boolean) as DiscoveredJobRaw[]);
+            } else {
+              pagesFailed++;
             }
           }
         }
-      } catch (browserErr: any) {
-        logger.warn(`[SuccessFactorsAdapter] Browser fallback warning: ${browserErr.message}`);
+      }
+    } catch (err: any) {
+      logger.warn(`[SuccessFactorsAdapter] RMK API probe failed: ${err.message}`);
+    }
+
+    // 2) RMK server-rendered search HTML (Firstsource-style, API 401s).
+    if (allJobs.length === 0) {
+      endpoint = `${rmkBase}/search/`;
+      try {
+        for (let page = 0; page < 40; page++) {
+          const url = `${rmkBase}/search/?q=&sortColumn=referencedate&sortDirection=desc&startrow=${page * 25}`;
+          const res = await safeFetchUrl(url, { timeoutMs: 30000 });
+          if (res.status !== 200 || !res.text) break;
+          pagesFetched++;
+          const before: number = allJobs.length;
+          addJobs(extractRmkSearchHtml(res.text, rmkBase, companyName));
+          if (allJobs.length === before) break;
+          if (expectedCount === null) {
+            expectedCount = CompletenessEstimatorService.extractReportedTotalFromHtml(res.text) || null;
+          }
+        }
+      } catch (err: any) {
+        logger.warn(`[SuccessFactorsAdapter] RMK search HTML failed: ${err.message}`);
       }
     }
 
-    // Extract total count if reported in HTML
-    const reportedTotal = initialHtml ? CompletenessEstimatorService.extractReportedTotalFromHtml(initialHtml) : 0;
-    const completeness = CompletenessEstimatorService.evaluate(allJobs.length, reportedTotal);
+    // 3) Legacy RCM portal (company= parameter).
+    if (allJobs.length === 0) {
+      const legacy = await this.tryLegacyPortal(context, companyName);
+      if (legacy.jobs.length > 0) {
+        endpoint = legacy.endpoint;
+        expectedCount = legacy.expectedCount;
+        addJobs(legacy.jobs);
+      }
+    }
 
+    if (allJobs.length === 0) return { matched: false } as any;
+
+    const completeness = CompletenessEstimatorService.evaluate(allJobs.length, expectedCount);
     return {
       matched: true,
       strategyName: this.name,
       sourceType: 'SAP_SUCCESSFACTORS',
       atsType: 'SUCCESSFACTORS',
-      jobsEndpoint: searchEndpoint,
-      httpMethod: 'GET',
+      jobsEndpoint: endpoint,
+      httpMethod: endpoint.includes('/services/') ? 'POST' : 'GET',
       companyName,
-      officialDomain: domain,
+      officialDomain: identityDomain(normalizedUrl.domain, brandLabel) || normalizedUrl.domain,
       jobs: allJobs,
-      expectedJobCount: reportedTotal,
-      completeness: allJobs.length > 0 ? completeness.completeness : 'COMPLETE',
+      expectedJobCount: expectedCount,
+      completeness: pagesFailed > 0 && completeness.completeness === 'COMPLETE' ? 'PARTIAL' : completeness.completeness,
       paginationSupported: true,
+      paginationConfig: { pagesFetched, pagesFailed },
       mappingConfig: {
-        titleField: 'title',
-        locationField: 'location',
-        externalJobIdField: 'externalJobId'
+        titleField: 'unifiedStandardTitle',
+        locationField: 'jobLocationShort',
+        externalJobIdField: 'id'
       }
     };
   }
 
-  private extractJobsFromSfHtml(
-    html: string,
-    baseUrl: string,
-    company: string,
-    allJobs: DiscoveredJobRaw[],
-    seenIds: Set<string>
-  ): void {
-    const $ = cheerio.load(html);
-
-    // SF job table rows or job cards
-    $('tr, div[class*="jobItem"], div[class*="job-item"], [class*="job_listing"]').each((_, el) => {
-      const $el = $(el);
-      let title = '';
-      let reqId = '';
-      let jobUrl = '';
-      let location = '';
-
-      // Check for links with career_job_req_id
-      $el.find('a').each((_, aEl) => {
-        const href = $(aEl).attr('href') || '';
-        const linkText = $(aEl).text().trim();
-
-        if (href.includes('career_job_req_id') || href.includes('job_listing') || href.includes('jobreq')) {
-          const reqMatch = href.match(/career_job_req_id=([0-9]+)/i) || href.match(/job[_\-]req[_\-]id=([0-9]+)/i);
-          if (reqMatch) {
-            reqId = reqMatch[1];
-          }
-          if (linkText && linkText.length > 3 && !title) {
-            title = linkText;
-          }
-          try {
-            jobUrl = new URL(href, baseUrl).toString();
-          } catch {
-            jobUrl = href;
-          }
-        }
-      });
-
-      if (!title) {
-        const heading = $el.find('h1, h2, h3, h4, .jobTitle, [class*="title"]').first().text().trim();
-        if (heading && heading.length > 3) title = heading;
-      }
-
-      if (!location) {
-        location = $el.find('.jobLocation, [class*="location"]').text().trim();
-      }
-
-      if (title && (reqId || jobUrl)) {
-        const id = reqId || jobUrl;
-        if (!seenIds.has(id)) {
-          seenIds.add(id);
-          const appUrl = jobUrl || `${baseUrl}/career?company=${encodeURIComponent(company)}&career_job_req_id=${reqId}&career_ns=job_listing`;
-          const rowSnippet = $(el).find('.jobDescription, .jobSummary, .fieldContent').text().trim();
-          let description = rowSnippet;
-          if (!description || description.trim().toLowerCase() === title.trim().toLowerCase()) {
-            const descParts = [
-              `${title} position at ${company}.`,
-              reqId ? `Requisition ID: ${reqId}.` : '',
-              location ? `Location: ${location}.` : '',
-              'Explore detailed job requirements and submit your application through the SAP SuccessFactors portal.'
-            ].filter(Boolean);
-            description = descParts.join(' ');
-          }
-          allJobs.push({
-            externalJobId: reqId || undefined,
-            title,
-            location: location || undefined,
-            description,
-            applicationUrl: appUrl,
-            url: appUrl
-          });
-        }
-      }
+  private async fetchRmkPage(
+    rmkBase: string,
+    pageNumber: number
+  ): Promise<{ total: number | null; jobs: any[] } | null> {
+    const res = await safeFetchUrl(`${rmkBase}/services/recruiting/v1/jobs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        locale: 'en_US',
+        pageNumber,
+        sortBy: '',
+        keywords: '',
+        location: '',
+        facetFilters: {},
+        brand: '',
+        skills: [],
+        categoryId: 0,
+        alertId: '',
+        rcmCandidateId: ''
+      }),
+      timeoutMs: 30000
     });
+    if (res.status !== 200 || !res.text) return null;
+    const json = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
+    if (!json.success || !json.data || !Array.isArray(json.data.jobSearchResult)) return null;
+    return {
+      total: typeof json.data.totalJobs === 'number' ? json.data.totalJobs : null,
+      jobs: json.data.jobSearchResult.map((r: any) => r.response || r)
+    };
   }
+
+  private async tryLegacyPortal(
+    context: StrategyContext,
+    companyName: string
+  ): Promise<{ jobs: DiscoveredJobRaw[]; endpoint: string; expectedCount: number | null }> {
+    const { normalizedUrl, initialHtml } = context;
+    let companyParam =
+      normalizedUrl.searchParams['company'] || normalizedUrl.searchParams['career_company'];
+    if (!companyParam && initialHtml) {
+      const m =
+        initialHtml.match(/name="career_company"\s+value="([^"]+)"/i) ||
+        initialHtml.match(/companyId:\s*"([^"]+)"/i) ||
+        initialHtml.match(/[?&]company=([a-zA-Z0-9_\-]+)/i);
+      if (m) companyParam = m[1];
+    }
+    if (!companyParam) return { jobs: [], endpoint: '', expectedCount: null };
+
+    const baseUrl = normalizedUrl.baseUrl;
+    const endpoint = `${baseUrl}/career?company=${encodeURIComponent(companyParam)}&career_ns=job_listing_summary&navBarLevel=JOB_SEARCH`;
+    const jobs: DiscoveredJobRaw[] = [];
+    const seen = new Set<string>();
+    if (initialHtml) extractLegacySfHtml(initialHtml, baseUrl, companyParam, companyName, jobs, seen);
+    if (jobs.length === 0) {
+      try {
+        const res = await safeFetchUrl(endpoint, { timeoutMs: 30000 });
+        if (res.status === 200 && res.text) {
+          extractLegacySfHtml(res.text, baseUrl, companyParam, companyName, jobs, seen);
+        }
+      } catch (err: any) {
+        logger.warn(`[SuccessFactorsAdapter] Legacy portal fetch failed: ${err.message}`);
+      }
+    }
+    return {
+      jobs,
+      endpoint,
+      expectedCount: initialHtml
+        ? CompletenessEstimatorService.extractReportedTotalFromHtml(initialHtml) || null
+        : null
+    };
+  }
+}
+
+/** Path prefix for RMK sites hosted under /BRAND (e.g. /CMACGM), else ''. */
+export function rmkPathPrefix(rawUrl: string): string {
+  try {
+    const parts = new URL(rawUrl).pathname.split('/').filter(Boolean);
+    if (parts.length === 0) return '';
+    const first = parts[0];
+    // Locale or known RMK routes are not brand prefixes.
+    if (/^[a-z]{2}[-_][A-Z]{2}$/i.test(first)) return '';
+    if (['search', 'job', 'jobs', 'career', 'careers', 'go', 'content', 'talentcommunity'].includes(first.toLowerCase())) {
+      return '';
+    }
+    // Brand prefix only when the path is just /BRAND or /BRAND/{rmk-route}.
+    // Category paths like Firstsource /India/go/India-Jobs/655444 are not.
+    const second = (parts[1] || '').toLowerCase();
+    if (parts.length === 1 || ['search', 'job', 'content', 'talentcommunity', 'go'].includes(second) && first === first.toUpperCase()) {
+      return '/' + first;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+export function mapRmkJob(r: any, rmkBase: string, companyName: string): DiscoveredJobRaw | null {
+  if (!r) return null;
+  const title = r.unifiedStandardTitle || r.title || r.jobTitle;
+  if (!title) return null;
+  const id = r.id ? String(r.id) : undefined;
+  const locShort = Array.isArray(r.jobLocationShort) ? r.jobLocationShort[0] : r.jobLocationShort;
+  // Custom RMK fields (HCLTech: custprimecity / custCountryRegion).
+  const custCity = Object.entries(r).find(([k, v]) => /city/i.test(k) && typeof v === 'string' && v && v !== 'Others')?.[1] as string | undefined;
+  const custCountry = Object.entries(r).find(([k]) => /country/i.test(k))?.[1];
+  const city = (Array.isArray(r.sfstd_jobLocation_obj) ? r.sfstd_jobLocation_obj[0] : r.sfstd_jobLocation_obj) || custCity;
+  const state = Array.isArray(r.jobLocationState) ? r.jobLocationState[0] : r.jobLocationState;
+  const country = (Array.isArray(r.jobLocationCountry) ? r.jobLocationCountry[0] : r.jobLocationCountry) || (Array.isArray(custCountry) ? custCountry[0] : custCountry);
+  const location =
+    [city, state, country].filter(Boolean).join(', ') ||
+    (locShort ? String(locShort).replace(/<br\s*\/?>/gi, '').trim() : undefined);
+  const urlTitle = r.urlTitle || r.unifiedUrlTitle;
+  const appUrl = id
+    ? `${rmkBase}/job/${urlTitle ? encodeURIComponent(String(urlTitle)) + '/' : ''}${id}/`
+    : undefined;
+  return {
+    externalJobId: id,
+    title: String(title).trim(),
+    location: location || undefined,
+    city: city || undefined,
+    stateProvince: state || undefined,
+    country: country || undefined,
+    department: r.department || undefined,
+    description:
+      r.jobDescription || r.description ||
+      `${title} position at ${companyName}. Location: ${location || 'see posting'}. Apply via the official careers portal.`,
+    applicationUrl: appUrl,
+    url: appUrl,
+    rawPayload: r
+  };
+}
+
+/** Parse RMK /search/ HTML: /job/{slug}/{id}/ links + .jobLocation cells. */
+export function extractRmkSearchHtml(html: string, rmkBase: string, companyName: string): DiscoveredJobRaw[] {
+  const $ = cheerio.load(html);
+  const jobs: DiscoveredJobRaw[] = [];
+  const seen = new Set<string>();
+  $('a[href*="/job/"]').each((_, el) => {
+    const href = $(el).attr('href') || '';
+    const m = href.match(/\/job\/([^/]+)\/(\d+)\/?/);
+    if (!m) return;
+    const id = m[2];
+    if (seen.has(id)) return;
+    const title = $(el).text().replace(/\s+/g, ' ').trim();
+    if (!title || title.length < 3) return;
+    seen.add(id);
+    const row = $(el).closest('tr, li, div');
+    const location = row.find('.jobLocation, [class*="location"]').first().text().replace(/\s+/g, ' ').trim();
+    // Slug often starts with the city: /job/Chennai-Coordinator-Finance/123/
+    const slugCity = decodeURIComponent(m[1]).split('-')[0];
+    const appUrl = new URL(href, rmkBase).toString();
+    jobs.push({
+      externalJobId: id,
+      title,
+      location: location && location.toLowerCase() !== 'location' ? location : slugCity || undefined,
+      description: `${title} position at ${companyName}. Apply via the official careers portal.`,
+      applicationUrl: appUrl,
+      url: appUrl
+    });
+  });
+  return jobs;
+}
+
+function extractLegacySfHtml(
+  html: string,
+  baseUrl: string,
+  company: string,
+  companyName: string,
+  allJobs: DiscoveredJobRaw[],
+  seenIds: Set<string>
+): void {
+  const $ = cheerio.load(html);
+  $('a[href*="career_job_req_id"]').each((_, el) => {
+    const href = $(el).attr('href') || '';
+    const reqMatch = href.match(/career_job_req_id=([0-9]+)/i);
+    const title = $(el).text().replace(/\s+/g, ' ').trim();
+    if (!reqMatch || !title || title.length < 3) return;
+    const reqId = reqMatch[1];
+    if (seenIds.has(reqId)) return;
+    seenIds.add(reqId);
+    let appUrl: string;
+    try {
+      appUrl = new URL(href, baseUrl).toString();
+    } catch {
+      appUrl = `${baseUrl}/career?company=${encodeURIComponent(company)}&career_job_req_id=${reqId}&career_ns=job_listing`;
+    }
+    const row = $(el).closest('tr, li, div');
+    const location = row.find('.jobLocation, [class*="location"]').first().text().replace(/\s+/g, ' ').trim();
+    allJobs.push({
+      externalJobId: reqId,
+      title,
+      location: location || undefined,
+      description: `${title} position at ${companyName}. Requisition ID: ${reqId}. Apply via the SAP SuccessFactors portal.`,
+      applicationUrl: appUrl,
+      url: appUrl
+    });
+  });
 }

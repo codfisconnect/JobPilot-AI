@@ -56,7 +56,9 @@ const CHENNAI_TERMS = [
   'koyambedu', 'royapettah', 'chengalpattu', 'sriperumbudur',
   'irungattukottai', 'oragadam', 'maraimalai nagar', 'sunguvarchatram',
   'vallam', 'mahindra world city', 'old mahabalipuram road',
-  'gst road', 'vallancheri'
+  'gst road', 'vallancheri', 'tiruvallur', 'thiruvallur', 'omr',
+  'perungalathur', 'vandalur', 'kelambakkam', 'potheri', 'guduvanchery',
+  'madipakkam', 'pallikaranai', 'medavakkam', 'sithalapakkam', 'chromepet'
 ];
 
 // Other Tamil Nadu cities/towns commonly seen in job locations.
@@ -157,6 +159,12 @@ export class LocationFilterService {
 
     const tnHit = containsAny(combined, TAMIL_NADU_TERMS);
     if (tnHit) return { keep: true, reason: `tamil-nadu:${tnHit}` };
+
+    // "Chennai, TN" / "Madurai, TN": TN counts as Tamil Nadu only with
+    // an India context (bare TN is Tennessee in US postings).
+    if (containsTerm(combined, 'tn') && (containsTerm(combined, 'india') || country === 'in' || country === 'ind')) {
+      return { keep: true, reason: 'tamil-nadu:tn-india' };
+    }
 
     const indiaScoped =
       containsTerm(combined, 'india') ||

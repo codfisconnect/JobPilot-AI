@@ -194,8 +194,8 @@ export class JobNormalizationService {
    * Comprehensive normalization pipeline for raw incoming connector job
    */
   public static normalize(raw: IConnectorJobRaw): NormalizedJobData {
-    const cleanTitle = raw.title.trim();
-    const sanitizedDescription = this.sanitizeHtml(raw.descriptionHtml) || raw.descriptionText.trim();
+    const cleanTitle = (raw.title || '').trim();
+    const sanitizedDescription = this.sanitizeHtml(raw.descriptionHtml) || (raw.descriptionText || '').trim() || cleanTitle;
     const cleanLocation = raw.location?.trim();
     const locParts = this.parseLocation(cleanLocation);
 
@@ -203,7 +203,7 @@ export class JobNormalizationService {
     const employmentType = this.normalizeEmploymentType(raw.employmentType);
 
     const contentHash = this.computeContentHash(
-      raw.companyName,
+      raw.companyName || '',
       cleanTitle,
       cleanLocation || '',
       raw.externalJobId || '',
@@ -262,9 +262,9 @@ export class JobNormalizationService {
       sourceUrl: raw.sourceUrl,
       applicationUrl: raw.applicationUrl || raw.sourceUrl,
       externalJobId: raw.externalJobId,
-      sourceType: raw.sourceType.toUpperCase(),
+      sourceType: (raw.sourceType || 'EXTERNAL').toUpperCase(),
       sourceName: raw.sourceName,
-      companyName: raw.companyName.trim(),
+      companyName: (raw.companyName || '').trim(),
       companyDomain: raw.companyDomain?.trim().toLowerCase()
     };
   }

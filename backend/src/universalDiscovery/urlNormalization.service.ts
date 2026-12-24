@@ -16,6 +16,7 @@ export class UrlNormalizationService {
   private static readonly KNOWN_ATS_DOMAINS: Record<string, string> = {
     'ripplehire.com': 'RIPPLEHIRE',
     'myworkdayjobs.com': 'WORKDAY',
+    'myworkdaysite.com': 'WORKDAY',
     'icims.com': 'ICIMS',
     'greenhouse.io': 'GREENHOUSE',
     'lever.co': 'LEVER',
@@ -26,6 +27,7 @@ export class UrlNormalizationService {
     'oraclecloud.com': 'ORACLE_RECRUITING',
     'ocs.oraclecloud.com': 'ORACLE_RECRUITING',
     'successfactors.com': 'SUCCESSFACTORS',
+    'successfactors.eu': 'SUCCESSFACTORS',
     'sapsf.com': 'SUCCESSFACTORS',
     'avature.net': 'AVATURE',
     'phenompeople.com': 'PHENOM',

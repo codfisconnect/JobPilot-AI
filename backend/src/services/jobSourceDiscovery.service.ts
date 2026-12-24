@@ -17,6 +17,7 @@ import { CompletenessStatus } from '../universalDiscovery/types.js';
 import { CompletenessEstimatorService } from '../universalDiscovery/completenessEstimator.service.js';
 import { GenericBrowserDiscoveryService } from '../universalDiscovery/services/genericBrowserDiscovery.service.js';
 import { safeParseJson } from '../utils/safeJson.js';
+import { cleanCompanyTitle, prettifySlug } from '../universalDiscovery/companyName.js';
 
 export interface DiscoveryResult {
   detectedType: 'DIRECT_JSON' | 'JSON_API' | 'HTML' | 'EMBEDDED_DATA' | 'JSON_LD' | 'DYNAMIC_API' | 'SPECIALIZED_ATS' | string;
@@ -84,7 +85,7 @@ export class JobSourceDiscoveryService {
     if (['careers', 'jobs', 'career', 'job', 'work'].includes(baseBrand.toLowerCase()) && hostParts.length > 2) {
       baseBrand = hostParts[1];
     }
-    let companyName = baseBrand.charAt(0).toUpperCase() + baseBrand.slice(1);
+    let companyName = prettifySlug(baseBrand);
 
     if (html) {
       try {
@@ -104,8 +105,9 @@ export class JobSourceDiscoveryService {
 
         // 2. OpenGraph site name or title
         const ogSiteName = $('meta[property="og:site_name"]').attr('content');
-        if (ogSiteName && ogSiteName.trim().length > 1) {
-          companyName = ogSiteName.trim();
+        const cleanedOg = ogSiteName ? cleanCompanyTitle(ogSiteName) : '';
+        if (cleanedOg) {
+          companyName = cleanedOg;
         } else {
           const ogTitle = $('meta[property="og:title"]').attr('content');
           if (ogTitle) {
@@ -479,7 +481,7 @@ export class JobSourceDiscoveryService {
               experience: rawItem.experience,
               salary: rawItem.salary,
               descriptionHtml: rawItem.description,
-              descriptionText: rawItem.description,
+              descriptionText: rawItem.description || rawItem.title,
               responsibilities: rawItem.responsibilities,
               requirements: rawItem.requirements,
               skills: rawItem.skills,
@@ -506,13 +508,14 @@ export class JobSourceDiscoveryService {
         }
 
         if (mapped && mapped.title) {
+          if (!mapped.externalJobId && rawItem.externalJobId) mapped.externalJobId = rawItem.externalJobId;
           if (!mapped.country && (rawItem.country || rawItem.countryName || (rawItem.rawPayload && (rawItem.rawPayload.countryName || rawItem.rawPayload.country)))) {
             mapped.country = rawItem.country || rawItem.countryName || rawItem.rawPayload.countryName || rawItem.rawPayload.country;
           }
           if (!mapped.city && (rawItem.city || (rawItem.rawPayload && rawItem.rawPayload.city))) {
             mapped.city = rawItem.city || rawItem.rawPayload.city;
           }
-          if (!mapped.location && (rawItem.location || rawItem.displayLocation || (rawItem.rawPayload && (rawItem.rawPayload.displayLocation || rawItem.rawPayload.location)))) {
+          if ((!mapped.location || /^\d+\s+locations?$/i.test(mapped.location)) && (rawItem.location || rawItem.displayLocation || (rawItem.rawPayload && (rawItem.rawPayload.displayLocation || rawItem.rawPayload.location)))) {
             mapped.location = rawItem.location || rawItem.displayLocation || rawItem.rawPayload.displayLocation || rawItem.rawPayload.location;
           }
           // Exact application URL preservation: adapter-produced applicationUrl/jobUrl MUST take precedence over generic careersUrl

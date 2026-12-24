@@ -5,6 +5,7 @@ import { DiscoveredJobRaw } from '../types.js';
 import { logger } from '../../utils/logger.js';
 import { JobSourceDiscoveryService } from '../../services/jobSourceDiscovery.service.js';
 import { safeParseJson } from '../../utils/safeJson.js';
+import { cleanCompanyTitle, identityDomain, prettifySlug } from '../companyName.js';
 
 export class OracleRecruitingAdapter implements IJobSourceStrategy {
   public readonly name = 'ORACLE_RECRUITING_ADAPTER';
@@ -62,7 +63,9 @@ export class OracleRecruitingAdapter implements IJobSourceStrategy {
     host = host.replace(/\/+$/, '');
 
     // 2. Resolve company metadata
-    const { companyName, domain } = JobSourceDiscoveryService.extractCompanyMetadata(normalizedUrl.normalizedUrl, initialHtml);
+    const meta = JobSourceDiscoveryService.extractCompanyMetadata(normalizedUrl.normalizedUrl, initialHtml);
+    const domain = meta.domain;
+    const companyName = cleanCompanyTitle(meta.companyName) || prettifySlug(domain.split('.')[0]);
 
     // 3. Construct Oracle Recruiting REST API URL
     // Standard endpoint: /hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=CX_1,limit=100,offset=0
@@ -78,83 +81,69 @@ export class OracleRecruitingAdapter implements IJobSourceStrategy {
 
     logger.info(`[OracleRecruitingAdapter] Querying Oracle Recruiting REST API at ${host} for site ${siteNumber}`);
 
-    while (pageCount < maxPages) {
-      pageCount++;
-      const restEndpoint = `${baseRestUrl}?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=${siteNumber},limit=${pageSize},offset=${offset}`;
+    const fetchPage = async (pageOffset: number): Promise<{ total: number | null; reqs: any[] }> => {
+      const restEndpoint = `${baseRestUrl}?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber=${siteNumber},limit=${pageSize},offset=${pageOffset}`;
+      const res = await safeFetchUrl(restEndpoint, {
+        headers: { Accept: 'application/json', 'ora-irc-vanity-domain': 'Y' },
+        timeoutMs: 30000
+      });
+      if (res.status !== 200) throw new Error(`Oracle REST status ${res.status}`);
+      const jsonResult = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
+      if (!jsonResult.success || !jsonResult.data) throw new Error('Oracle REST non-JSON');
+      const searchItem = jsonResult.data.items && jsonResult.data.items[0];
+      if (!searchItem) return { total: null, reqs: [] };
+      return {
+        total: typeof searchItem.TotalJobsCount === 'number' ? searchItem.TotalJobsCount : null,
+        reqs: searchItem.requisitionList || []
+      };
+    };
 
-      try {
-        const res = await safeFetchUrl(restEndpoint, {
-          headers: {
-            'Accept': 'application/json',
-            'ora-irc-vanity-domain': 'Y'
-          },
-          timeoutMs: 15000
+    const addReqs = (reqList: any[]) => {
+      for (const req of reqList) {
+        const id = String(req.Id || req.RequisitionId || '');
+        const title = req.Title || req.jobTitle;
+        if (!title || (id && seenJobIds.has(id))) continue;
+        if (id) seenJobIds.add(id);
+        const jobUrl = `${normalizedUrl.baseUrl}/#en/sites/${siteNumber}/job/${id}`;
+        const loc = [req.PrimaryLocation, req.PrimaryLocationCountry].filter(Boolean).join(', ') || undefined;
+        allJobs.push({
+          externalJobId: id || undefined,
+          title,
+          location: loc,
+          city: req.PrimaryLocation ? String(req.PrimaryLocation).split(',')[0].trim() : undefined,
+          country: req.PrimaryLocationCountry || undefined,
+          workMode: req.WorkplaceType || undefined,
+          employmentType: req.JobType || req.JobSchedule || undefined,
+          description: req.ShortDescriptionStr || req.ExternalResponsibilitiesStr || title,
+          applicationUrl: jobUrl,
+          url: jobUrl,
+          postedAt: req.PostedDate ? new Date(req.PostedDate) : undefined,
+          rawPayload: req
         });
-
-        if (res.status !== 200) {
-          logger.warn(`[OracleRecruitingAdapter] Non-200 status ${res.status} at offset ${offset}`);
-          break;
-        }
-
-        const jsonResult = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
-        if (!jsonResult.success || !jsonResult.data) {
-          logger.warn(`[OracleRecruitingAdapter] Non-JSON payload received at offset ${offset}`);
-          break;
-        }
-
-        const data = jsonResult.data;
-        const searchItem = data.items && data.items[0];
-        if (!searchItem) break;
-
-        if (totalJobsCount === null && typeof searchItem.TotalJobsCount === 'number') {
-          totalJobsCount = searchItem.TotalJobsCount;
-        }
-
-        const reqList = searchItem.requisitionList || [];
-        if (!Array.isArray(reqList) || reqList.length === 0) {
-          break;
-        }
-
-        let newRecords = 0;
-        for (const req of reqList) {
-          const id = String(req.Id || req.RequisitionId || '');
-          const title = req.Title || req.jobTitle;
-          if (!title || (id && seenJobIds.has(id))) continue;
-          if (id) seenJobIds.add(id);
-
-          // Job detail & application URLs
-          // Browser vanity path: https://jobs.hexaware.com/#en/sites/CX_1/job/681451
-          // Or direct Oracle Cloud path: https://host/hcmUI/CandidateExperience/en/sites/CX_1/job/681451
-          const jobUrl = `${normalizedUrl.baseUrl}/#en/sites/${siteNumber}/job/${id}`;
-
-          const loc = [req.PrimaryLocation, req.PrimaryLocationCountry].filter(Boolean).join(', ') || undefined;
-
-          allJobs.push({
-            externalJobId: id || undefined,
-            title,
-            location: loc,
-            country: req.PrimaryLocationCountry || undefined,
-            workMode: req.WorkplaceType || undefined,
-            employmentType: req.JobType || req.JobSchedule || undefined,
-            description: req.ShortDescriptionStr || req.ExternalResponsibilitiesStr || title,
-            applicationUrl: jobUrl,
-            url: jobUrl,
-            postedAt: req.PostedDate ? new Date(req.PostedDate) : undefined,
-            rawPayload: req
-          });
-          newRecords++;
-        }
-
-        if (newRecords === 0) break;
-
-        offset += reqList.length;
-        if (totalJobsCount !== null && allJobs.length >= totalJobsCount) {
-          break;
-        }
-      } catch (err: any) {
-        logger.warn(`[OracleRecruitingAdapter] Error at offset ${offset}: ${err.message}`);
-        break;
       }
+    };
+
+    try {
+      const first = await fetchPage(0);
+      pageCount++;
+      totalJobsCount = first.total;
+      addReqs(first.reqs);
+      // Parallel batches; sequential paging of EXL (2,347 jobs) took ~35s+
+      // and bulk import fell back to a 23-job generic scrape.
+      const target = Math.min(totalJobsCount ?? allJobs.length, 5000);
+      const offsets: number[] = [];
+      for (let o = pageSize; o < target; o += pageSize) offsets.push(o);
+      const concurrency = 6;
+      for (let i = 0; i < offsets.length; i += concurrency) {
+        const results = await Promise.allSettled(offsets.slice(i, i + concurrency).map(fetchPage));
+        for (const r of results) {
+          pageCount++;
+          if (r.status === 'fulfilled') addReqs(r.value.reqs);
+          else logger.warn(`[OracleRecruitingAdapter] Page failed: ${(r.reason as any)?.message}`);
+        }
+      }
+    } catch (err: any) {
+      logger.warn(`[OracleRecruitingAdapter] Error: ${err.message}`);
     }
 
     if (allJobs.length === 0) {
@@ -171,7 +160,7 @@ export class OracleRecruitingAdapter implements IJobSourceStrategy {
       jobsEndpoint: `${baseRestUrl}?finder=findReqs;siteNumber=${siteNumber}`,
       httpMethod: 'GET',
       companyName,
-      officialDomain: domain,
+      officialDomain: identityDomain(domain, companyName.toLowerCase().replace(/[^a-z0-9]/g, '')) || domain,
       jobs: allJobs,
       expectedJobCount: totalJobsCount,
       completeness: completeness.completeness,

@@ -5,7 +5,58 @@ import { DiscoveredJobRaw } from '../types.js';
 import { logger } from '../../utils/logger.js';
 import { safeParseJson } from '../../utils/safeJson.js';
 import { DateExtractionService } from '../dateExtraction.service.js';
+import { identityDomain, prettifySlug, resolveCompanyName } from '../companyName.js';
 import * as cheerio from 'cheerio';
+
+export interface WorkdayBoardRef {
+  tenant: string;
+  site: string;
+  host: string;
+}
+
+const LOCALE_SEGMENT = /^[a-z]{2}[-_][A-Z]{2}$/;
+
+/**
+ * Parse tenant/site from the Workday URL shapes seen in production:
+ *  - https://{tenant}.wd3.myworkdayjobs.com/{Site}
+ *  - https://{tenant}.wd3.myworkdayjobs.com/en-US/{Site}   (locale first!)
+ *  - https://{tenant}.impl-wd103.myworkdayjobs.com/{Site}
+ *  - https://wd1.myworkdaysite.com/recruiting/{tenant}/{Site}
+ * Batch-1 failures: en-US was taken as the site (KONE/Flex/AstraZeneca),
+ * and myworkdaysite tenant/site were read as wd1/recruiting (Wells Fargo).
+ */
+export function parseWorkdayBoard(rawUrl: string): WorkdayBoardRef | null {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  const pathParts = url.pathname.split('/').filter(Boolean).map(p => decodeURIComponent(p));
+
+  if (host.endsWith('.myworkdaysite.com') || host === 'myworkdaysite.com') {
+    const idx = pathParts.findIndex(p => p.toLowerCase() === 'recruiting');
+    const rest = idx >= 0 ? pathParts.slice(idx + 1) : pathParts;
+    if (rest.length >= 2) return { tenant: rest[0], site: rest[1], host };
+    return null;
+  }
+
+  if (!host.includes('myworkdayjobs.com') && !host.includes('workday.com')) return null;
+  const tenant = host.split('.')[0];
+  const siteParts = pathParts.filter(p => !LOCALE_SEGMENT.test(p));
+  const site = siteParts[0] || 'External';
+  return { tenant, site, host };
+}
+
+/** /job/Chennai-Tamil-Nadu/Title_JR123 -> "Chennai Tamil Nadu" (best effort). */
+export function locationFromExternalPath(path?: string): string | undefined {
+  if (!path) return undefined;
+  const m = path.match(/\/job\/([^/]+)\//i);
+  if (!m) return undefined;
+  const slug = decodeURIComponent(m[1]).replace(/[-_]+/g, ' ').trim();
+  return slug || undefined;
+}
 
 export class WorkdayAdapter implements IJobSourceStrategy {
   public readonly name = 'WORKDAY_ADAPTER';
@@ -13,98 +64,128 @@ export class WorkdayAdapter implements IJobSourceStrategy {
 
   public canHandle(context: StrategyContext): boolean {
     if (context.fingerprint.atsVendor === 'WORKDAY') return true;
-    if (context.normalizedUrl.domain.includes('myworkdayjobs.com') || context.normalizedUrl.domain.includes('workday.com')) return true;
-    return false;
+    const domain = context.normalizedUrl.domain;
+    return domain.includes('myworkdayjobs.com') || domain.includes('myworkdaysite.com') || domain.includes('workday.com');
   }
 
   public async execute(context: StrategyContext): Promise<StrategyExecutionResult> {
     const { normalizedUrl, initialHtml } = context;
-    let tenant = '';
-    let site = '';
+    const board = parseWorkdayBoard(normalizedUrl.normalizedUrl);
+    if (!board) return { matched: false } as any;
+    const { tenant, site } = board;
 
-    // Typical Workday URL: https://tenant.wd3.myworkdayjobs.com/SiteName or https://company.myworkdayjobs.com/careers
-    const hostParts = normalizedUrl.domain.split('.');
-    tenant = hostParts[0];
-
-    const pathParts = new URL(normalizedUrl.normalizedUrl).pathname.split('/').filter(Boolean);
-    site = pathParts[0] || 'External';
-
-    let companyName = tenant.charAt(0).toUpperCase() + tenant.slice(1);
+    let title = '';
     if (initialHtml) {
-      const $ = cheerio.load(initialHtml);
-      const title = $('title').text();
-      if (title) {
-        const clean = title.split(/[|\-]/)[0].trim();
-        if (clean && clean.length > 2) companyName = clean;
-      }
+      try {
+        title = cheerio.load(initialHtml)('title').text().trim();
+      } catch {}
     }
+    const companyName = resolveCompanyName({ title, slug: tenant, fallback: prettifySlug(site) });
 
-    // Workday CXS JSON endpoint convention
     const endpoint = `${normalizedUrl.baseUrl}/wday/cxs/${tenant}/${site}/jobs`;
     logger.info(`[WorkdayAdapter] Probing Workday CXS endpoint: ${endpoint}`);
 
-    const allJobs: DiscoveredJobRaw[] = [];
-    let expectedCount: number | null = null;
-    let paginationSupported = false;
-
-    try {
+    const pageSize = 20; // Workday CXS hard cap per request
+    const maxJobs = 3000;
+    const fetchPage = async (offset: number): Promise<{ total: number | null; postings: any[] }> => {
       const res = await safeFetchUrl(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          appliedFacets: {},
-          limit: 20,
-          offset: 0,
-          searchText: ''
-        }),
-        timeoutMs: 8000
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ appliedFacets: {}, limit: pageSize, offset, searchText: '' }),
+        // Batch-1 boards routinely took >8s (the old timeout) to answer.
+        timeoutMs: 30000
       });
+      if (res.status !== 200 || !res.text) {
+        throw new Error(`Workday CXS returned status ${res.status}`);
+      }
+      const jsonResult = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
+      if (!jsonResult.success || !jsonResult.data) throw new Error('Workday CXS returned non-JSON');
+      return {
+        total: typeof jsonResult.data.total === 'number' ? jsonResult.data.total : null,
+        postings: jsonResult.data.jobPostings || []
+      };
+    };
 
-      if (res.status === 200 && res.text) {
-        const jsonResult = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
-        if (!jsonResult.success || !jsonResult.data) {
-          logger.warn(`[WorkdayAdapter] Non-JSON payload received`);
-          return { matched: false } as any;
+    const allJobs: DiscoveredJobRaw[] = [];
+    const seen = new Set<string>();
+    let expectedCount: number | null = null;
+    let pagesFetched = 0;
+    let pagesFailed = 0;
+
+    const addPostings = (postings: any[]) => {
+      for (const item of postings) {
+        const key = item.externalPath || item.bulletFields?.[0] || item.title;
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        const path = item.externalPath || '';
+        const appUrl = path
+          ? path.startsWith('http')
+            ? path
+            : normalizedUrl.domain.includes('myworkdaysite.com')
+              ? `${normalizedUrl.baseUrl}/recruiting/${tenant}/${site}${path}`
+              : `${normalizedUrl.baseUrl}/${site}${path}`
+          : undefined;
+        let description = item.jobDescription || item.description;
+        if (!description || description.trim().toLowerCase() === (item.title || '').trim().toLowerCase()) {
+          description = [
+            `${item.title || 'Role'} opportunity at ${companyName}.`,
+            item.bulletFields?.length ? `Details: ${item.bulletFields.join(' • ')}.` : '',
+            item.locationsText ? `Location: ${item.locationsText}.` : '',
+            'Apply directly via the official Workday employer portal.'
+          ].filter(Boolean).join(' ');
         }
-        const payload = jsonResult.data;
-        expectedCount = payload.total !== undefined ? payload.total : null;
-        const postings = payload.jobPostings || [];
-        paginationSupported = true;
+        const dateResult = DateExtractionService.extractPublicationDate(item, 'postedOn', 'ATS_API');
+        allJobs.push({
+          // bulletFields[0] is NOT always a req id: Renault puts the
+          // location there ("Chennai"), which deduped 403 jobs to 48.
+          externalJobId: reqIdFromExternalPath(path) || item.jobReqId || item.id ||
+            (item.bulletFields?.[0] && /\d/.test(item.bulletFields[0]) ? item.bulletFields[0] : undefined),
+          title: item.title || 'Job Opening',
+          // "2 Locations" carries no city; the externalPath slug usually does.
+          location: item.locationsText && !/^\d+\s+locations?$/i.test(item.locationsText)
+            ? item.locationsText
+            : locationFromExternalPath(path) ||
+              (item.bulletFields?.[0] && !/\d/.test(item.bulletFields[0]) ? item.bulletFields[0] : undefined) ||
+              item.locationsText || undefined,
+          postedAt: dateResult.sourcePublishedAt || undefined,
+          sourcePublishedAt: dateResult.sourcePublishedAt,
+          firstDiscoveredAt: dateResult.firstDiscoveredAt,
+          sourceDateField: dateResult.sourceDateField,
+          sourceDatePrecision: dateResult.sourceDatePrecision,
+          sourceTimezone: dateResult.sourceTimezone,
+          dateSourceType: dateResult.dateSourceType,
+          rawPostingDate: dateResult.rawPostingDate,
+          description,
+          applicationUrl: appUrl,
+          url: appUrl,
+          rawPayload: item
+        });
+      }
+    };
 
-        for (const item of postings) {
-          const path = item.externalPath || '';
-          const appUrl = path ? `${normalizedUrl.baseUrl}${path}` : undefined;
-          let description = item.jobDescription || item.description;
-          if (!description || description.trim().toLowerCase() === (item.title || '').trim().toLowerCase()) {
-            const descParts = [
-              `${item.title || 'Role'} opportunity at ${companyName}.`,
-              item.bulletFields && item.bulletFields.length > 0 ? `Details: ${item.bulletFields.join(' • ')}.` : '',
-              item.locationsText ? `Location: ${item.locationsText}.` : '',
-              'Apply directly via the official Workday employer portal.'
-            ].filter(Boolean);
-            description = descParts.join(' ');
+    try {
+      const first = await fetchPage(0);
+      pagesFetched++;
+      expectedCount = first.total;
+      addPostings(first.postings);
+
+      // Paginate the whole board (old code stopped at page 1 = 20 jobs,
+      // so Chennai jobs deeper in the board never reached the filter).
+      const target = Math.min(expectedCount ?? allJobs.length, maxJobs);
+      const offsets: number[] = [];
+      for (let o = pageSize; o < target; o += pageSize) offsets.push(o);
+      const concurrency = 6;
+      for (let i = 0; i < offsets.length; i += concurrency) {
+        const batch = offsets.slice(i, i + concurrency);
+        const results = await Promise.allSettled(batch.map(fetchPage));
+        for (const r of results) {
+          if (r.status === 'fulfilled') {
+            pagesFetched++;
+            addPostings(r.value.postings);
+          } else {
+            pagesFailed++;
+            logger.warn(`[WorkdayAdapter] Page fetch failed: ${(r.reason as any)?.message}`);
           }
-          const dateResult = DateExtractionService.extractPublicationDate(item, 'postedOn', 'ATS_API');
-
-          allJobs.push({
-            externalJobId: item.bulletFields?.[0] || item.jobReqId || item.id || undefined,
-            title: item.title || 'Job Opening',
-            location: item.locationsText || undefined,
-            postedAt: dateResult.sourcePublishedAt || undefined,
-            sourcePublishedAt: dateResult.sourcePublishedAt,
-            firstDiscoveredAt: dateResult.firstDiscoveredAt,
-            sourceDateField: dateResult.sourceDateField,
-            sourceDatePrecision: dateResult.sourceDatePrecision,
-            sourceTimezone: dateResult.sourceTimezone,
-            dateSourceType: dateResult.dateSourceType,
-            rawPostingDate: dateResult.rawPostingDate,
-            description,
-            applicationUrl: appUrl,
-            rawPayload: item
-          });
         }
       }
     } catch (err: any) {
@@ -121,11 +202,17 @@ export class WorkdayAdapter implements IJobSourceStrategy {
       jobsEndpoint: endpoint,
       httpMethod: 'POST',
       companyName,
-      officialDomain: normalizedUrl.domain,
+      officialDomain: identityDomain(normalizedUrl.domain, tenant) || normalizedUrl.domain,
       jobs: allJobs,
       expectedJobCount: expectedCount,
-      completeness: completeness.completeness,
-      paginationSupported,
+      completeness: pagesFailed > 0 && completeness.completeness === 'COMPLETE' ? 'PARTIAL' : completeness.completeness,
+      paginationSupported: true,
+      paginationConfig: {
+        pagesFetched,
+        pagesFailed,
+        pageSize,
+        lastPageReached: expectedCount !== null && allJobs.length >= Math.min(expectedCount, maxJobs)
+      },
       mappingConfig: {
         externalJobIdField: 'bulletFields.0',
         titleField: 'title',
@@ -134,4 +221,11 @@ export class WorkdayAdapter implements IJobSourceStrategy {
       }
     };
   }
+}
+
+/** .../Title_JOBREQ_50292628 or .../Title_JR10034943 -> req id token. */
+export function reqIdFromExternalPath(path?: string): string | undefined {
+  if (!path) return undefined;
+  const m = path.match(/_([A-Za-z]+_\d[\w-]*|[A-Za-z]*\d[\w-]*)$/);
+  return m ? m[1] : undefined;
 }

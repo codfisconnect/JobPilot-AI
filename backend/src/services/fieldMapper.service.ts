@@ -231,6 +231,7 @@ export class FieldMapperService {
     defaults: { companyName: string; companyDomain?: string; careersUrl: string; sourceType: string; sourceName: string }
   ): any {
     if (!rawRecord || typeof rawRecord !== 'object') return null;
+    mapping = mapping || {};
 
     // Filter out inactive jobs if an active flag exists
     if (mapping.activeField !== undefined && rawRecord[mapping.activeField] !== undefined) {

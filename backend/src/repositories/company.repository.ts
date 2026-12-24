@@ -1,5 +1,6 @@
 import { prisma } from '../database/prisma.js';
 import { Company, CompanySource, SourceHealth } from '@prisma/client';
+import { isSharedAtsDomain } from '../universalDiscovery/companyName.js';
 
 export interface CreateCompanyInput {
   name: string;
@@ -52,10 +53,39 @@ export class CompanyRepository {
    * Resolve company: match by domain first, then exact canonical name, or create if non-existent
    */
   public static async resolveOrCreate(input: CreateCompanyInput): Promise<Company> {
-    if (input.officialDomain) {
-      const byDomain = await this.findByDomain(input.officialDomain);
-      if (byDomain) return byDomain;
+    // Shared ATS domains (smartrecruiters.com, myworkdayjobs.com, ...)
+    // are NOT company identity: matching on them reused the first
+    // tenant's company for every later tenant (Aspire -> Freshworks).
+    const identityDomain =
+      input.officialDomain && !isSharedAtsDomain(input.officialDomain)
+        ? input.officialDomain
+        : undefined;
+    if (identityDomain) {
+      const byDomain = await this.findByDomain(identityDomain);
+      // Only reuse when names are compatible; a domain match with a
+      // clearly different name is a different employer, not a rename.
+      if (byDomain && namesCompatible(byDomain.name, input.name)) return byDomain;
+      if (byDomain && !namesCompatible(byDomain.name, input.name)) {
+        return prisma.company.create({
+          data: {
+            name: input.name.trim(),
+            // officialDomain is unique; leave it null rather than steal
+            // another company's domain or crash on the constraint.
+            officialDomain: undefined,
+            careersUrl: input.careersUrl,
+            industry: input.industry,
+            country: input.country,
+            description: input.description,
+            logoUrl: input.logoUrl,
+            atsProvider: input.atsProvider,
+            atsIdentifier: input.atsIdentifier,
+            sourceType: input.sourceType || 'EXTERNAL',
+            lastVerifiedAt: new Date()
+          }
+        });
+      }
     }
+    input = { ...input, officialDomain: identityDomain };
 
     const byName = await this.findByName(input.name);
     if (byName) {
@@ -235,4 +265,19 @@ export class CompanyRepository {
       pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) }
     };
   }
+}
+
+/** Loose name compatibility: shared significant token or one contains the other. */
+export function namesCompatible(a: string, b: string): boolean {
+  const norm = (v: string) =>
+    v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const na = norm(a);
+  const nb = norm(b);
+  if (!na || !nb) return true;
+  if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+  const stop = new Set(['the', 'and', 'of', 'india', 'global', 'group', 'technologies', 'technology', 'solutions', 'systems', 'services', 'international', 'careers']);
+  const ta = new Set(na.split(' ').filter(t => t.length > 2 && !stop.has(t)));
+  const tb = new Set(nb.split(' ').filter(t => t.length > 2 && !stop.has(t)));
+  for (const t of ta) if (tb.has(t)) return true;
+  return false;
 }
