@@ -25,7 +25,9 @@ export const RegisterSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters long'),
   fullName: z.string({ required_error: 'Full name is required' }).trim().min(2, 'Full name must contain at least 2 characters'),
   phone: z.string().optional(),
-  role: z.enum(['CANDIDATE', 'EMPLOYER', 'INSTITUTE', 'ADMIN']).optional().default('CANDIDATE'),
+  // Self-service registration may only create candidate/employer accounts.
+  // ADMIN is provisioned out-of-band (adminSeed / provisionAdminCli) only.
+  role: z.enum(['CANDIDATE', 'EMPLOYER']).optional().default('CANDIDATE'),
   location: z.string().optional(),
   experience: z.union([z.number(), z.string()]).optional(),
   designation: z.string().optional(),

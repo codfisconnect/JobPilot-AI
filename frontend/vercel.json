@@ -1,8 +1,36 @@
 {
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ],
+      "source": "/assets/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ],
+      "source": "/(.*)"
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!assets/|brand/|favicon.*|.*\\..*).*)",
-      "destination": "/index.html"
+      "destination": "/index.html",
+      "source": "/((?!assets/|brand/|favicon.*|.*\\..*).*)"
     }
   ]
 }

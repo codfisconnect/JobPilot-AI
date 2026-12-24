@@ -80,6 +80,20 @@ describe('JobPilot AI - OTP Email Delivery and Password Login Scenarios', () => 
         candidateProfile: {
           fullName: 'Unverified Candidate'
         }
+      },
+      {
+        // Scenario 6 needs an unverified user with no OTP already issued:
+        // Scenario 3 puts unverifiedUserEmail into the 60s resend cooldown,
+        // which would mask the email-delivery failure this scenario checks.
+        id: 'usr_unverified_3',
+        email: 'unverified.failing@testpilotmama.com',
+        passwordHash,
+        role: UserRole.CANDIDATE,
+        isActive: true,
+        emailVerified: false,
+        candidateProfile: {
+          fullName: 'Unverified Failing Candidate'
+        }
       }
     ];
 
@@ -216,7 +230,10 @@ describe('JobPilot AI - OTP Email Delivery and Password Login Scenarios', () => 
 
     await assert.rejects(
       async () => {
-        await OtpService.generateAndSendOtp(unverifiedUserEmail, OtpPurpose.LOGIN);
+        // Fresh email: no OTP in resend cooldown from earlier scenarios.
+        // (Main's password login issues a session directly; OTP delivery
+        // failure propagation is asserted at the OTP service boundary.)
+        await OtpService.generateAndSendOtp('unverified.failing@testpilotmama.com', OtpPurpose.LOGIN);
       },
       (err: any) => {
         assert.strictEqual(err.code, 'EMAIL_SEND_FAILED');

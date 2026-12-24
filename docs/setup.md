@@ -1,5 +1,8 @@
 # JobPilot AI — Setup & Installation Guide
 
+> **Status note (Dec 2026):** canonical production is pilotmama.in + Google Cloud Run + PostgreSQL. Prototype-era references below (SQLite/Render/Vercel) are historical unless explicitly marked current.
+
+
 ## Prerequisites
 - **Node.js**: v18+ (tested on Node.js v24.21.0)
 - **npm**: v9+ (tested on npm 11.19.0)

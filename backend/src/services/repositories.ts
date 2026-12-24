@@ -115,7 +115,8 @@ export class CandidateRepository {
 export class JobRepository {
   public static async getAll(): Promise<JobDescription[]> {
     const db = await getDb();
-    const res = db.exec('SELECT * FROM jobs ORDER BY createdAt DESC');
+    // Private candidate-pasted jobs (ownerUserId set) never appear in public lists.
+    const res = db.exec('SELECT * FROM jobs WHERE ownerUserId IS NULL ORDER BY createdAt DESC');
     if (!res.length || !res[0].values) return [];
     return res[0].values.map(row => this.mapRow(res[0].columns, row));
   }
@@ -146,7 +147,7 @@ export class JobRepository {
     return null;
   }
 
-  public static async save(job: JobDescription): Promise<JobDescription> {
+  public static async save(job: JobDescription, ownerUserId?: string | null): Promise<JobDescription> {
     const db = await getDb();
     db.run(
       `INSERT OR REPLACE INTO jobs (
@@ -156,8 +157,8 @@ export class JobRepository {
         responsibilities, qualifications, rawText, createdAt, applicationMode,
         applicationType, openingsCount, department, roleCategory, screeningQuestions,
         rating, reviewsCount, companyLogo, companyWebsite, companySize, companyHeadquarters,
-        companyFounded, companyDescription, benefits
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        companyFounded, companyDescription, benefits, ownerUserId
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         job.id,
         job.role,
@@ -199,11 +200,12 @@ export class JobRepository {
         job.companyHeadquarters || 'Bangalore, India',
         job.companyFounded || '',
         job.companyDescription || '',
-        JSON.stringify(job.benefits || [])
+        JSON.stringify(job.benefits || []),
+        ownerUserId ?? job.ownerUserId ?? null
       ]
     );
     saveDb();
-    return job;
+    return { ...job, ownerUserId: ownerUserId ?? job.ownerUserId ?? null };
   }
 
   private static mapRow(columns: string[], values: any[]): JobDescription {
@@ -555,8 +557,9 @@ export class ApplicationRepository {
 
   public static async getByEmployerOrCompany(companyOrEmployerId: string): Promise<ApplicationRecord[]> {
     const db = await getDb();
-    const clean = companyOrEmployerId.toLowerCase();
-    const res = db.exec(`SELECT * FROM applications WHERE LOWER(company) LIKE '%${clean}%' OR employerId = '${companyOrEmployerId}' ORDER BY createdAt DESC`);
+    const clean = companyOrEmployerId.toLowerCase().replace(/['%_\\]/g, '');
+    const safeId = companyOrEmployerId.replace(/'/g, '');
+    const res = db.exec(`SELECT * FROM applications WHERE LOWER(company) LIKE '%${clean}%' OR employerId = '${safeId}' ORDER BY createdAt DESC`);
     if (!res.length || !res[0].values) return [];
     return res[0].values.map(row => {
       const obj: any = {};

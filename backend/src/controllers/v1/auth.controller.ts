@@ -2,9 +2,14 @@ import type { Request, Response, NextFunction } from 'express';
 import { authService } from '../../services/auth.service.js';
 import { env } from '../../config/env.js';
 import { OtpPurpose } from '@prisma/client';
+import { signExtensionToken, EXTENSION_TOKEN_SCOPE } from '../../utils/jwt.js';
 
 const REFRESH_COOKIE_NAME = 'pm_refresh_token';
 
+// The refresh token is delivered ONLY via this httpOnly cookie; it is never
+// returned in a JSON body. SameSite=None+Secure is required in production
+// while the frontend (pilotmama.in) and API (run.app) are cross-site; switch
+// to SameSite=Lax once an api.pilotmama.in same-site domain exists.
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
@@ -48,7 +53,7 @@ export class AuthController {
         res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
         res.status(200).json({
           success: true,
-          data: { user, accessToken, refreshToken }
+          data: { user, accessToken }
         });
         return;
       }
@@ -59,7 +64,7 @@ export class AuthController {
         res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
         res.status(200).json({
           success: true,
-          data: { user, accessToken, refreshToken }
+          data: { user, accessToken }
         });
         return;
       }
@@ -141,8 +146,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -159,7 +163,8 @@ export class AuthController {
    */
   static async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
+      // Cookie-only: refresh tokens are no longer accepted from the request body.
+      const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
       const { accessToken, refreshToken, user } = await authService.refreshToken(rawRefreshToken);
 
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, COOKIE_OPTIONS);
@@ -168,8 +173,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -235,6 +239,38 @@ export class AuthController {
   }
 
   /**
+   * POST /api/v1/auth/extension-token
+   * Issues a short-lived, single-scope token for the browser extension to an
+   * authenticated web session, replacing the old "paste your access token"
+   * flow. The token can only save parsed jobs privately
+   * (scope extension:jobs:parse, 7-day expiry); general API auth rejects it,
+   * and it cannot mint further tokens. Revocation is expiry or rotating
+   * JWT_ACCESS_SECRET (see signExtensionToken).
+   */
+  static async extensionToken(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const token = signExtensionToken(req.user!);
+      const expiresInSeconds = 7 * 24 * 60 * 60;
+      res.status(201).json({
+        success: true,
+        data: {
+          token,
+          tokenType: 'extension',
+          scope: EXTENSION_TOKEN_SCOPE,
+          expiresInSeconds,
+          expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString()
+        },
+        meta: {
+          requestId: (req as any).id,
+          timestamp: new Date().toISOString()
+        }
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * POST /api/v1/auth/google
    * Google sign-in with verified identity linking
    */
@@ -258,8 +294,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,
@@ -294,8 +329,7 @@ export class AuthController {
         success: true,
         data: {
           user,
-          accessToken,
-          refreshToken
+          accessToken
         },
         meta: {
           requestId: (req as any).id,

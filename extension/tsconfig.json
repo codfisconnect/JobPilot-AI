@@ -5,7 +5,12 @@
     "moduleResolution": "bundler",
     "strict": false,
     "skipLibCheck": true,
-    "types": ["chrome"]
+    "types": [
+      "chrome"
+    ],
+    "noEmit": true
   },
-  "include": ["src/**/*"]
+  "include": [
+    "src/**/*"
+  ]
 }

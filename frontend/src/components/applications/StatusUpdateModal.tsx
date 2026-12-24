@@ -16,11 +16,13 @@ const ALL_STATUSES: { status: ApplicationStatus; label: string; desc: string }[]
   { status: 'SAVED', label: 'Saved', desc: 'Job bookmarked for future review' },
   { status: 'READY_TO_APPLY', label: 'Ready to Apply', desc: 'Tailored resume prepared and reviewed' },
   { status: 'APPLIED', label: 'Applied', desc: 'Application submitted to company' },
+  { status: 'SHORTLISTED', label: 'Shortlisted', desc: 'Employer shortlisted your application' },
   { status: 'ASSESSMENT', label: 'Assessment', desc: 'Take-home assessment or test assigned' },
   { status: 'HR_SCREEN', label: 'HR Screen', desc: 'Initial recruiter phone interview' },
   { status: 'TECHNICAL', label: 'Technical Round', desc: 'Coding, system design, or engineering round' },
   { status: 'FINAL_ROUND', label: 'Final Round', desc: 'Executive or hiring manager panel interview' },
   { status: 'OFFER', label: 'Offer Received', desc: 'Formal offer extended' },
+  { status: 'HIRED', label: 'Hired', desc: 'Offer accepted / joined' },
   { status: 'REJECTED', label: 'Rejected', desc: 'Application not moving forward' },
   { status: 'WITHDRAWN', label: 'Withdrawn', desc: 'Candidate withdrew application' }
 ];

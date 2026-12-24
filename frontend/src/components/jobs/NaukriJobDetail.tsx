@@ -60,7 +60,11 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const companyName = job.company?.name || job.company || 'Enterprise';
-  const isExternal = job.applicationType === 'EXTERNAL' || job.isExternal === true || job.applicationMode === 'external' || (Boolean(job.sourceType) && job.sourceType !== 'EMPLOYER') || (!job.organizationId && Boolean(job.applicationUrl || job.sourceUrl));
+  // Server-derived applicationType wins; fall back to main's source heuristics
+  // for payloads that do not carry it yet.
+  const isExternal = job.applicationType
+    ? job.applicationType === 'EXTERNAL'
+    : (job.isExternal === true || job.applicationMode === 'external' || (Boolean(job.sourceType) && job.sourceType !== 'EMPLOYER') || (!job.organizationId && Boolean(job.applicationUrl || job.sourceUrl)));
 
   const [fxRates, setFxRates] = useState<Record<string, number> | null>(null);
   useEffect(() => {

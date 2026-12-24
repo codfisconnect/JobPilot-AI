@@ -69,16 +69,16 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadSources = async () => {
+  const loadSources = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await apiClient.getAdminJobSources();
       setSources(data || []);
     } catch (err: any) {
       console.error('Failed to load job sources:', err);
       setActionError(err.message || 'Failed to load job sources');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -100,17 +100,28 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
   useEffect(() => {
     loadSources();
     loadQueueState();
-
-    // Poll queue state every 3 seconds for real-time transitions
-    const interval = setInterval(() => {
-      loadQueueState();
-      // If there's an active discovery running, also check if connected sources table needs refresh
-      if (queueState.current) {
-        loadSources();
+    let cancelled = false;
+    let timer: number | undefined;
+    // Visibility-aware polling with idle backoff: 3s only while a discovery
+    // is running, 15s when idle, paused entirely in a hidden tab.
+    const tick = async () => {
+      if (cancelled) return;
+      if (!document.hidden) {
+        await loadQueueState();
+        if (queueState.current) await loadSources(true);
       }
-    }, 3000);
-
-    return () => clearInterval(interval);
+      if (!cancelled) {
+        timer = window.setTimeout(tick, queueState.current ? 3000 : 15000);
+      }
+    };
+    timer = window.setTimeout(tick, queueState.current ? 3000 : 15000);
+    const onVisibility = () => { if (!document.hidden) loadQueueState(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [queueState.current?.id]);
 
   useEffect(() => {
@@ -675,7 +686,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
           </div>
 
           <button
-            onClick={loadSources}
+            onClick={() => loadSources()}
             style={{
               display: 'inline-flex',
               alignItems: 'center',

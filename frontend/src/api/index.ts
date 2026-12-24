@@ -8,16 +8,16 @@ import {
   ResumeValidationResult
 } from "../types/index";
 
-const CLOUD_RUN_PROD_LEGACY_API = 'https://pilotmama-api-318878936821.asia-south1.run.app/api';
+import { API_LEGACY_BASE } from "./config";
+import { apiClient } from "./client";
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE ||
-  (import.meta.env.PROD
-    ? CLOUD_RUN_PROD_LEGACY_API
-    : '/api');
+// Legacy prototype client: same canonical backend as the v1 client, derived
+// from the single VITE_API_URL env var (see api/config.ts). Access token is
+// the in-memory token owned by apiClient — never read from localStorage.
+const API_BASE = API_LEGACY_BASE;
 
 function getAuthHeaders(): Record<string, string> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_access_token') : null;
+  const token = apiClient.getToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
@@ -47,7 +47,7 @@ export const api = {
     return json.data;
   },
   uploadResume: async (file: File): Promise<CandidateProfile> => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_access_token') : null;
+    const token = apiClient.getToken();
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
@@ -70,7 +70,8 @@ export const api = {
     return json.data || [];
   },
   getJob: async (id: string): Promise<JobDescription> => {
-    const res = await fetch(`${API_BASE}/jobs/${id}`);
+    // Auth header lets the owner read their private pasted job.
+    const res = await fetch(`${API_BASE}/jobs/${id}`, { headers: getAuthHeaders() });
     const json = await res.json();
     return json.data;
   },

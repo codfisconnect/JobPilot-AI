@@ -1,12 +1,15 @@
 export type ApplicationStatus =
+  | 'VIEWED'
   | 'SAVED'
   | 'READY_TO_APPLY'
   | 'APPLIED'
+  | 'SHORTLISTED'
   | 'ASSESSMENT'
   | 'HR_SCREEN'
   | 'TECHNICAL'
   | 'FINAL_ROUND'
   | 'OFFER'
+  | 'HIRED'
   | 'REJECTED'
   | 'WITHDRAWN';
 

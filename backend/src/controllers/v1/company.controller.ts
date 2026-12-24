@@ -7,11 +7,19 @@ export class CompanyControllerV1 {
    */
   public static async listCompanies(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const limit = req.query.limit ? Number(req.query.limit) : 100;
-      const companies = await JobQueryService.getCompanies(limit);
+      // Backward compatible: ?limit=100 returns data array; pagination sibling always present.
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || req.query.limit) || 24));
+      const result = await JobQueryService.searchCompanies({
+        q: String(req.query.q || req.query.search || '').trim() || undefined,
+        page: Math.max(1, Number(req.query.page) || 1),
+        pageSize,
+        hasJobs: req.query.hasJobs === 'true' || req.query.hasJobs === '1',
+        sort: String(req.query.sort || 'name')
+      });
       res.status(200).json({
         success: true,
-        data: companies
+        data: result.items,
+        pagination: result.pagination
       });
     } catch (err) {
       next(err);

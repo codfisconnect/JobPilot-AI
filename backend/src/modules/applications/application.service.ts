@@ -13,13 +13,19 @@ import {
   ConflictError,
   BadRequestError
 } from '../../utils/errors.js';
-import { ApplicationStatus } from '@prisma/client';
+import { ApplicationStatus, ApplicationType, Prisma } from '@prisma/client';
+import { deriveApplicationType, externalApplyUrl } from '../../utils/applicationType.js';
+import { isCandidateVisibleJob } from '../../repositories/job.repository.js';
+import { NotificationService } from '../../services/notification.service.js';
+import { AppError } from '../../utils/errors.js';
 import type {
   CreateApplicationDTO,
   UpdateApplicationDTO,
   UpdateStatusDTO,
   CreateNoteDTO,
   CreateReminderDTO,
+  TrackExternalDTO,
+  ApplyInternalDTO,
   ApplicationFilterQuery,
   ApplicationStatsResponse
 } from './application.types.js';
@@ -119,6 +125,7 @@ export class ApplicationService {
     // 4. Default externalUrl to job's applicationUrl if not provided
     const payload: CreateApplicationDTO = {
       ...dto,
+      applicationType: deriveApplicationType(job as any),
       externalUrl: dto.externalUrl || job.applicationUrl || undefined
     };
 
@@ -224,7 +231,8 @@ export class ApplicationService {
       id,
       application.status,
       dto.status,
-      dto.reason
+      dto.reason,
+      { userId, role: 'CANDIDATE' }
     );
   }
 
@@ -291,20 +299,266 @@ export class ApplicationService {
     return { success: true, message: 'Reminder deleted successfully' };
   }
 
+
+  /**
+   * Source 1 (external career-link jobs): record viewed/clicked and the
+   * candidate's self-reported "I applied" in the Prisma v1 tracker.
+   * Never downgrades an application that already progressed further.
+   */
+  public static async trackExternal(userId: string, dto: TrackExternalDTO) {
+    const candidateProfileId = await this.getCandidateProfileId(userId);
+    const job = await JobRepositoryV1.findById(dto.jobId);
+    if (!job || !isCandidateVisibleJob(job as any)) {
+      throw new NotFoundError(`Job not found with ID '${dto.jobId}'`);
+    }
+    if (deriveApplicationType(job as any) !== ApplicationType.EXTERNAL) {
+      throw new BadRequestError('This is an internal Pilot Mama job — apply in-app instead of external tracking.');
+    }
+    const url = externalApplyUrl(job as any);
+    if (dto.resumeVersionId) {
+      await this.verifyResumeVersionOwnership(dto.resumeVersionId, candidateProfileId);
+    }
+
+    if (dto.action === 'REQUEST_EMAIL') {
+      if (!url) {
+        throw new BadRequestError('No external application link is available for this job.');
+      }
+      const profile = await prisma.candidateProfile.findUnique({
+        where: { id: candidateProfileId },
+        select: { email: true }
+      });
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+      const to = profile?.email || user?.email;
+      if (!to) throw new BadRequestError('No email address on your profile to send the job link to.');
+      const result = await EmailService.sendJobLinkEmail(to, {
+        title: job.title,
+        companyName: (job as any).company?.name || 'Employer',
+        url
+      });
+      if (!result.success) {
+        // Honest failure: never claim the email was sent when it was not.
+        throw new AppError(
+          'Email is not configured on the server yet, so we could not send the job link. Please use the company website link instead.',
+          503,
+          'EMAIL_NOT_CONFIGURED'
+        );
+      }
+      return { emailSent: true, to, externalUrl: url };
+    }
+
+    const now = new Date();
+    const existing = await ApplicationRepository.findByCandidateAndJob(candidateProfileId, dto.jobId);
+
+    const rank: Record<string, number> = {
+      VIEWED: 1, SAVED: 2, READY_TO_APPLY: 3, APPLIED: 4, SHORTLISTED: 5,
+      ASSESSMENT: 6, HR_SCREEN: 6, TECHNICAL: 6, FINAL_ROUND: 7, OFFER: 8, HIRED: 9,
+      REJECTED: 10, WITHDRAWN: 10
+    };
+
+    let targetStatus: ApplicationStatus | null = null;
+    if (dto.action === 'VIEWED' || dto.action === 'CLICKED_LINK') targetStatus = ApplicationStatus.VIEWED;
+    if (dto.action === 'APPLY_LATER') targetStatus = ApplicationStatus.SAVED;
+    if (dto.action === 'CONFIRMED_APPLIED') targetStatus = ApplicationStatus.APPLIED;
+
+    const timestamps: Record<string, Date> = {};
+    if (dto.action === 'VIEWED' || dto.action === 'CLICKED_LINK') {
+      timestamps.viewedAt = now;
+      if (dto.action === 'CLICKED_LINK') timestamps.externalClickedAt = now;
+    }
+    if (dto.action === 'CONFIRMED_APPLIED') timestamps.selfReportedAppliedAt = now;
+
+    if (!existing) {
+      const status = targetStatus || ApplicationStatus.VIEWED;
+      return prisma.$transaction(async tx => {
+        const application = await tx.application.create({
+          data: {
+            candidateProfileId,
+            jobId: dto.jobId,
+            resumeVersionId: dto.resumeVersionId || null,
+            status,
+            applicationType: ApplicationType.EXTERNAL,
+            externalUrl: url,
+            appliedAt: status === ApplicationStatus.APPLIED ? now : null,
+            ...timestamps
+          },
+          include: { job: { include: { company: true } }, resumeVersion: true }
+        });
+        await tx.applicationStatusHistory.create({
+          data: {
+            applicationId: application.id,
+            previousStatus: null,
+            newStatus: status,
+            reason: `External tracking: ${dto.action}`,
+            actorUserId: userId,
+            actorRole: 'CANDIDATE'
+          }
+        });
+        return application;
+      });
+    }
+
+    // Existing: update timestamps always; move status only forward.
+    const shouldMove = targetStatus !== null && rank[targetStatus] > (rank[existing.status] ?? 0)
+      && existing.status !== ApplicationStatus.REJECTED && existing.status !== ApplicationStatus.WITHDRAWN;
+    const newStatus = shouldMove ? targetStatus! : existing.status;
+
+    return prisma.$transaction(async tx => {
+      const updated = await tx.application.update({
+        where: { id: existing.id },
+        data: {
+          status: newStatus,
+          applicationType: ApplicationType.EXTERNAL,
+          externalUrl: url || existing.externalUrl,
+          ...(newStatus === ApplicationStatus.APPLIED && !existing.appliedAt ? { appliedAt: now } : {}),
+          ...timestamps
+        },
+        include: { job: { include: { company: true } }, resumeVersion: true }
+      });
+      if (shouldMove) {
+        await tx.applicationStatusHistory.create({
+          data: {
+            applicationId: existing.id,
+            previousStatus: existing.status,
+            newStatus,
+            reason: `External tracking: ${dto.action}`,
+            actorUserId: userId,
+            actorRole: 'CANDIDATE'
+          }
+        });
+      }
+      return updated;
+    });
+  }
+
+  /**
+   * Sources 2/3 (employer-direct and staff-on-behalf jobs): apply in-app.
+   * Creates/upgrades a Prisma Application(APPLIED) visible immediately in
+   * the employer pipeline. Duplicate applied-or-beyond -> 409, no downgrade.
+   */
+  public static async applyInternal(userId: string, dto: ApplyInternalDTO) {
+    const candidateProfileId = await this.getCandidateProfileId(userId);
+    const job = await JobRepositoryV1.findById(dto.jobId);
+    if (!job || !isCandidateVisibleJob(job as any)) {
+      throw new NotFoundError(`Job not found with ID '${dto.jobId}'`);
+    }
+    if (deriveApplicationType(job as any) !== ApplicationType.INTERNAL) {
+      throw new BadRequestError('This job is applied for on the company website — use the external apply flow.');
+    }
+    const availability = await JobAvailabilityService.verifyJobAvailability(job.id, true);
+    if (availability.status === 'CLOSED') {
+      throw new BadRequestError('This job is no longer accepting applications.', {
+        reason: availability.evidence,
+        availabilityStatus: 'CLOSED'
+      });
+    }
+    if (dto.resumeVersionId) {
+      await this.verifyResumeVersionOwnership(dto.resumeVersionId, candidateProfileId);
+    }
+
+    const existing = await ApplicationRepository.findByCandidateAndJob(candidateProfileId, dto.jobId);
+    // Mandatory resume for internal applications (main live behavior): a new
+    // application must attach a resume version; an upgraded saved/viewed
+    // record may reuse the resume already attached to it.
+    if (!dto.resumeVersionId && !existing?.resumeVersionId) {
+      throw new BadRequestError('A valid resume is required to submit an internal application.');
+    }
+    const now = new Date();
+
+    if (existing) {
+      const upgradeable: ApplicationStatus[] = [
+        ApplicationStatus.VIEWED,
+        ApplicationStatus.SAVED,
+        ApplicationStatus.READY_TO_APPLY
+      ];
+      if (!upgradeable.includes(existing.status)) {
+        throw new ConflictError(
+          existing.status === ApplicationStatus.APPLIED
+            ? 'You have already applied to this job'
+            : `An application already exists for this job with status ${existing.status}`
+        );
+      }
+      return prisma.$transaction(async tx => {
+        const updated = await tx.application.update({
+          where: { id: existing.id },
+          data: {
+            status: ApplicationStatus.APPLIED,
+            applicationType: ApplicationType.INTERNAL,
+            appliedAt: now,
+            resumeVersionId: dto.resumeVersionId ?? existing.resumeVersionId,
+            customAnswers: dto.customAnswers ? (dto.customAnswers as Prisma.InputJsonValue) : existing.customAnswers ?? Prisma.JsonNull,
+            notesSummary: dto.notesSummary ?? existing.notesSummary
+          },
+          include: { job: { include: { company: true } }, resumeVersion: true }
+        });
+        await tx.applicationStatusHistory.create({
+          data: {
+            applicationId: existing.id,
+            previousStatus: existing.status,
+            newStatus: ApplicationStatus.APPLIED,
+            reason: 'Applied in-app (internal job)',
+            actorUserId: userId,
+            actorRole: 'CANDIDATE'
+          }
+        });
+        return updated;
+      });
+    }
+
+    return prisma.$transaction(async tx => {
+      const application = await tx.application.create({
+        data: {
+          candidateProfileId,
+          jobId: dto.jobId,
+          resumeVersionId: dto.resumeVersionId || null,
+          status: ApplicationStatus.APPLIED,
+          applicationType: ApplicationType.INTERNAL,
+          appliedAt: now,
+          notesSummary: dto.notesSummary || null,
+          customAnswers: dto.customAnswers ? (dto.customAnswers as Prisma.InputJsonValue) : Prisma.JsonNull
+        },
+        include: { job: { include: { company: true } }, resumeVersion: true }
+      });
+      await tx.applicationStatusHistory.create({
+        data: {
+          applicationId: application.id,
+          previousStatus: null,
+          newStatus: ApplicationStatus.APPLIED,
+          reason: 'Applied in-app (internal job)',
+          actorUserId: userId,
+          actorRole: 'CANDIDATE'
+        }
+      });
+      return application;
+    });
+  }
+
+  public static async listNotifications(userId: string) {
+    return NotificationService.listForUser(userId);
+  }
+
+  public static async markNotificationRead(userId: string, notificationId: string) {
+    const updated = await NotificationService.markRead(userId, notificationId);
+    if (!updated) throw new NotFoundError('Notification not found');
+    return updated;
+  }
+
   // Analytics
   public static async getStats(userId: string): Promise<ApplicationStatsResponse> {
     const candidateProfileId = await this.getCandidateProfileId(userId);
     const counts = await ApplicationRepository.countByStatus(candidateProfileId);
 
     const map: Record<ApplicationStatus, number> = {
+      [ApplicationStatus.VIEWED]: 0,
       [ApplicationStatus.SAVED]: 0,
       [ApplicationStatus.READY_TO_APPLY]: 0,
       [ApplicationStatus.APPLIED]: 0,
+      [ApplicationStatus.SHORTLISTED]: 0,
       [ApplicationStatus.ASSESSMENT]: 0,
       [ApplicationStatus.HR_SCREEN]: 0,
       [ApplicationStatus.TECHNICAL]: 0,
       [ApplicationStatus.FINAL_ROUND]: 0,
       [ApplicationStatus.OFFER]: 0,
+      [ApplicationStatus.HIRED]: 0,
       [ApplicationStatus.REJECTED]: 0,
       [ApplicationStatus.WITHDRAWN]: 0
     };
@@ -322,6 +576,7 @@ export class ApplicationService {
       map[ApplicationStatus.FINAL_ROUND];
 
     const active =
+      map[ApplicationStatus.VIEWED] +
       map[ApplicationStatus.SAVED] +
       map[ApplicationStatus.READY_TO_APPLY] +
       map[ApplicationStatus.APPLIED] +
@@ -329,7 +584,7 @@ export class ApplicationService {
       map[ApplicationStatus.OFFER];
 
     // Response rate: percentage of non-saved/ready that reached applied or beyond
-    const appliedAndBeyond = total - map[ApplicationStatus.SAVED] - map[ApplicationStatus.READY_TO_APPLY];
+    const appliedAndBeyond = total - map[ApplicationStatus.VIEWED] - map[ApplicationStatus.SAVED] - map[ApplicationStatus.READY_TO_APPLY];
     const advancedPastApplied = interviewsTotal + map[ApplicationStatus.OFFER];
 
     const conversionRate = appliedAndBeyond > 0 ? Math.round((advancedPastApplied / appliedAndBeyond) * 100) : 0;
@@ -338,6 +593,7 @@ export class ApplicationService {
     return {
       total,
       active,
+      viewed: map[ApplicationStatus.VIEWED],
       saved: map[ApplicationStatus.SAVED],
       readyToApply: map[ApplicationStatus.READY_TO_APPLY],
       applied: map[ApplicationStatus.APPLIED],
@@ -347,6 +603,8 @@ export class ApplicationService {
       finalRound: map[ApplicationStatus.FINAL_ROUND],
       interviewsTotal,
       offers: map[ApplicationStatus.OFFER],
+      shortlisted: map[ApplicationStatus.SHORTLISTED],
+      hired: map[ApplicationStatus.HIRED],
       rejected: map[ApplicationStatus.REJECTED],
       withdrawn: map[ApplicationStatus.WITHDRAWN],
       conversionRate,

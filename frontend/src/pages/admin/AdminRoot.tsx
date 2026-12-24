@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AdminLayout } from '../../layouts/AdminLayout';
-import { AdminDashboardOverview } from './AdminDashboardOverview';
-import { AdminCandidates } from './AdminCandidates';
-import { AdminJobs } from './AdminJobs';
-import { AdminApplications } from './AdminApplications';
-import { AdminEmployers } from './AdminEmployers';
-import { AdminPayments } from './AdminPayments';
-import { AdminHealth } from './AdminHealth';
-import { AdminJobSources } from './AdminJobSources';
+const AdminDashboardOverview = lazy(() => import('./AdminDashboardOverview').then(m => ({ default: m.AdminDashboardOverview })));
+const AdminCandidates = lazy(() => import('./AdminCandidates').then(m => ({ default: m.AdminCandidates })));
+const AdminJobs = lazy(() => import('./AdminJobs').then(m => ({ default: m.AdminJobs })));
+const AdminApplications = lazy(() => import('./AdminApplications').then(m => ({ default: m.AdminApplications })));
+const AdminEmployers = lazy(() => import('./AdminEmployers').then(m => ({ default: m.AdminEmployers })));
+const AdminPayments = lazy(() => import('./AdminPayments').then(m => ({ default: m.AdminPayments })));
+const AdminHealth = lazy(() => import('./AdminHealth').then(m => ({ default: m.AdminHealth })));
+const AdminJobSources = lazy(() => import('./AdminJobSources').then(m => ({ default: m.AdminJobSources })));
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
 interface AdminRootProps {
@@ -86,6 +86,7 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onExitAdmin, initialSectio
       onSelectSection={section => navigateToSection(section)}
       onExitAdmin={onExitAdmin}
     >
+      <Suspense fallback={<p style={{ color: 'var(--text-secondary)', padding: '24px' }}>Loading section…</p>}>
       {activeSection === 'dashboard' && (
         <AdminDashboardOverview onNavigateSection={sec => navigateToSection(sec)} />
       )}
@@ -102,6 +103,7 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onExitAdmin, initialSectio
       {activeSection === 'employers' && <AdminEmployers />}
       {activeSection === 'payments' && <AdminPayments />}
       {(activeSection === 'health' || activeSection === 'system') && <AdminHealth />}
+      </Suspense>
     </AdminLayout>
   );
 };

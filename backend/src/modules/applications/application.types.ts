@@ -1,11 +1,12 @@
-import { ApplicationStatus } from '@prisma/client';
+import { ApplicationStatus, ApplicationType } from '@prisma/client';
 
-export { ApplicationStatus };
+export { ApplicationStatus, ApplicationType };
 
 export interface CreateApplicationDTO {
   jobId: string;
   resumeVersionId?: string;
   status?: ApplicationStatus;
+  applicationType?: ApplicationType;
   externalUrl?: string;
   notesSummary?: string;
   customAnswers?: Record<string, any>;
@@ -43,9 +44,25 @@ export interface ApplicationFilterQuery {
   sortOrder?: 'asc' | 'desc';
 }
 
+export type ExternalTrackAction = 'VIEWED' | 'CLICKED_LINK' | 'CONFIRMED_APPLIED' | 'APPLY_LATER' | 'REQUEST_EMAIL';
+
+export interface TrackExternalDTO {
+  jobId: string;
+  action: ExternalTrackAction;
+  resumeVersionId?: string;
+}
+
+export interface ApplyInternalDTO {
+  jobId: string;
+  resumeVersionId?: string;
+  customAnswers?: Record<string, any>;
+  notesSummary?: string;
+}
+
 export interface ApplicationStatsResponse {
   total: number;
   active: number;
+  viewed: number;
   saved: number;
   readyToApply: number;
   applied: number;
@@ -55,6 +72,8 @@ export interface ApplicationStatsResponse {
   finalRound: number;
   interviewsTotal: number;
   offers: number;
+  shortlisted: number;
+  hired: number;
   rejected: number;
   withdrawn: number;
   conversionRate: number; // percentage of applied that reached interview or offer

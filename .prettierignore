@@ -1,0 +1,8 @@
+node_modules
+dist
+build
+coverage
+qa-evidence
+test-data
+package-lock.json
+**/package-lock.json

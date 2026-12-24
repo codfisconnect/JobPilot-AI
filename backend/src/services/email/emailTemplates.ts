@@ -283,7 +283,7 @@ export class EmailTemplates {
                 Unsubscribe from job alert emails
               </a>
               &bull; 
-              <a href="${jobs[0]?.jobUrl ? new URL(jobs[0].jobUrl).origin : 'https://job-pilot-ai-pearl.vercel.app'}" style="color: #64748b; text-decoration: underline;">
+              <a href="${jobs[0]?.jobUrl ? new URL(jobs[0].jobUrl).origin : 'https://pilotmama.in'}" style="color: #64748b; text-decoration: underline;">
                 Manage preferences
               </a>
             </p>

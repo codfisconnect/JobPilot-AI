@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Trigger Automated Job Source Sync on Pilot Mama Backend
         env:
-          API_URL: ${{ secrets.PILOT_MAMA_API_URL || 'https://jobpilot-ai-backend-a8h6.onrender.com' }}
+          API_URL: ${{ secrets.PILOT_MAMA_API_URL || 'https://pilotmama-api-318878936821.asia-south1.run.app' }}
           CRON_SECRET: ${{ secrets.JOB_SYNC_CRON_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
@@ -40,7 +40,7 @@ jobs:
           echo "$HTTP_BODY"
 
           if [ "$HTTP_STATUS" -eq 401 ] || [ "$HTTP_STATUS" -eq 403 ]; then
-            echo "::error::Authentication failed ($HTTP_STATUS). Verify JOB_SYNC_CRON_SECRET in GitHub Repository Secrets matches Render production backend environment."
+            echo "::error::Authentication failed ($HTTP_STATUS). Verify JOB_SYNC_CRON_SECRET in GitHub Repository Secrets matches the Cloud Run production backend environment."
             exit 1
           elif [ "$HTTP_STATUS" -eq 502 ] || [ "$HTTP_STATUS" -eq 503 ] || [ "$HTTP_STATUS" -eq 504 ]; then
             echo "::error::Production backend unavailable or timed out ($HTTP_STATUS) at $API_URL."

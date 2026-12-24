@@ -7,7 +7,9 @@ import {
   applicationsFilterSchema,
   paymentsFilterSchema,
   subscriptionsFilterSchema,
-  candidateIdParamSchema
+  candidateIdParamSchema,
+  createJobOnBehalfSchema,
+  updateJobOnBehalfSchema
 } from './admin.schemas.js';
 
 export class AdminController {
@@ -128,6 +130,46 @@ export class AdminController {
     } catch (err) {
       next(err);
     }
+  }
+
+  async createJobOnBehalf(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const body = createJobOnBehalfSchema.parse(req.body);
+      const data = await adminService.createJobOnBehalf(req.user!.userId, body);
+      res.status(201).json({ success: true, data });
+    } catch (err) { next(err); }
+  }
+
+  async updateJobOnBehalf(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const body = updateJobOnBehalfSchema.parse(req.body);
+      const data = await adminService.updateJobOnBehalf(req.user!.userId, String(req.params.id), body);
+      res.status(200).json({ success: true, data });
+    } catch (err) { next(err); }
+  }
+
+  async publishJobOnBehalf(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { EmployerJobStatus } = await import('@prisma/client');
+      const data = await adminService.setJobLifecycleOnBehalf(req.user!.userId, String(req.params.id), EmployerJobStatus.PUBLISHED);
+      res.status(200).json({ success: true, data });
+    } catch (err) { next(err); }
+  }
+
+  async pauseJobOnBehalf(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { EmployerJobStatus } = await import('@prisma/client');
+      const data = await adminService.setJobLifecycleOnBehalf(req.user!.userId, String(req.params.id), EmployerJobStatus.PAUSED);
+      res.status(200).json({ success: true, data });
+    } catch (err) { next(err); }
+  }
+
+  async closeJobOnBehalf(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { EmployerJobStatus } = await import('@prisma/client');
+      const data = await adminService.setJobLifecycleOnBehalf(req.user!.userId, String(req.params.id), EmployerJobStatus.CLOSED);
+      res.status(200).json({ success: true, data });
+    } catch (err) { next(err); }
   }
 
   async getApplications(req: Request, res: Response, next: NextFunction): Promise<void> {

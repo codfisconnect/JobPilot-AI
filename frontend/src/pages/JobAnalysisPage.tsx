@@ -96,7 +96,9 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
               qualifications: v1Job.requirements || [],
               mustHaveSkills: v1Job.requirements || [],
               niceToHaveSkills: v1Job.preferredQualifications || [],
-              applicationMode: 'external',
+              applicationMode: v1Job.applicationType === 'INTERNAL' ? 'demo' : 'external',
+              applicationType: v1Job.applicationType,
+              screeningQuestions: v1Job.screeningQuestions || [],
               createdAt: v1Job.firstSeenAt || new Date().toISOString()
             });
           }

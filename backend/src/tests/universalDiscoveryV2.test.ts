@@ -9,6 +9,11 @@ import { AdapterRegistry } from '../universalDiscovery/adapterRegistry.js';
 import { UniversalDiscoveryOrchestrator } from '../universalDiscovery/universalDiscoveryOrchestrator.js';
 import { setupMockDiscoveryNetwork, restoreMockDiscoveryNetwork } from './helpers/mockDiscoveryNetwork.js';
 
+// Live Diagnostic tests hit real third-party career sites: their inventory
+// and markup change without notice (e.g. Publicis count, Virtusa discovery),
+// so they must not gate CI. Run them explicitly with RUN_LIVE_DIAGNOSTICS=1.
+const liveIt = process.env.RUN_LIVE_DIAGNOSTICS === '1' ? it : it.skip;
+
 describe('Universal Job Discovery Engine V2 Test Suite', () => {
   before(() => {
     setupMockDiscoveryNetwork();
@@ -133,7 +138,7 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
   });
 
   // 7. Live Diagnostic Test: Bahwan CyberTek on RippleHire
-  it('Live Diagnostic: Bahwan CyberTek RippleHire portal discovers real public jobs', async () => {
+  liveIt('Live Diagnostic: Bahwan CyberTek RippleHire portal discovers real public jobs', async () => {
     const url = 'https://bahwancybertek.ripplehire.com/candidate/?token=ncskoGgjoqYnuqre7tUl&source=CAREERSITE#list';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
 
@@ -151,7 +156,7 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
   });
 
   // 8. Live Diagnostic Test: Synechron
-  it('Live Diagnostic: Synechron careers URL discovers jobs without regression', async () => {
+  liveIt('Live Diagnostic: Synechron careers URL discovers jobs without regression', async () => {
     const url = 'https://www.synechron.com/careers';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
 
@@ -160,7 +165,7 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
   });
 
   // 9. Live Diagnostic Test: Publicis Sapient Global Inventory
-  it('Live Diagnostic: Publicis Sapient discovers COMPLETE global job inventory with multiple countries', async () => {
+  liveIt('Live Diagnostic: Publicis Sapient discovers COMPLETE global job inventory with multiple countries', async () => {
     // Tests both the default URL and a regional parameter URL to ensure ingestion is always global
     const url = 'https://careers.publicissapient.com/job-search';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
@@ -176,7 +181,7 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
   });
 
   // 10. Live Diagnostic Test: Virtusa (Embedded JSON / Phenom)
-  it('Live Diagnostic: Virtusa global careers URL discovers jobs dynamically', async () => {
+  liveIt('Live Diagnostic: Virtusa global careers URL discovers jobs dynamically', async () => {
     const url = 'https://www.virtusa.com/careers/job-search/global/en';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
 
@@ -187,7 +192,7 @@ describe('Universal Job Discovery Engine V2 Test Suite', () => {
   });
 
   // 11. Live Diagnostic Test: Agilysys (Greenhouse client board)
-  it('Live Diagnostic: Agilysys careers portal discovers jobs via Greenhouse adapter', async () => {
+  liveIt('Live Diagnostic: Agilysys careers portal discovers jobs via Greenhouse adapter', async () => {
     const url = 'https://www.agilysys.com/en/careers-join/';
     const result = await UniversalDiscoveryOrchestrator.discover(url);
 

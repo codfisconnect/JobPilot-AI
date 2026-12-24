@@ -158,7 +158,8 @@ describe('Employer Lifecycle, Sorting, Safe Deletion & Org Isolation', () => {
 
     // Org A can list, view detail, and update stage
     const listA = await service.listJobApplications(empA.id, job.id);
-    assert.strictEqual(listA.length, 1);
+    assert.strictEqual(listA.items.length, 1);
+    assert.strictEqual(listA.pagination.total, 1);
     const detailA = await service.getApplicationDetail(empA.id, app.id);
     assert.strictEqual(detailA.id, app.id);
     const updatedA = await service.updateApplicationStage(empA.id, app.id, { stage: EmployerApplicationStage.INTERVIEW });

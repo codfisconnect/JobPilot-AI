@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { CandidateProfile } from "../types/index";
 import { apiClient } from "../api/client";
-import { api } from "../api/index";
 import { useAuth } from './AuthContext';
 
 interface AppContextType {
@@ -177,25 +176,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Fallback for transitional development / prototype
       }
 
-      // 2. Transitional fallback strictly limited to local development mode (never executes in production)
-      if (import.meta.env.DEV && !import.meta.env.PROD) {
-        try {
-          const list = await api.getCandidates();
-          if (Array.isArray(list) && list.length > 0) {
-            setCandidates(list);
-            const savedCandidateId = localStorage.getItem('jobpilot_active_candidate_id');
-            const found = savedCandidateId ? list.find(c => c.id === savedCandidateId) : null;
-            const candidateToSet = found || list[0];
-            setActiveCandidate(candidateToSet);
-            localStorage.setItem('jobpilot_active_candidate_id', candidateToSet.id);
-            return;
-          }
-        } catch {
-          // Dev fallback failed
-        }
-      }
-
-      // In production or when unauthenticated, maintain clean state
+      // No v1 profile (unauthenticated or not a candidate): clean state
       setCandidates([]);
       setActiveCandidate(null);
     } catch (err) {

@@ -15,6 +15,7 @@ import { SubmissionVerificationService } from './submissionVerification.service.
 import { ApplicationRepository } from '../../services/repositories.js';
 import { ApplicationRecord } from '../../types/index.js';
 import { JobAvailabilityService } from '../../services/jobAvailability.service.js';
+import { env } from '../../config/env.js';
 
 export class ApplicationOrchestratorService {
   // Active attempts memory store (indexed by attemptId)
@@ -186,13 +187,15 @@ export class ApplicationOrchestratorService {
         job
       );
 
-      // If provider is explicitly unsupported, transition gracefully to REDIRECTED_TO_EMPLOYER
-      if (provider.providerName === 'UNSUPPORTED') {
+      // Auto-submit providers are not real integrations yet: with
+      // AUTO_APPLY_ENABLED off (default) every external job is an honest
+      // handoff — READY_TO_APPLY + employer URL, never APPLIED/confirmed.
+      if (!env.AUTO_APPLY_ENABLED || provider.providerName === 'UNSUPPORTED') {
         attempt.state = 'REDIRECTED_TO_EMPLOYER';
         attempt.statusUpdates.push({
           id: '4',
           step: 'EXTERNAL_REDIRECT',
-          label: 'Application initiated — Redirected to employer portal',
+          label: 'Ready to apply on the employer portal — Pilot Mama has not submitted for you',
           status: 'completed',
           timestamp: now()
         });
@@ -280,7 +283,9 @@ export class ApplicationOrchestratorService {
         }
 
         attempt.submissionResult = {
-          confirmationNumber: `EXT-${appRecord.id.substring(0, 8).toUpperCase()}`,
+          // No confirmation exists until the candidate applies on the
+          // employer portal; never invent one.
+          confirmationNumber: '',
           submittedAt: now(),
           employerUrl: resolvedTargetUrl || job.applicationUrl || job.sourceUrl,
           provider: 'EXTERNAL_REDIRECT',

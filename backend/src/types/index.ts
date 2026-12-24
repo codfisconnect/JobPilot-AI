@@ -142,6 +142,7 @@ export interface CandidateProfile {
 
 export interface JobDescription {
   id: string;
+  ownerUserId?: string | null;
   role: string;
   company: string;
   location: string;

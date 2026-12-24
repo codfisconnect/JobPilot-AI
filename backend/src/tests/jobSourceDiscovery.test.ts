@@ -9,6 +9,10 @@ import supertest from 'supertest';
 import { app } from '../server.js';
 import { signAccessToken } from '../utils/jwt.js';
 
+// The Codfis pipeline test hits the live codfis.com site (job count/content
+// can change), so it must not gate CI. Run with RUN_LIVE_DIAGNOSTICS=1.
+const liveIt = process.env.RUN_LIVE_DIAGNOSTICS === '1' ? it : it.skip;
+
 describe('Sprint Job Source Discovery & Universal Onboarding Suite', () => {
   let mockServer: http.Server;
   let serverPort: number;
@@ -304,7 +308,7 @@ describe('Sprint Job Source Discovery & Universal Onboarding Suite', () => {
 
   // 4. Real Codfis 20-Job Fixture Validation
   describe('Codfis Real Fixture & End-to-End Pipeline', () => {
-    it('should discover Codfis JSON API and import jobs using job_code as identity', async () => {
+    liveIt('should discover Codfis JSON API and import jobs using job_code as identity', async () => {
       // Clean any residual Codfis test data to ensure clean isolation
       const codfisComp = await prisma.company.findFirst({ where: { officialDomain: 'codfis.com' } });
       if (codfisComp) {

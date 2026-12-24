@@ -3,6 +3,7 @@ import {
   EmployerRole,
   EmployerJobStatus,
   EmployerApplicationStage,
+  ApplicationStatus,
   JobStatus
 } from '@prisma/client';
 import crypto from 'crypto';
@@ -118,23 +119,12 @@ export class EmployerRepository {
       db.job.count({ where: { organizationId, organizationJobStatus: EmployerJobStatus.CLOSED } })
     ]);
 
-    // Aggregate applicants for all jobs belonging to this org
-    const orgJobs = await db.job.findMany({
-      where: { organizationId },
-      select: { id: true }
-    });
-    const jobIds = orgJobs.map((j) => j.id);
-
-    const totalApplicants = await db.application.count({
-      where: { jobId: { in: jobIds } }
-    });
-
-    const newApplicants = await db.employerApplicationReview.count({
-      where: {
-        application: { jobId: { in: jobIds } },
-        stage: EmployerApplicationStage.NEW
-      }
-    });
+    const [totalApplicants, newApplicants] = await Promise.all([
+      db.application.count({ where: { job: { organizationId } } }),
+      db.employerApplicationReview.count({
+        where: { application: { job: { organizationId } }, stage: EmployerApplicationStage.NEW }
+      })
+    ]);
 
     return {
       jobs: {
@@ -153,22 +143,31 @@ export class EmployerRepository {
   /**
    * List jobs for employer organization
    */
-  async listOrganizationJobs(organizationId: string) {
+  async listOrganizationJobs(organizationId: string, page = 1, pageSize = 50) {
     const db = prisma;
-    const jobs = await db.job.findMany({
-      where: { organizationId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        _count: {
-          select: { applications: true }
+    const safePage = Math.max(1, page || 1);
+    const safeSize = Math.min(100, Math.max(1, pageSize || 50));
+    const [total, jobs] = await Promise.all([
+      db.job.count({ where: { organizationId } }),
+      db.job.findMany({
+        where: { organizationId },
+        orderBy: { createdAt: 'desc' },
+        skip: (safePage - 1) * safeSize,
+        take: safeSize,
+        select: {
+          id: true, companyId: true, title: true, location: true, country: true, city: true,
+          remoteType: true, employmentType: true, salaryMin: true, salaryMax: true,
+          salaryCurrency: true, experienceMin: true, experienceMax: true,
+          status: true, organizationJobStatus: true, createdVia: true,
+          postedAt: true, createdAt: true, updatedAt: true,
+          _count: { select: { applications: true } }
         }
-      }
-    });
-
-    return jobs.map((job) => ({
-      ...job,
-      applicantCount: job._count.applications
-    }));
+      })
+    ]);
+    return {
+      items: jobs.map((job: any) => ({ ...job, applicantCount: job._count.applications })),
+      pagination: { page: safePage, pageSize: safeSize, total, totalPages: Math.ceil(total / safeSize) }
+    };
   }
 
   /**
@@ -198,7 +197,8 @@ export class EmployerRepository {
   async createEmployerJob(
     organizationId: string,
     companyId: string,
-    data: any
+    data: any,
+    createdById?: string
   ) {
     const db = prisma;
     const contentHash = crypto
@@ -230,7 +230,12 @@ export class EmployerRepository {
         experienceMin: data.experienceMin || null,
         experienceMax: data.experienceMax || null,
         contentHash,
-        status: JobStatus.ACTIVE
+        createdById: createdById || null,
+        createdVia: 'EMPLOYER',
+        screeningQuestions: Array.isArray(data.screeningQuestions) ? data.screeningQuestions : [],
+        // Drafts are not candidate-visible; publish flips this to ACTIVE
+        // (see updateJobLifecycleStatus).
+        status: JobStatus.CLOSED
       }
     });
   }
@@ -257,7 +262,8 @@ export class EmployerRepository {
         salaryMax: data.salaryMax,
         salaryCurrency: data.salaryCurrency,
         experienceMin: data.experienceMin,
-        experienceMax: data.experienceMax
+        experienceMax: data.experienceMax,
+        ...(data.screeningQuestions !== undefined ? { screeningQuestions: data.screeningQuestions } : {})
       }
     });
   }
@@ -285,43 +291,52 @@ export class EmployerRepository {
   /**
    * List applicants for a specific organization job
    */
-  async listJobApplications(organizationId: string, jobId: string) {
+  async listJobApplications(organizationId: string, jobId: string, page = 1, pageSize = 50) {
     const db = prisma;
-    return db.application.findMany({
-      where: {
-        jobId,
-        job: { organizationId }
-      },
+    const safePage = Math.max(1, page || 1);
+    const safeSize = Math.min(100, Math.max(1, pageSize || 50));
+    const where = { jobId, job: { organizationId } };
+    const [total, items] = await Promise.all([
+      db.application.count({ where }),
+      db.application.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
+      skip: (safePage - 1) * safeSize,
+      take: safeSize,
       select: {
         id: true,
         status: true,
+        applicationType: true,
         appliedAt: true,
         createdAt: true,
+        customAnswers: true,
         candidateProfile: {
           select: {
             id: true,
+            userId: true,
             fullName: true,
             headline: true,
             location: true,
-            email: true
+            email: true,
+            phone: true
           }
         },
         resumeVersion: {
-          select: {
-            id: true,
-            versionName: true,
-            summary: true,
-            pdfPath: true,
-            structuredContent: true
-          }
+          // Slim list: structuredContent (full parsed resume) only on detail.
+          select: { id: true, versionName: true, summary: true, pdfPath: true }
         },
         reviews: {
           orderBy: { createdAt: 'desc' },
-          take: 1
+          take: 1,
+          select: { id: true, stage: true, notes: true, createdAt: true }
         }
       }
-    });
+      })
+    ]);
+    return {
+      items,
+      pagination: { page: safePage, pageSize: safeSize, total, totalPages: Math.ceil(total / safeSize) }
+    };
   }
 
   /**
@@ -337,20 +352,24 @@ export class EmployerRepository {
       select: {
         id: true,
         status: true,
+        applicationType: true,
         appliedAt: true,
         notesSummary: true,
+        customAnswers: true,
         createdAt: true,
         job: {
           select: {
             id: true,
             title: true,
             location: true,
-            organizationId: true
+            organizationId: true,
+            company: { select: { name: true } }
           }
         },
         candidateProfile: {
           select: {
             id: true,
+            userId: true,
             fullName: true,
             headline: true,
             email: true,
@@ -538,22 +557,65 @@ export class EmployerRepository {
   }
 
   /**
-   * Update or create application review stage/notes
+   * Record an employer review AND sync the candidate-visible status.
+   * Notes-only calls (no stage) keep the current stage and never advance
+   * the pipeline. ARCHIVED is employer-side only (no candidate change).
+   * Returns { review, previousStatus, newStatus, statusChanged }.
    */
   async recordApplicationReview(
     applicationId: string,
     reviewerId: string,
-    data: { stage?: EmployerApplicationStage; rating?: number; notes?: string }
+    data: { stage?: EmployerApplicationStage; rating?: number; notes?: string },
+    candidateStatus?: ApplicationStatus | null
   ) {
     const db = prisma;
-    return db.employerApplicationReview.create({
-      data: {
-        applicationId,
-        reviewerId,
-        stage: data.stage || EmployerApplicationStage.SCREENING,
-        rating: data.rating,
-        notes: data.notes
+    return db.$transaction(async (tx: any) => {
+      const application = await tx.application.findUnique({ where: { id: applicationId } });
+      if (!application) throw new Error('Application not found');
+
+      let stage = data.stage;
+      if (!stage) {
+        const latest = await tx.employerApplicationReview.findFirst({
+          where: { applicationId },
+          orderBy: { createdAt: 'desc' }
+        });
+        stage = latest?.stage || EmployerApplicationStage.NEW;
       }
+
+      const review = await tx.employerApplicationReview.create({
+        data: {
+          applicationId,
+          reviewerId,
+          stage,
+          rating: data.rating,
+          notes: data.notes
+        }
+      });
+
+      const previousStatus: ApplicationStatus = application.status;
+      const newStatus = candidateStatus ?? previousStatus;
+      const statusChanged = Boolean(candidateStatus) && candidateStatus !== previousStatus;
+
+      if (statusChanged) {
+        await tx.application.update({
+          where: { id: applicationId },
+          data: { status: newStatus }
+        });
+        await tx.applicationStatusHistory.create({
+          data: {
+            applicationId,
+            previousStatus,
+            newStatus,
+            reason: `Employer stage: ${stage}`,
+            actorUserId: reviewerId,
+            actorRole: 'EMPLOYER'
+          }
+        });
+      }
+
+      // Backward-compatible shape: review fields (id/rating/notes/stage) at top
+      // level, plus candidate-status transition info for P1 tracking.
+      return { ...review, review, stage, previousStatus, newStatus, statusChanged };
     });
   }
 }

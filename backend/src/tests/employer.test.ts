@@ -193,8 +193,10 @@ test('Sprint 8: Employer Platform & Tenant Isolation Test Suite', async (t) => {
   });
 
   await t.test('7. Org A sees applicant in their pipeline with submitted ResumeVersion', async () => {
-    const applicants = await service.listJobApplications(userOrgA.id, jobAId);
+    const { items: applicants, pagination } = await service.listJobApplications(userOrgA.id, jobAId);
+    assert.equal(pagination.total, 1);
     assert.equal(applicants.length, 1);
+    assert.equal((applicants[0].resumeVersion as any)?.structuredContent, undefined);
     assert.equal(applicants[0].id, appAId);
     assert.equal(applicants[0].candidateProfile.fullName, 'Test Applicant');
     assert.equal(applicants[0].resumeVersion?.versionName, 'Sprint 8 Tailored Version');

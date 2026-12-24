@@ -8,8 +8,57 @@ import {
 import {
   EmployerRole,
   EmployerJobStatus,
-  EmployerApplicationStage
+  EmployerApplicationStage,
+  ApplicationStatus,
+  OrgVerificationStatus
 } from '@prisma/client';
+import { env } from '../../config/env.js';
+import { NotificationService } from '../../services/notification.service.js';
+
+/** Employer pipeline stage -> candidate-visible application status. */
+export const EMPLOYER_STAGE_TO_CANDIDATE_STATUS: Record<EmployerApplicationStage, ApplicationStatus | null> = {
+  [EmployerApplicationStage.NEW]: ApplicationStatus.APPLIED,
+  [EmployerApplicationStage.SCREENING]: ApplicationStatus.SHORTLISTED,
+  [EmployerApplicationStage.INTERVIEW]: ApplicationStatus.HR_SCREEN,
+  [EmployerApplicationStage.OFFER]: ApplicationStatus.OFFER,
+  [EmployerApplicationStage.HIRED]: ApplicationStatus.HIRED,
+  [EmployerApplicationStage.REJECTED]: ApplicationStatus.REJECTED,
+  // Archiving is employer-side housekeeping; candidate status is unchanged.
+  [EmployerApplicationStage.ARCHIVED]: null
+};
+
+const STATUS_RANK: Record<string, number> = {
+  VIEWED: 1, SAVED: 2, READY_TO_APPLY: 3, APPLIED: 4, SHORTLISTED: 5,
+  ASSESSMENT: 6, HR_SCREEN: 6, TECHNICAL: 6, FINAL_ROUND: 7, OFFER: 8, HIRED: 9
+};
+
+export function resolveEmployerStageTransition(
+  current: ApplicationStatus,
+  stage: EmployerApplicationStage
+): ApplicationStatus | null {
+  const target = EMPLOYER_STAGE_TO_CANDIDATE_STATUS[stage];
+  if (!target || target === current) return null;
+  if (current === ApplicationStatus.HIRED) {
+    throw new BadRequestError('Application is already HIRED and cannot move to another stage');
+  }
+  if (target === ApplicationStatus.REJECTED) return target;
+  if (current === ApplicationStatus.REJECTED || current === ApplicationStatus.WITHDRAWN) {
+    throw new BadRequestError(`Application is ${current} and cannot be moved by the employer`);
+  }
+  if ((STATUS_RANK[target] ?? 0) < (STATUS_RANK[current] ?? 0)) {
+    throw new BadRequestError(`Cannot move application backwards from ${current} to ${target}`);
+  }
+  return target;
+}
+
+const CANDIDATE_STATUS_LABEL: Record<string, string> = {
+  APPLIED: 'Applied',
+  SHORTLISTED: 'Shortlisted',
+  HR_SCREEN: 'Called for interview',
+  OFFER: 'Offer received',
+  HIRED: 'Hired',
+  REJECTED: 'Not selected'
+};
 import type {
   CreateOrganizationInput,
   CreateEmployerJobInput,
@@ -86,9 +135,9 @@ export class EmployerService {
   /**
    * List jobs for organization
    */
-  async listJobs(userId: string) {
+  async listJobs(userId: string, page = 1, pageSize = 50) {
     const member = await this.requireEmployerContext(userId);
-    return this.repo.listOrganizationJobs(member.organizationId);
+    return this.repo.listOrganizationJobs(member.organizationId, page, pageSize);
   }
 
   /**
@@ -101,7 +150,7 @@ export class EmployerService {
       throw new ValidationError('Organization must have an attached company profile to create jobs');
     }
 
-    return this.repo.createEmployerJob(member.organizationId, org.companyId, input);
+    return this.repo.createEmployerJob(member.organizationId, org.companyId, input, userId);
   }
 
   /**
@@ -134,9 +183,19 @@ export class EmployerService {
    */
   async updateJobStatus(userId: string, jobId: string, status: EmployerJobStatus) {
     const member = await this.requireEmployerContext(userId);
+    // Publishing/pausing/closing is restricted to OWNER/ADMIN members.
+    if (member.role !== EmployerRole.OWNER && member.role !== EmployerRole.ADMIN) {
+      throw new ForbiddenError('Only organization owners and admins can publish, pause, or close jobs');
+    }
     const job = await this.repo.findOrganizationJob(member.organizationId, jobId);
     if (!job) {
       throw new NotFoundError('Job not found in your organization');
+    }
+    if (status === EmployerJobStatus.PUBLISHED && env.REQUIRE_EMPLOYER_VERIFICATION) {
+      const org = await this.repo.findOrganizationById(member.organizationId);
+      if (!org || org.verificationStatus !== OrgVerificationStatus.VERIFIED) {
+        throw new ForbiddenError('Your organization must be verified by Pilot Mama before publishing jobs');
+      }
     }
 
     const updatedJob = await this.repo.updateJobLifecycleStatus(member.organizationId, jobId, status);
@@ -218,14 +277,14 @@ export class EmployerService {
   /**
    * List applicants for a specific organization job
    */
-  async listJobApplications(userId: string, jobId: string) {
+  async listJobApplications(userId: string, jobId: string, page = 1, pageSize = 50) {
     const member = await this.requireEmployerContext(userId);
     const job = await this.repo.findOrganizationJob(member.organizationId, jobId);
     if (!job) {
       throw new NotFoundError('Job not found in your organization');
     }
 
-    return this.repo.listJobApplications(member.organizationId, jobId);
+    return this.repo.listJobApplications(member.organizationId, jobId, page, pageSize);
   }
 
   /**
@@ -254,7 +313,35 @@ export class EmployerService {
       throw new NotFoundError('Application not found or unauthorized');
     }
 
-    return this.repo.recordApplicationReview(applicationId, userId, data);
+    const candidateStatus = resolveEmployerStageTransition(application.status, data.stage);
+    const result = await this.repo.recordApplicationReview(applicationId, userId, data, candidateStatus);
+
+    if (result.statusChanged) {
+      const label = CANDIDATE_STATUS_LABEL[result.newStatus] || result.newStatus;
+      const jobTitle = (application as any).job?.title || 'the role';
+      const companyName = (application as any).job?.company?.name || 'the employer';
+      const candidateUserId = (application as any).candidateProfile?.userId;
+      if (candidateUserId) {
+        await NotificationService.notifyUser({
+          userId: candidateUserId,
+          type: 'APPLICATION_STATUS',
+          title: `Application update: ${label}`,
+          body: `Your application for ${jobTitle} at ${companyName} is now: ${label}.`,
+          applicationId,
+          jobId: (application as any).job?.id,
+          email: (application as any).candidateProfile?.email
+            ? {
+                to: (application as any).candidateProfile.email,
+                subject: `Pilot Mama: application update — ${label}`,
+                html: `<p>Your application for <strong>${jobTitle}</strong> at <strong>${companyName}</strong> is now: <strong>${label}</strong>.</p><p>Track it in Pilot Mama.</p>`,
+                text: `Your application for ${jobTitle} at ${companyName} is now: ${label}. Track it in Pilot Mama.`
+              }
+            : undefined
+        }).catch(() => undefined); // notification failure must not fail the stage change
+      }
+    }
+
+    return result;
   }
 
   /**
@@ -274,7 +361,7 @@ export class EmployerService {
     return this.repo.recordApplicationReview(applicationId, userId, {
       notes: data.notes,
       rating: data.rating
-    });
+    }, null);
   }
 
   /**
@@ -299,21 +386,38 @@ export class EmployerService {
     // 2. Update employer organization careers URL
     await this.repo.updateCareersUrl(member.organizationId, careersUrl);
 
-    // 3. Link discovered jobs to this EmployerOrganization
-    if (org.companyId || onboardResult.companyId) {
-      const companyId = org.companyId || onboardResult.companyId;
-      await prisma.job.updateMany({
-        where: { companyId },
-        data: {
-          organizationId: member.organizationId,
-          organizationJobStatus: 'PUBLISHED'
+    // 3. Ownership-safe scoping: connecting a careers URL must NOT claim
+    // every ingested job of that company as this organisation's internal
+    // postings. Discovered jobs stay external (Source 1) and candidate-
+    // visible as before. We only link the organisation to the discovered
+    // company when ownership is already established (org already linked to
+    // that company, or the careers hostname matches the org domain).
+    let companyLinked = false;
+    let ownershipNote = 'Jobs imported as external listings; organisation ownership of this company is pending verification, so no jobs were claimed as internal postings.';
+    try {
+      const host = new URL(careersUrl).hostname.replace(/^www\./, '').toLowerCase();
+      const orgDomain = (org.domain || '').replace(/^www\./, '').toLowerCase();
+      const domainMatches = Boolean(orgDomain) && (host === orgDomain || host.endsWith(`.${orgDomain}`));
+      if (onboardResult.companyId && (org.companyId === onboardResult.companyId || domainMatches)) {
+        if (!org.companyId) {
+          await prisma.employerOrganization.update({
+            where: { id: member.organizationId },
+            data: { companyId: onboardResult.companyId }
+          });
         }
-      });
+        companyLinked = true;
+        ownershipNote = 'Company linked to your organisation based on domain match. Imported jobs remain external listings; post roles directly for internal applications.';
+      }
+    } catch {
+      // URL already validated upstream; keep the safe default above.
     }
 
     return {
       organizationId: member.organizationId,
       careersUrl,
+      companyLinked,
+      claimedJobs: 0,
+      ownershipNote,
       discovery: onboardResult.discovery,
       onboardResult
     };

@@ -1,4 +1,5 @@
 import type { User, AuthResponse, RegisterResponse, OtpResponse, ApiError } from '../types/auth';
+import { API_V1_BASE } from './config';
 import type { CanonicalJob } from '../types/job.types';
 import type {
   AdminCandidateItem,
@@ -23,15 +24,33 @@ export interface PaginatedResponse<T> {
   pagination: ApiResponsePagination;
 }
 
-const CLOUD_RUN_PROD_API = 'https://pilotmama-api-318878936821.asia-south1.run.app/api/v1';
-
-const API_V1_BASE = (import.meta.env?.VITE_API_URL) || (import.meta.env?.PROD ? CLOUD_RUN_PROD_API : '/api/v1');
 
 export class ApiClient {
-  private accessToken: string | null = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_access_token') : null;
-  private refreshTokenVal: string | null = typeof window !== 'undefined' ? localStorage.getItem('pilotmama_refresh_token') : null;
+  // Access token lives in memory only. The refresh token is never exposed to
+  // JS: it travels solely in the backend's httpOnly cookie (credentials:
+  // 'include' on every request), and session restore on reload goes through
+  // POST /auth/refresh. Legacy localStorage tokens are purged on startup.
+  private accessToken: string | null = null;
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('pilotmama_access_token');
+      localStorage.removeItem('pilotmama_refresh_token');
+    }
+  }
   private memoryCache = new Map<string, { data: any; expiry: number }>();
   private inflightRequests = new Map<string, Promise<any>>();
+  private static readonly MAX_CACHE_ENTRIES = 50;
+  /** Bounded LRU-ish cache: refresh recency, evict oldest beyond cap. */
+  private setCache(key: string, data: any, ttlMs: number) {
+    this.memoryCache.delete(key);
+    this.memoryCache.set(key, { data, expiry: Date.now() + ttlMs });
+    while (this.memoryCache.size > ApiClient.MAX_CACHE_ENTRIES) {
+      const oldest = this.memoryCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.memoryCache.delete(oldest);
+    }
+  }
   private onUserRefreshedCallbacks: Array<(user: User) => void> = [];
   private onAuthClearedCallbacks: Array<() => void> = [];
 
@@ -73,40 +92,15 @@ export class ApiClient {
     this.accessToken = token;
     this.memoryCache.clear();
     this.inflightRequests.clear();
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('pilotmama_access_token', token);
-      } else {
-        localStorage.removeItem('pilotmama_access_token');
-        localStorage.removeItem('pilotmama_refresh_token');
-        this.refreshTokenVal = null;
-      }
+    if (!token && typeof window !== 'undefined') {
+      // Purge any legacy persisted tokens from older builds.
+      localStorage.removeItem('pilotmama_access_token');
+      localStorage.removeItem('pilotmama_refresh_token');
     }
   }
 
   getToken(): string | null {
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
     return this.accessToken;
-  }
-
-  setRefreshToken(token: string | null) {
-    this.refreshTokenVal = token;
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('pilotmama_refresh_token', token);
-      } else {
-        localStorage.removeItem('pilotmama_refresh_token');
-      }
-    }
-  }
-
-  getRefreshToken(): string | null {
-    if (!this.refreshTokenVal && typeof window !== 'undefined') {
-      this.refreshTokenVal = localStorage.getItem('pilotmama_refresh_token');
-    }
-    return this.refreshTokenVal;
   }
 
   getApiUrl(): string {
@@ -121,11 +115,6 @@ export class ApiClient {
       } catch {
         // Refresh failed, proceed to try request or handle 401
       }
-    }
-
-    // Sync latest token from storage if not in memory
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const headers = new Headers(options.headers || {});
@@ -180,10 +169,6 @@ export class ApiClient {
       }
     }
 
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
-
     const headers = new Headers(options.headers || {});
     headers.set('Content-Type', 'application/json');
 
@@ -236,11 +221,6 @@ export class ApiClient {
       } catch {
         // Refresh failed, proceed to try request or handle 401
       }
-    }
-
-    // Sync latest token from storage if not in memory
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const headers = new Headers(options.headers || {});
@@ -328,9 +308,6 @@ export class ApiClient {
     if (res.accessToken) {
       this.setToken(res.accessToken);
     }
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -356,9 +333,6 @@ export class ApiClient {
     if (res?.accessToken) {
       this.setToken(res.accessToken);
     }
-    if (res?.refreshToken) {
-      this.setRefreshToken(res.refreshToken);
-    }
     return res;
   }
 
@@ -380,9 +354,6 @@ export class ApiClient {
       body: JSON.stringify(body)
     });
     this.setToken(res.accessToken);
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -393,9 +364,6 @@ export class ApiClient {
       body: JSON.stringify(body)
     });
     this.setToken(res.accessToken);
-    if ((res as any).refreshToken) {
-      this.setRefreshToken((res as any).refreshToken);
-    }
     return res;
   }
 
@@ -407,21 +375,13 @@ export class ApiClient {
       return this.refreshPromise;
     }
 
-    const fallbackRefreshToken = this.getRefreshToken();
-    const reqOptions: RequestInit = { method: 'POST' };
-    if (fallbackRefreshToken) {
-      reqOptions.headers = { 'Content-Type': 'application/json' };
-      reqOptions.body = JSON.stringify({ refreshToken: fallbackRefreshToken });
-    }
-
-    this.refreshPromise = this.request<AuthResponse>('/auth/refresh', reqOptions)
+    // Cookie-only refresh: the httpOnly pm_refresh_token cookie is sent via
+    // credentials: 'include' in request(); no token in the request body.
+    this.refreshPromise = this.request<AuthResponse>('/auth/refresh', { method: 'POST' })
       .then(res => {
         const data = (res as any)?.data || res;
         if (data.accessToken) {
           this.setToken(data.accessToken);
-        }
-        if ((data as any).refreshToken) {
-          this.setRefreshToken((data as any).refreshToken);
         }
         if (data.user) {
           this.notifyUserRefreshed(data.user);
@@ -451,6 +411,11 @@ export class ApiClient {
     return res.user;
   }
 
+  /** Short-lived, single-scope token for the browser extension (7 days). */
+  async createExtensionToken(): Promise<{ token: string; scope: string; expiresAt: string }> {
+    return this.request('/auth/extension-token', { method: 'POST' });
+  }
+
   async getHealth(): Promise<any> {
     return this.request<any>('/health');
   }
@@ -472,7 +437,7 @@ export class ApiClient {
     const promise = this.request<any>('/candidates/me')
       .then(data => {
         // Cache profile for 30 seconds
-        this.memoryCache.set(cacheKey, { data, expiry: Date.now() + 30000 });
+        this.setCache(cacheKey, data, 30000);
         return data;
       })
       .finally(() => {
@@ -612,10 +577,6 @@ export class ApiClient {
       } catch {}
     }
 
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
-    }
-
     const formData = new FormData();
     formData.append('resume', file);
     if (title) formData.append('title', title);
@@ -654,10 +615,6 @@ export class ApiClient {
       try {
         await this.refreshPromise;
       } catch {}
-    }
-
-    if (!this.accessToken && typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('pilotmama_access_token');
     }
 
     const formData = new FormData();
@@ -763,7 +720,7 @@ export class ApiClient {
     const promise = this.requestPaginated<CanonicalJob>(endpoint)
       .then(res => {
         // Cache canonical job listing for 60 seconds (prevents refetching when navigating between Dashboard and other tabs)
-        this.memoryCache.set(cacheKey, { data: res, expiry: Date.now() + 60000 });
+        this.setCache(cacheKey, res, 60000);
         return res;
       })
       .finally(() => {
@@ -814,7 +771,7 @@ export class ApiClient {
         };
         // Cache recommended jobs for 30s only if results are populated
         if (result.data.length > 0) {
-          this.memoryCache.set(cacheKey, { data: result, expiry: Date.now() + 30000 });
+          this.setCache(cacheKey, result, 30000);
         }
         return result;
       })
@@ -832,6 +789,20 @@ export class ApiClient {
 
   async listCompanies(limit = 100): Promise<any[]> {
     return this.request<any[]>(`/companies?limit=${limit}`);
+  }
+
+  async searchCompanies(params: { q?: string; page?: number; pageSize?: number; hasJobs?: boolean; sort?: string } = {}): Promise<PaginatedResponse<any>> {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    qs.set('page', String(params.page || 1));
+    qs.set('pageSize', String(params.pageSize || 24));
+    if (params.hasJobs) qs.set('hasJobs', 'true');
+    if (params.sort) qs.set('sort', params.sort);
+    return this.requestPaginated<any>(`/companies?${qs.toString()}`);
+  }
+
+  async getCompanyById(id: string): Promise<any> {
+    return this.request<any>(`/companies/${encodeURIComponent(id)}`);
   }
 
   async syncJobs(sourceType?: string): Promise<any> {
@@ -894,6 +865,29 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(data)
     });
+  }
+
+  // P1 three-flows
+  async trackExternal(data: { jobId: string; action: 'VIEWED' | 'CLICKED_LINK' | 'CONFIRMED_APPLIED' | 'APPLY_LATER' | 'REQUEST_EMAIL'; resumeVersionId?: string }): Promise<any> {
+    return this.request<any>('/applications/track-external', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async applyInternal(data: { jobId: string; resumeVersionId?: string; customAnswers?: Record<string, any>; notesSummary?: string }): Promise<any> {
+    return this.request<any>('/applications/apply-internal', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async listNotifications(): Promise<any[]> {
+    return this.request<any[]>('/applications/notifications');
+  }
+
+  async markNotificationRead(id: string): Promise<any> {
+    return this.request<any>(`/applications/notifications/${id}/read`, { method: 'POST' });
   }
 
   async updateApplication(id: string, data: any): Promise<any> {
@@ -1110,12 +1104,19 @@ export class ApiClient {
   }
 
   async getEmployerJobs(): Promise<{ success: boolean; data: any[] }> {
-    return this.request('/employer/jobs');
+    return this.request('/employer/jobs?page=1&pageSize=100');
   }
 
   async createEmployerJob(data: any): Promise<{ success: boolean; data: any }> {
     return this.request('/employer/jobs', {
       method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async updateEmployerJob(jobId: string, data: any): Promise<{ success: boolean; data: any }> {
+    return this.request(`/employer/jobs/${jobId}`, {
+      method: 'PATCH',
       body: JSON.stringify(data)
     });
   }
@@ -1133,7 +1134,7 @@ export class ApiClient {
   }
 
   async getJobApplicants(jobId: string): Promise<{ success: boolean; data: any[] }> {
-    return this.request(`/employer/jobs/${jobId}/applications`);
+    return this.request(`/employer/jobs/${jobId}/applications?page=1&pageSize=100`);
   }
 
   async getApplicantDetail(applicationId: string): Promise<{ success: boolean; data: any }> {
@@ -1287,6 +1288,24 @@ export class ApiClient {
   }
 
 
+  async createAdminJobOnBehalf(data: any): Promise<any> {
+    return this.request<any>('/admin/jobs/on-behalf', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async updateAdminJobOnBehalf(jobId: string, data: any): Promise<any> {
+    return this.request<any>(`/admin/jobs/${jobId}/on-behalf`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async adminJobOnBehalfLifecycle(jobId: string, action: 'publish' | 'pause' | 'close'): Promise<any> {
+    return this.request<any>(`/admin/jobs/${jobId}/on-behalf/${action}`, { method: 'POST' });
+  }
+
   async getAdminPayments(params: { page?: number; pageSize?: number; search?: string; status?: string } = {}): Promise<PaginatedResponse<AdminPaymentItem>> {
     const qs = new URLSearchParams();
     if (params.page) qs.append('page', String(params.page));
@@ -1384,7 +1403,7 @@ export class ApiClient {
   }
 
   async getAdminJobSources(): Promise<any[]> {
-    return this.request<any[]>('/admin/job-sources');
+    return this.request<any[]>('/admin/job-sources?page=1&pageSize=200');
   }
 
   async syncAdminJobSource(id: string): Promise<any> {
