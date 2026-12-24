@@ -80,6 +80,69 @@ export function isStaleIngestedJob(
   return job.status === JobStatus.ACTIVE && job.createdVia === 'INGESTED' && job.lastSeenAt < cutoff;
 }
 
+export type ReconciliationMode = 'prompt' | 'grace' | 'skip';
+
+export interface ReconciliationDecisionInput {
+  /** Discovery completeness: COMPLETE | PARTIAL | UNKNOWN | FAILED | undefined. */
+  completeness?: string | null;
+  /** Raw job records the career page returned this sync. */
+  rawCount: number;
+  /** Jobs kept/stored this sync. */
+  seenCount: number;
+  /** Jobs dropped by the location filter this sync. */
+  filteredOut?: number;
+  /** Authoritative total reported by the source, if any. */
+  expectedJobCount?: number | null;
+  /** ACTIVE ingested jobs this source/company had before this sync. */
+  previousActiveCount: number;
+}
+
+/**
+ * Decide what a source sync may do to jobs missing from it (Salman,
+ * 24 Dec 2026: only active jobs displayed; a position gone from the
+ * career page must not show on Pilot Mama — promptly, not after 14 days).
+ *
+ * - 'prompt': sync is trustworthy and complete enough, so a missing job
+ *   has genuinely left the career page -> expire it now.
+ * - 'skip': sync cannot prove absence (failed/empty/partial, or it
+ *   returned suspiciously few records vs. what the source had, e.g.
+ *   broken pagination) -> touch nothing; a bad sync must never wipe a
+ *   source. Jobs stay until a trustworthy sync or admin action.
+ * There is deliberately no time-grace path here: lastSeenAt age must not
+ * mass-expire a long-unsynced source on its first imperfect re-sync.
+ */
+export function decideReconciliation(input: ReconciliationDecisionInput): { mode: ReconciliationMode; reason: string } {
+  const { completeness, rawCount, seenCount, previousActiveCount } = input;
+  const filteredOut = input.filteredOut || 0;
+  const expected = input.expectedJobCount ?? null;
+
+  if (rawCount <= 0) return { mode: 'skip', reason: 'empty-sync' };
+  if (completeness === 'FAILED') return { mode: 'skip', reason: 'failed-sync' };
+  if (completeness === 'PARTIAL') return { mode: 'skip', reason: 'partial-sync' };
+  if (seenCount <= 0 && filteredOut <= 0) return { mode: 'skip', reason: 'nothing-mapped' };
+
+  if (completeness === 'COMPLETE') {
+    // COMPLETE means discovered >= reported total; double-check anyway.
+    if (expected !== null && expected > 0 && rawCount < expected) {
+      return { mode: 'skip', reason: 'complete-but-below-expected' };
+    }
+    return { mode: 'prompt', reason: 'complete-sync' };
+  }
+
+  // UNKNOWN completeness (no authoritative total): trust absence only when
+  // the sync returned a sane volume vs. the source's previous inventory.
+  // A career page that had 400 jobs and now returns 30 is a broken fetch,
+  // not 370 closures. Small sources: any non-empty sync is sane.
+  const saneFloor = previousActiveCount >= 10 ? Math.ceil(previousActiveCount * 0.5) : 1;
+  if (rawCount < saneFloor) {
+    return { mode: 'skip', reason: `suspiciously-small-sync:${rawCount}<${saneFloor}` };
+  }
+  if (expected !== null && expected > 0 && rawCount < Math.ceil(expected * 0.9)) {
+    return { mode: 'skip', reason: 'below-expected-total' };
+  }
+  return { mode: 'prompt', reason: 'unknown-completeness-sane-volume' };
+}
+
 /** Slim list select: never ship full description/arrays/screening/contentHash in lists. */
 export const jobListSelect = {
   id: true, companyId: true, title: true, location: true, country: true, city: true,
@@ -679,16 +742,30 @@ export class JobRepositoryV1 {
   }
 
   /**
-   * Mark jobs as EXPIRED if not seen within the grace period (e.g. 14 days)
+   * Mark jobs as EXPIRED if not seen within the grace period (e.g. 14 days).
+   *
+   * Scoped to jobs linked to a source created on/after the location-filter
+   * grandfather cutoff. Grandfathered/legacy world jobs (pre-filter source
+   * or no source link) are never aged out by the clock — Salman: whatever
+   * jobs are there, let them be; they expire only when a trustworthy sync
+   * of their own source no longer lists them, or an admin disables/deletes
+   * the source. Employer/staff postings never expire here.
    */
   public static async expireStaleJobs(thresholdDays: number = env.JOB_EXPIRY_GRACE_DAYS): Promise<number> {
     const cutoffDate = new Date(Date.now() - thresholdDays * 24 * 60 * 60 * 1000);
+    const grandfatherBefore = new Date(env.INGESTION_LOCATION_FILTER_GRANDFATHER_BEFORE);
     const result = await prisma.job.updateMany({
       where: {
         status: JobStatus.ACTIVE,
-        // Only ingested jobs go stale; employer/staff postings never expire here.
         createdVia: 'INGESTED',
-        lastSeenAt: { lt: cutoffDate }
+        lastSeenAt: { lt: cutoffDate },
+        jobSource: {
+          createdAt: {
+            gte: Number.isNaN(grandfatherBefore.getTime())
+              ? new Date('2026-12-24T00:00:00.000Z')
+              : grandfatherBefore
+          }
+        }
       },
       data: {
         status: JobStatus.EXPIRED
@@ -708,22 +785,40 @@ export class JobRepositoryV1 {
 
   /**
    * Reconciles missing jobs specifically for a company and sourceType.
-   * NEVER expires jobs from other companies or sources.
-   * Expire only if lastSeenAt is older than thresholdDays.
+   * NEVER expires jobs from other companies or sources, and never touches
+   * employer/staff postings (createdVia must be INGESTED). When jobSourceId
+   * is given, scope is that source plus legacy unlinked ingested jobs of
+   * the same company+sourceType (pre-P2 rows), so old world jobs still
+   * expire when they leave the career page.
+   *
+   * mode 'prompt' (default for sync callers via decideReconciliation):
+   * a missing job expires immediately — it is no longer on the career
+   * page, so it must not display. mode 'grace': legacy behaviour, expire
+   * only if lastSeenAt is older than graceDays. A bare number as the 4th
+   * argument keeps the old grace-days call shape working.
    */
   public static async reconcileSourceJobs(
     companyId: string,
     sourceType: string,
     seenJobIds: string[],
-    thresholdDays = 14
-  ): Promise<{ activeCount: number; expiredCount: number }> {
-    // 1. Find all ACTIVE jobs belonging to this company and sourceType
+    options: number | { jobSourceId?: string | null; mode?: 'prompt' | 'grace'; graceDays?: number } = {}
+  ): Promise<{ activeCount: number; expiredCount: number; previousActiveCount: number }> {
+    const opts = typeof options === 'number' ? { mode: 'grace' as const, graceDays: options } : options;
+    const mode = opts.mode ?? 'prompt';
+    const graceDays = opts.graceDays ?? env.JOB_EXPIRY_GRACE_DAYS;
+
+    const scopeWhere: Prisma.JobWhereInput = {
+      companyId,
+      sourceType: sourceType.toUpperCase(),
+      status: JobStatus.ACTIVE,
+      createdVia: 'INGESTED',
+      ...(opts.jobSourceId
+        ? { OR: [{ jobSourceId: opts.jobSourceId }, { jobSourceId: null }] }
+        : {})
+    };
+
     const activeJobs = await prisma.job.findMany({
-      where: {
-        companyId,
-        sourceType: sourceType.toUpperCase(),
-        status: JobStatus.ACTIVE
-      },
+      where: scopeWhere,
       select: {
         id: true,
         externalJobId: true,
@@ -732,37 +827,47 @@ export class JobRepositoryV1 {
     });
 
     const seenSet = new Set(seenJobIds);
-    const cutoffDate = new Date(Date.now() - thresholdDays * 24 * 60 * 60 * 1000);
+    const cutoffDate = new Date(Date.now() - graceDays * 24 * 60 * 60 * 1000);
+    const missingIds = activeJobs
+      .filter(job => !seenSet.has(job.id))
+      .filter(job => mode === 'prompt' || job.lastSeenAt < cutoffDate)
+      .map(job => job.id);
+    const checkedIds = activeJobs.filter(job => !seenSet.has(job.id)).map(job => job.id);
+
+    if (checkedIds.length > 0) {
+      await prisma.job.updateMany({
+        where: { id: { in: checkedIds } },
+        data: { lastCheckedAt: new Date() }
+      });
+    }
     let expiredCount = 0;
-
-    for (const job of activeJobs) {
-      const isSeen = seenSet.has(job.id);
-      if (!isSeen) {
-        // Missing from current sync! Update lastCheckedAt
-        await prisma.job.update({
-          where: { id: job.id },
-          data: { lastCheckedAt: new Date() }
-        });
-
-        // If lastSeenAt exceeds stale threshold, mark EXPIRED
-        if (job.lastSeenAt < cutoffDate) {
-          await prisma.job.update({
-            where: { id: job.id },
-            data: { status: JobStatus.EXPIRED }
-          });
-          expiredCount++;
-        }
-      }
+    if (missingIds.length > 0) {
+      const result = await prisma.job.updateMany({
+        where: { id: { in: missingIds }, status: JobStatus.ACTIVE },
+        data: { status: JobStatus.EXPIRED }
+      });
+      expiredCount = result.count;
     }
 
-    const currentActiveCount = await prisma.job.count({
+    const currentActiveCount = await prisma.job.count({ where: scopeWhere });
+
+    return { activeCount: currentActiveCount, expiredCount, previousActiveCount: activeJobs.length };
+  }
+
+  /** ACTIVE ingested jobs in a source scope (reconciliation sanity input). */
+  public static async countActiveIngestedJobs(
+    companyId: string,
+    sourceType: string,
+    jobSourceId?: string | null
+  ): Promise<number> {
+    return prisma.job.count({
       where: {
         companyId,
         sourceType: sourceType.toUpperCase(),
-        status: JobStatus.ACTIVE
+        status: JobStatus.ACTIVE,
+        createdVia: 'INGESTED',
+        ...(jobSourceId ? { OR: [{ jobSourceId }, { jobSourceId: null }] } : {})
       }
     });
-
-    return { activeCount: currentActiveCount, expiredCount };
   }
 }

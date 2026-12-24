@@ -268,9 +268,19 @@ describe('Sprint 3: Production Job Discovery + Company/Job Engine Suite', () => 
       });
 
       const staleDate = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+      // Stale expiry is scoped to post-grandfather sources; grandfathered /
+      // legacy unlinked world jobs are never aged out by the clock.
+      const freshSource = await prisma.jobSourceConfiguration.create({
+        data: {
+          companyId: company.id,
+          sourceUrl: 'https://example.com/careers-stale-test',
+          sourceType: 'TEST'
+        }
+      });
       const staleJob = await prisma.job.create({
         data: {
           companyId: company.id,
+          jobSourceId: freshSource.id,
           title: 'Obsolete Test Role',
           description: 'This position was filled weeks ago.',
           sourceType: 'TEST',
@@ -293,6 +303,7 @@ describe('Sprint 3: Production Job Discovery + Company/Job Engine Suite', () => 
 
       // Cleanup
       await prisma.job.delete({ where: { id: staleJob.id } });
+      await prisma.jobSourceConfiguration.delete({ where: { id: freshSource.id } });
     });
   });
 });

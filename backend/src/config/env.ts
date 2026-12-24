@@ -32,6 +32,11 @@ const envSchema = z.object({
   // boards do not flood the site; 'off' ingests every location. A source
   // can override via discoveryMetadata.locationFilter.
   INGESTION_LOCATION_FILTER: z.string().optional().default('chennai').transform(v => (v.trim().toLowerCase() === 'off' ? 'off' : 'chennai')),
+  // Sources created before this instant pre-date the Chennai filter and are
+  // grandfathered (filter OFF): their existing world jobs must not be
+  // deleted/aged out for being non-Chennai (Salman, 24 Dec 2026). Sources
+  // added from this date on (Chennai company batches) keep the filter.
+  INGESTION_LOCATION_FILTER_GRANDFATHER_BEFORE: z.string().optional().default('2026-12-24T00:00:00.000Z'),
   // Optional prototype / integration variables
   GEMINI_API_KEY: z.string().optional(),
   // Razorpay Payment Gateway (Sprint 7)

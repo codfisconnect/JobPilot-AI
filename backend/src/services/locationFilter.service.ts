@@ -19,6 +19,16 @@ import { env } from '../config/env.js';
  * A single source can override via discoveryMetadata.locationFilter.
  * Employer-posted and staff-on-behalf jobs are NOT filtered; this only
  * applies to career-link ingestion.
+ *
+ * Grandfather rule (Salman, 24 Dec 2026): "I do not want to delete the
+ * other world jobs, whatever jobs are there let it be." Sources created
+ * before INGESTION_LOCATION_FILTER_GRANDFATHER_BEFORE (default
+ * 2026-12-24T00:00:00Z, i.e. before the Chennai batches) are exempt —
+ * filter OFF on every re-sync, so their world jobs keep refreshing and
+ * only expire when they genuinely leave the career page. This beats a
+ * baked-in discoveryMetadata.locationFilter='chennai' value, because sync
+ * writes the resolved mode back into metadata. To apply the Chennai
+ * filter to a grandfathered source, re-add it as a new source.
  */
 
 export type LocationFilterMode = 'chennai' | 'off';
@@ -93,6 +103,35 @@ export class LocationFilterService {
       return sourceOverride;
     }
     return this.globalMode();
+  }
+
+  /** Instant before which a source counts as pre-filter / grandfathered. */
+  public static grandfatherBefore(): Date {
+    const parsed = new Date(env.INGESTION_LOCATION_FILTER_GRANDFATHER_BEFORE);
+    return Number.isNaN(parsed.getTime())
+      ? new Date('2026-12-24T00:00:00.000Z')
+      : parsed;
+  }
+
+  public static isGrandfatheredSource(sourceCreatedAt?: Date | string | null): boolean {
+    if (!sourceCreatedAt) return false;
+    const created = sourceCreatedAt instanceof Date ? sourceCreatedAt : new Date(sourceCreatedAt);
+    return !Number.isNaN(created.getTime()) && created < this.grandfatherBefore();
+  }
+
+  /**
+   * Mode for one configured source. Grandfathered (pre-filter) sources are
+   * always 'off' so existing world jobs are never filtered/aged out for
+   * being non-Chennai; newer sources use override, else global env.
+   */
+  public static resolveModeForSource(input: {
+    override?: unknown;
+    sourceCreatedAt?: Date | string | null;
+  }): { mode: LocationFilterMode; grandfathered: boolean } {
+    if (this.isGrandfatheredSource(input.sourceCreatedAt)) {
+      return { mode: 'off', grandfathered: true };
+    }
+    return { mode: this.resolveMode(input.override), grandfathered: false };
   }
 
   public static evaluate(

@@ -3,7 +3,7 @@ import { safeFetchUrl } from '../utils/safeFetch.js';
 import { FieldMapperService, DiscoveredFieldMapping } from './fieldMapper.service.js';
 import { AiFieldMapperService } from './aiFieldMapper.service.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
-import { JobRepositoryV1 } from '../repositories/job.repository.js';
+import { JobRepositoryV1, decideReconciliation } from '../repositories/job.repository.js';
 import { JobNormalizationService } from './jobNormalization.service.js';
 import { LocationFilterService } from './locationFilter.service.js';
 import { prisma } from '../database/prisma.js';
@@ -434,17 +434,30 @@ export class JobSourceDiscoveryService {
 
     const seenJobIds: string[] = [];
 
-    // Ingestion location filter: per-source override stored in
-    // discoveryMetadata.locationFilter, else global env default (chennai).
+    // Ingestion location filter: grandfathered pre-filter sources are OFF
+    // (existing world jobs let be); newer sources use per-source override
+    // in discoveryMetadata.locationFilter, else global env (chennai).
     let sourceLocationFilterOverride: unknown;
+    let sourceCreatedAt: Date | null = null;
+    let existingDiscoveryMetadata: Record<string, unknown> = {};
     try {
       const existingConfig = await prisma.jobSourceConfiguration.findUnique({
         where: { id: configId },
-        select: { discoveryMetadata: true }
+        select: { discoveryMetadata: true, createdAt: true }
       });
-      sourceLocationFilterOverride = (existingConfig?.discoveryMetadata as any)?.locationFilter;
+      existingDiscoveryMetadata = (existingConfig?.discoveryMetadata as any) || {};
+      sourceLocationFilterOverride = existingDiscoveryMetadata.locationFilter;
+      sourceCreatedAt = existingConfig?.createdAt ?? null;
     } catch { /* fall back to global mode */ }
-    const locationFilterMode = LocationFilterService.resolveMode(sourceLocationFilterOverride);
+    const { mode: locationFilterMode, grandfathered: locationFilterGrandfathered } =
+      LocationFilterService.resolveModeForSource({
+        override: sourceLocationFilterOverride,
+        sourceCreatedAt
+      });
+    // Inventory before this sync, for reconciliation sanity checks.
+    const previousActiveCount = await JobRepositoryV1.countActiveIngestedJobs(
+      company.id, discovery.detectedType, configId
+    ).catch(() => 0);
 
     for (const rawItem of rawRecords) {
       try {
@@ -542,9 +555,10 @@ export class JobSourceDiscoveryService {
 
         const normalized = JobNormalizationService.normalize(mapped);
 
-        // Chennai-focus location filter: drop non-Chennai/TN/Remote-India
+        // Chennai-focus location filter (new sources only; grandfathered
+        // sources resolve to 'off' above): drop non-Chennai/TN/Remote-India
         // jobs before they are stored. Filtered jobs are not in seenJobIds,
-        // so previously ingested copies age out via source reconciliation.
+        // so previously ingested copies expire via source reconciliation.
         const locationDecision = LocationFilterService.evaluate(normalized, locationFilterMode);
         if (!locationDecision.keep) {
           outcome.filteredOut = (outcome.filteredOut || 0) + 1;
@@ -565,22 +579,31 @@ export class JobSourceDiscoveryService {
       }
     }
 
-    // 5. Source-Specific Job Reconciliation (Mark missing jobs checked, expire if past 14-day threshold)
-    // CRITICAL: If discovery is PARTIAL or seenJobIds is empty, never expire missing jobs as removed!
-    // Also reconcile when every discovered job was location-filtered out:
-    // discovery succeeded, so previously ingested non-Chennai jobs should
-    // age out instead of staying live forever.
-    if (discovery.completeness !== 'PARTIAL' && (seenJobIds.length > 0 || ((outcome.filteredOut || 0) > 0 && rawRecords.length > 0))) {
+    // 5. Source-Specific Job Reconciliation — active jobs only.
+    // A job missing from a trustworthy, complete-enough sync has left the
+    // career page, so it expires promptly (not after a 14-day grace).
+    // A failed/empty/partial/suspiciously-small sync proves nothing and
+    // must never wipe the source. See decideReconciliation.
+    const reconciliation = decideReconciliation({
+      completeness: discovery.completeness,
+      rawCount: rawRecords.length,
+      seenCount: seenJobIds.length,
+      filteredOut: outcome.filteredOut || 0,
+      expectedJobCount: discovery.expectedJobCount ?? null,
+      previousActiveCount
+    });
+    if (reconciliation.mode === 'prompt') {
       const { expiredCount } = await JobRepositoryV1.reconcileSourceJobs(
         company.id,
         discovery.detectedType,
         seenJobIds,
-        14
+        { jobSourceId: configId, mode: 'prompt' }
       );
       outcome.expired = expiredCount;
+      logger.info(`[JobSourceDiscoveryService] Reconciliation (${reconciliation.reason}): expired ${expiredCount} missing jobs for ${discovery.companyName}.`);
     } else {
       outcome.expired = 0;
-      logger.info(`[JobSourceDiscoveryService] Discovery is ${discovery.completeness || 'EMPTY'} (${seenJobIds.length} seen); skipping job expiration reconciliation to protect existing inventory.`);
+      logger.info(`[JobSourceDiscoveryService] Skipping expiration reconciliation (${reconciliation.reason}; completeness=${discovery.completeness || 'EMPTY'}, raw=${rawRecords.length}, seen=${seenJobIds.length}, previousActive=${previousActiveCount}) to protect existing inventory.`);
     }
 
     // 6. Update health and stats on CompanySource & JobSourceConfiguration
@@ -605,6 +628,7 @@ export class JobSourceDiscoveryService {
         syncInProgress: false,
         syncLockToken: null,
         discoveryMetadata: {
+          ...existingDiscoveryMetadata,
           lastSyncAt: new Date().toISOString(),
           jobCount: rawRecords.length,
           expectedJobCount: discovery.expectedJobCount ?? null,
@@ -612,8 +636,10 @@ export class JobSourceDiscoveryService {
           detectedType: discovery.detectedType,
           atsType: discovery.atsType ?? null,
           strategy: discovery.strategy ?? null,
-          locationFilter: sourceLocationFilterOverride ?? locationFilterMode,
+          locationFilter: locationFilterMode,
+          locationFilterGrandfathered,
           filteredOutByLocation: outcome.filteredOut || 0,
+          reconciliation: reconciliation.reason,
           paginationSupported: discovery.paginationSupported ?? true,
           paginationConfig: discovery.paginationConfig ?? null
         }
