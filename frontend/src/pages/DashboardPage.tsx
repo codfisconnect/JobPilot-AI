@@ -60,7 +60,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [externalAppsCount, setExternalAppsCount] = useState<number>(0);
   const [shortlistedCount, setShortlistedCount] = useState<number>(0);
   const [skillGaps, setSkillGaps] = useState<any[]>([]);
+  const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
   const [secondaryLoading, setSecondaryLoading] = useState<boolean>(true);
+  const [supportingLoaded, setSupportingLoaded] = useState<boolean>(false);
 
   // 1. HIGH-PRIORITY: Load Latest Jobs (newest posted first, older at back)
   const loadLatestJobs = useCallback(async () => {
@@ -166,6 +168,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     } finally {
       if (active) {
         setSecondaryLoading(false);
+        setSupportingLoaded(true);
       }
     }
 
@@ -173,6 +176,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       active = false;
     };
   }, [latestJobs]);
+
+  // Recommended-for-you loads after latest; it sits below the latest feed.
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.getRecommendedJobs({ page: 1, pageSize: 4 })
+      .then((res: any) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        setRecommendedJobs(list);
+      })
+      .catch(() => { if (!cancelled) setRecommendedJobs([]); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   // Trigger high-priority latest jobs on mount
   useEffect(() => {
@@ -197,7 +213,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const completeness = Math.min(100, completionPoints);
 
   const candidateName = user?.candidateProfile?.fullName?.trim() || profile?.fullName?.trim() || activeCandidate?.name?.trim() || 'Candidate';
+  const firstName = (() => {
+    const first = candidateName.split(/\s+/)[0] || 'Candidate';
+    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+  })();
+  const totalApplications = internalAppsCount + externalAppsCount || appStats.APPLIED;
   const masterResume = resumes.find(r => r.isMaster) || resumes[0];
+  const needsAction = supportingLoaded && (!masterResume || completeness < 100);
 
   const formatRelativeDate = (dateStr?: string) => {
     if (!dateStr) return 'Recently posted';
@@ -212,13 +234,73 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     return 'Posted 1mo+ ago';
   };
 
+  const renderJobCard = (job: any) => (
+              <div key={job.id} className="bento-job-card" onClick={() => onNavigate('jobs', job.id)}>
+                <div className="bento-job-card-top">
+                  <div className="bento-job-company-badge">
+                    <span className="bento-job-company">
+                      {job.company?.name || 'Verified Company'}
+                    </span>
+                  </div>
+                  <Badge variant="indigo" size="sm">
+                    {formatRelativeDate(job.postedAt || job.firstSeenAt)}
+                  </Badge>
+                </div>
+
+                <h3 className="bento-job-title" title={job.title}>
+                  {job.title}
+                </h3>
+
+                <div className="bento-job-meta">
+                  <span className="bento-meta-item">
+                    <MapPin size={12} />
+                    <span className="bento-meta-text">{job.location || job.city || 'Remote'}</span>
+                  </span>
+                  <span className="bento-meta-item">
+                    <Briefcase size={12} />
+                    <span className="bento-meta-text">{job.remoteType ? job.remoteType.replace('_', ' ') : 'Flexible'}</span>
+                  </span>
+                  <span className="bento-meta-item">
+                    <Clock size={12} />
+                    <span className="bento-meta-text">{job.employmentType ? job.employmentType.replace('_', ' ') : 'Full Time'}</span>
+                  </span>
+                </div>
+
+                <div className="bento-job-card-bottom" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className="bento-job-save-btn"
+                    title="Save Job"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      apiClient.createApplication({ jobId: job.id, status: 'SAVED' })
+                        .then(() => alert('Job saved to your applications!'))
+                        .catch(() => alert('Job already saved.'));
+                    }}
+                  >
+                    <Bookmark size={14} />
+                    <span>Save</span>
+                  </button>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<Send size={14} />}
+                    onClick={() => onNavigate('analysis', job.id)}
+                  >
+                    <span>Apply</span>
+                  </Button>
+                </div>
+              </div>
+  );
+
   return (
     <div className="dashboard-page" style={{ position: 'relative' }}>
       {/* Compact Top Greet & Instant Job Search Bar */}
       <div className="dashboard-top-bar">
         <div className="dash-compact-greeting">
           <span className="dash-greeting-label">Welcome back,</span>
-          <span className="dash-greeting-name">{candidateName}</span>
+          <span className="dash-greeting-name">{firstName}</span>
         </div>
 
         {/* Quick Job Search & Filter Controls */}
@@ -244,66 +326,67 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Real Platform Database Metrics Ribbon */}
-      <div className="dash-metrics-ribbon">
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('profile')}>
-          <span className="metric-pill-label">Profile Completion</span>
-          <span className="metric-pill-value">{completeness}%</span>
-          <span className="metric-pill-sub">{completeness === 100 ? 'All sections complete' : 'Action needed'}</span>
-        </div>
-
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('resumes')}>
-          <span className="metric-pill-label">Resume Status</span>
-          <span className="metric-pill-value" style={{ fontSize: '1rem', color: masterResume ? '#15803d' : '#f59e0b' }}>
-            {masterResume ? 'Active & Ready' : 'Needs Upload'}
+      {/* Compact status strip: 4 small tiles only, so jobs stay in the
+          first screen. Saved / internal / external counts are demoted to
+          the secondary row below (and live on Apps / Saved pages). */}
+      <div className="dash-status-strip">
+        <button type="button" className="dash-status-tile" onClick={() => onNavigate('profile')}>
+          <span className="dash-status-value">{completeness}%</span>
+          <span className="dash-status-label">Profile</span>
+        </button>
+        <button type="button" className="dash-status-tile" onClick={() => onNavigate('resumes')}>
+          <span className="dash-status-value" style={{ color: masterResume ? '#15803d' : '#b45309' }}>
+            {masterResume ? 'Ready' : 'Upload'}
           </span>
-          <span className="metric-pill-sub">{resumes.length} versions tracked</span>
-        </div>
+          <span className="dash-status-label">Resume</span>
+        </button>
+        <button type="button" className="dash-status-tile" onClick={() => onNavigate('applications')}>
+          <span className="dash-status-value">{totalApplications}</span>
+          <span className="dash-status-label">Applications</span>
+        </button>
+        <button type="button" className="dash-status-tile" onClick={() => onNavigate('applications')}>
+          <span className="dash-status-value" style={{ color: '#6d28d9' }}>{shortlistedCount}</span>
+          <span className="dash-status-label">Shortlisted</span>
+        </button>
+      </div>
 
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('jobs')}>
-          <span className="metric-pill-label">Latest Jobs</span>
-          <span className="metric-pill-value">{latestJobs.length}</span>
-          <span className="metric-pill-sub">Newest posted first</span>
+      {/* One clear action when something blocks applying */}
+      {needsAction && (
+        <div className="dash-action-banner">
+          <div className="dash-action-text">
+            <strong>{!masterResume ? 'Upload your resume to apply faster' : 'Complete your profile'}</strong>
+            <span>
+              {!masterResume
+                ? 'Jobs are below — a resume makes applying one tap.'
+                : `Profile is ${completeness}% complete. A full profile gets better matches.`}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="dash-action-btn"
+            onClick={() => onNavigate(!masterResume ? 'resumes' : 'profile')}
+          >
+            {!masterResume ? 'Upload resume' : 'Complete profile'}
+          </button>
         </div>
+      )}
 
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('saved-jobs')}>
-          <span className="metric-pill-label">Saved Jobs</span>
-          <span className="metric-pill-value">{appStats.SAVED}</span>
-          <span className="metric-pill-sub">Bookmarks</span>
-        </div>
-
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
-          <span className="metric-pill-label">Total Applications</span>
-          <span className="metric-pill-value">{internalAppsCount + externalAppsCount || appStats.APPLIED}</span>
-          <span className="metric-pill-sub">Combined tracking</span>
-        </div>
-
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
-          <span className="metric-pill-label">Internal Apps</span>
-          <span className="metric-pill-value" style={{ color: '#15803d' }}>{internalAppsCount}</span>
-          <span className="metric-pill-sub">Direct submissions</span>
-        </div>
-
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
-          <span className="metric-pill-label">External Apps</span>
-          <span className="metric-pill-value" style={{ color: '#1d4ed8' }}>{externalAppsCount}</span>
-          <span className="metric-pill-sub">Company portals</span>
-        </div>
-
-        <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
-          <span className="metric-pill-label">Shortlisted</span>
-          <span className="metric-pill-value" style={{ color: '#6d28d9' }}>{shortlistedCount}</span>
-          <span className="metric-pill-sub">Under review / interview</span>
-        </div>
+      <div className="dash-secondary-row">
+        <button type="button" onClick={() => onNavigate('saved-jobs')}>Saved {appStats.SAVED}</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" onClick={() => onNavigate('applications')}>Internal {internalAppsCount}</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" onClick={() => onNavigate('applications')}>External {externalAppsCount}</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" onClick={() => onNavigate('companies')}>Companies</button>
       </div>
 
       {/* ============================================================== */}
       {/* BENTO GRID ARCHITECTURE (Jobs-First Dominance + Supporting Tiles) */}
       {/* ============================================================== */}
-      <BentoGrid className="dashboard-bento-grid">
-
-        {/* 1. LARGE FEATURE TILE (DOMINANT): Latest Job Opportunities */}
-        <BentoTile size="large" className="bento-tile-jobs-hero">
+      {/* Latest jobs first: immediately after search + compact strip,
+          visible in the first screen on mobile. Supporting tiles follow. */}
+      <section className="bento-tile-jobs-hero dash-latest-section" aria-label="Latest opportunities">
           <div className="bento-jobs-header">
             <div className="bento-jobs-title-wrap">
               <div className="live-indicator-wrap">
@@ -381,65 +464,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           {/* Real Canonical Jobs Bento Grid */}
           {!jobsLoading && !jobsError && latestJobs.length > 0 && (
             <div className="bento-jobs-cards-grid">
-              {latestJobs.map((job) => (
-                <div key={job.id} className="bento-job-card" onClick={() => onNavigate('jobs', job.id)}>
-                  <div className="bento-job-card-top">
-                    <div className="bento-job-company-badge">
-                      <span className="bento-job-company">
-                        {job.company?.name || 'Verified Company'}
-                      </span>
-                    </div>
-                    <Badge variant="indigo" size="sm">
-                      {formatRelativeDate(job.postedAt || job.firstSeenAt)}
-                    </Badge>
-                  </div>
-
-                  <h3 className="bento-job-title" title={job.title}>
-                    {job.title}
-                  </h3>
-
-                  <div className="bento-job-meta">
-                    <span className="bento-meta-item">
-                      <MapPin size={12} />
-                      <span className="bento-meta-text">{job.location || job.city || 'Remote'}</span>
-                    </span>
-                    <span className="bento-meta-item">
-                      <Briefcase size={12} />
-                      <span className="bento-meta-text">{job.remoteType ? job.remoteType.replace('_', ' ') : 'Flexible'}</span>
-                    </span>
-                    <span className="bento-meta-item">
-                      <Clock size={12} />
-                      <span className="bento-meta-text">{job.employmentType ? job.employmentType.replace('_', ' ') : 'Full Time'}</span>
-                    </span>
-                  </div>
-
-                  <div className="bento-job-card-bottom" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className="bento-job-save-btn"
-                      title="Save Job"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        apiClient.createApplication({ jobId: job.id, status: 'SAVED' })
-                          .then(() => alert('Job saved to your applications!'))
-                          .catch(() => alert('Job already saved.'));
-                      }}
-                    >
-                      <Bookmark size={14} />
-                      <span>Save</span>
-                    </button>
-
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon={<Send size={14} />}
-                      onClick={() => onNavigate('analysis', job.id)}
-                    >
-                      <span>Apply</span>
-                    </Button>
-                  </div>
-                </div>
-              ))}
+              {latestJobs.map((job) => renderJobCard(job))}
             </div>
           )}
 
@@ -454,7 +479,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </Button>
             </div>
           )}
-        </BentoTile>
+      </section>
+
+      {/* Recommended for you: below latest, only when we have matches */}
+      {recommendedJobs.length > 0 && (
+        <section className="dash-recommended-section" aria-label="Recommended for you">
+          <div className="bento-jobs-header">
+            <div className="bento-jobs-title-wrap">
+              <h2 className="bento-section-title">Recommended for you</h2>
+              <p className="bento-section-sub desktop-only-text">Matched to your profile and skills.</p>
+            </div>
+            <button className="bento-action-link" onClick={() => onNavigate('jobs')}>
+              <span>View all jobs</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          <div className="bento-jobs-cards-grid">
+            {recommendedJobs.map((job) => renderJobCard(job))}
+          </div>
+        </section>
+      )}
+
+      <BentoGrid className="dashboard-bento-grid">
 
         {/* 2. MEDIUM TILE: Profile Readiness */}
         <BentoTile size="medium" hoverable className="bento-tile-profile" onClick={() => onNavigate('profile')}>

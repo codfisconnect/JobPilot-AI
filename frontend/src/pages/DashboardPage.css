@@ -775,3 +775,159 @@
     min-height: auto;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Jobs-first home: compact status strip, action banner, secondary row
+   (replaces the 8 large stat cards that pushed jobs below the fold)
+   -------------------------------------------------------------------------- */
+.dash-status-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.dash-status-tile {
+  background: #ffffff;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md, 10px);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+}
+
+.dash-status-tile:hover {
+  border-color: var(--accent-primary, #4f46e5);
+}
+
+.dash-status-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dash-status-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dash-action-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-primary);
+  border-left: 3px solid #171717;
+  border-radius: var(--radius-md, 10px);
+  padding: 10px 14px;
+}
+
+.dash-action-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dash-action-text strong {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.dash-action-text span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-action-btn {
+  flex-shrink: 0;
+  background: #171717;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-md, 10px);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dash-secondary-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: -6px;
+}
+
+.dash-secondary-row button {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dash-secondary-row button:hover {
+  color: var(--accent-primary, #4f46e5);
+  text-decoration: underline;
+}
+
+.dash-latest-section {
+  border: 1px solid var(--border-subtle);
+}
+
+.dash-recommended-section {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-page {
+    gap: 12px;
+  }
+
+  .dashboard-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .dash-greeting-name {
+    font-size: 1rem;
+  }
+
+  .dash-search-row {
+    max-width: none;
+    width: 100%;
+  }
+
+  .dash-status-value {
+    font-size: 0.9375rem;
+  }
+
+  .dash-recommended-section {
+    padding: 16px 14px;
+  }
+
+  .bento-quick-pills {
+    margin-bottom: 12px;
+  }
+}
