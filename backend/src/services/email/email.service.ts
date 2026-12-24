@@ -106,7 +106,9 @@ export class SmtpEmailProvider implements IEmailProvider {
   }
 
   isConfigured(): boolean {
-    return Boolean(this.host && this.user && this.pass);
+    // BREVO_API_KEY alone is enough: sendEmail falls back to the Brevo
+    // HTTPS API when SMTP credentials are absent (production setup).
+    return Boolean((this.host && this.user && this.pass) || env.BREVO_API_KEY || process.env.BREVO_API_KEY);
   }
 
   async sendEmail(options: EmailOptions): Promise<EmailSendResult> {
