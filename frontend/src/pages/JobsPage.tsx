@@ -324,68 +324,16 @@ export const JobsPage: React.FC<JobsPageProps> = ({
 
   return (
     <div className="jobs-page">
-      {/* Header & Main Controls */}
+      {/* Compact header: title + demoted Add action */}
       <div className="jobs-header-row">
-        <div>
-          <h2 className="jobs-page-title">
-            {activeTab === 'recommended' && !searchQuery.trim() ? 'Personalized Job Discovery' : 'Explore All Opportunities'}
-          </h2>
-          <p className="jobs-page-sub">
-            <span className="desktop-only-text">
-              {activeTab === 'recommended' && !searchQuery.trim()
-                ? 'Opportunities prioritized for your profile, skills, experience, and career goals.'
-                : 'Discover universal opportunities from connected company career sources with verified transparency.'}
-            </span>
-            <span className="mobile-only-text">
-              {activeTab === 'recommended' && !searchQuery.trim()
-                ? 'Curated opportunities matching your profile.'
-                : 'Find verified jobs from trusted company sources.'}
-            </span>
-          </p>
-        </div>
-
-        <div className="jobs-actions-group">
-          {/* Mobile Filter Button */}
-          <button
-            type="button"
-            className="mobile-filter-btn"
-            onClick={() => setIsMobileFilterOpen(true)}
-            aria-label="Open Filter Drawer"
-          >
-            <SlidersHorizontal size={16} />
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span className="mobile-filter-badge">{activeFilterCount}</span>
-            )}
-          </button>
-
-          <Button
-            variant="primary"
-            icon={<Plus size={16} />}
-            onClick={() => setIsAddModalOpen(true)}
-          >
-            Add Target Job
-          </Button>
-        </div>
-      </div>
-
-      {/* Mode Navigation Tabs */}
-      <div className="jobs-nav-tabs">
+        <h2 className="jobs-page-title">Jobs</h2>
         <button
           type="button"
-          className={`jobs-tab-button ${activeTab === 'recommended' && !searchQuery.trim() ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('recommended')}
+          className="jobs-add-target-btn"
+          onClick={() => setIsAddModalOpen(true)}
         >
-          <Sparkles size={16} className="inline mr-1" />
-          <span>Recommended for You</span>
-        </button>
-        <button
-          type="button"
-          className={`jobs-tab-button ${activeTab === 'all' || searchQuery.trim() ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('all')}
-        >
-          <Globe size={16} className="inline mr-1" />
-          <span>All Jobs {searchQuery.trim() ? `(Search: "${searchQuery}")` : ''}</span>
+          <Plus size={14} />
+          <span>Add a job</span>
         </button>
       </div>
 
@@ -503,6 +451,38 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         </div>
       </div>
 
+      {/* Tabs + filters */}
+      <div className="jobs-nav-tabs">
+        <button
+          type="button"
+          className={`jobs-tab-button ${activeTab === 'recommended' && !searchQuery.trim() ? 'active' : ''}`}
+          onClick={() => handleTabSwitch('recommended')}
+        >
+          <Sparkles size={16} className="inline mr-1" />
+          <span>Recommended</span>
+        </button>
+        <button
+          type="button"
+          className={`jobs-tab-button ${activeTab === 'all' || searchQuery.trim() ? 'active' : ''}`}
+          onClick={() => handleTabSwitch('all')}
+        >
+          <Globe size={16} className="inline mr-1" />
+          <span>All Jobs </span>
+        </button>
+              <button
+          type="button"
+          className="mobile-filter-btn jobs-filters-btn"
+          onClick={() => setIsMobileFilterOpen(true)}
+          aria-label="Open filters"
+        >
+          <SlidersHorizontal size={15} />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="mobile-filter-badge">{activeFilterCount}</span>
+          )}
+        </button>
+      </div>
+
       {/* Active Filter Chips Bar */}
       {activeFilterCount > 0 && (
         <div className="active-filter-chips-row">
@@ -546,7 +526,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       {/* Results Header */}
       <div className="jobs-results-meta">
         <span className="results-count-text">
-          Showing <strong>{jobs.length}</strong> of <strong>{Math.max(jobs.length, totalCount)}</strong> opportunities
+          <strong>{Math.max(jobs.length, totalCount)}</strong> jobs
           {error && jobs.length > 0 && (
             <span className="cached-results-badge" style={{ marginLeft: 8, fontSize: '0.75rem', color: '#b45309', fontWeight: 500 }}>
               (Cached results)
@@ -564,7 +544,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       {loading && (
         <div className="jobs-loading-state">
           <RefreshCw size={28} className="animate-spin" />
-          <span>Discovering & validating canonical opportunities...</span>
+          <span>Loading jobs...</span>
         </div>
       )}
 
@@ -894,7 +874,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Add Opportunity for AI Evaluation"
+        title="Add a job"
         maxWidth="lg"
       >
         <div className="add-job-modal-flow">

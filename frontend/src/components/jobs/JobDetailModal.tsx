@@ -22,7 +22,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`${job.title || job.role} • ${job.company?.name || job.company}`}
+      title="Job details"
       maxWidth="xl"
     >
       <NaukriJobDetail job={job} onClose={onClose} onAnalyzeFit={onAnalyzeFit} />

@@ -68,16 +68,13 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
         <div className="job-company-info">
           <Building size={16} className="company-icon" />
           <span className="job-company-name">{job.company?.name || 'Company'}</span>
-          {job.rating && (
+          {job.rating && job.reviewsCount && (
             <span className="job-card-rating" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.75rem', fontWeight: 700, color: '#b45309', marginLeft: '6px' }}>
               ★ {job.rating}
             </span>
           )}
         </div>
         <div className="job-badges-row">
-          <span className={`source-type-badge ${job.applicationType === 'EXTERNAL' ? 'badge-external' : 'badge-internal'}`} style={{ fontSize: '0.6875rem', padding: '2px 7px', borderRadius: '999px', fontWeight: 600 }}>
-            {job.applicationType === 'EXTERNAL' ? 'External' : 'Direct'}
-          </span>
           {job.recommendation && (
             <span className={`recommendation-badge ${job.recommendation.isStrongMatch ? 'badge-strong-match' : 'badge-good-match'}`}>
               <Sparkles size={12} className="inline mr-1" />
@@ -85,27 +82,19 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
             </span>
           )}
           <span className={`remote-badge ${getRemoteBadgeClass(job.remoteType)}`}>
-            {job.remoteType ? job.remoteType.replace('_', ' ') : 'Flexible'}
+            {job.remoteType ? job.remoteType.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'Flexible'}
           </span>
         </div>
       </div>
 
       <h3 className="job-title-heading">{job.title}</h3>
 
-      <p className="job-card-description-excerpt">
-        {job.description && job.description.trim()
-          ? job.description.length > 160
-            ? `${job.description.slice(0, 157)}...`
-            : job.description
-          : 'Job description unavailable'}
-      </p>
-
-      {job.recommendation && job.recommendation.headline && (
-        <div className="job-recommendation-reason">
-          <span className="recommendation-reason-text">
-            💡 {job.recommendation.headline}
-          </span>
-        </div>
+      {job.description && job.description.trim() && (
+        <p className="job-card-description-excerpt">
+          {job.description.length > 120
+            ? `${job.description.slice(0, 117)}...`
+            : job.description}
+        </p>
       )}
 
       <div className="job-meta-details">
@@ -115,15 +104,15 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
         </div>
         <div className="meta-item">
           <Briefcase size={14} />
-          <span>{job.employmentType.replace('_', ' ')}</span>
+          <span>{job.employmentType.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}</span>
         </div>
         {/* Date Transparency: Source Publication Date vs First Discovered Date */}
         <div className="meta-item" title={job.sourcePublishedAt ? 'Original employer publication timestamp' : 'First discovered by Pilot Mama'}>
           {job.sourcePublishedAt ? <Calendar size={14} className="text-primary" /> : <Clock size={14} />}
           <span>
             {job.sourcePublishedAt
-              ? `Posted ${new Date(job.sourcePublishedAt).toLocaleDateString()}`
-              : `Added ${new Date(job.firstDiscoveredAt || job.firstSeenAt).toLocaleDateString()}`}
+              ? `Posted ${new Date(job.sourcePublishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+              : `Added ${new Date(job.firstDiscoveredAt || job.firstSeenAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}
           </span>
         </div>
         {job.salaryMin && (
@@ -136,13 +125,13 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
 
       {job.skills && job.skills.length > 0 && (
         <div className="job-skills-container">
-          {job.skills.slice(0, 4).map(s => (
+          {job.skills.slice(0, 3).map(s => (
             <span key={s.id || s.name} className={`job-skill-chip ${s.type === 'REQUIRED' ? 'skill-required' : ''}`}>
               {s.name}
             </span>
           ))}
-          {job.skills.length > 4 && (
-            <span className="job-skill-chip-more">+{job.skills.length - 4} more</span>
+          {job.skills.length > 3 && (
+            <span className="job-skill-chip-more">+{job.skills.length - 3} more</span>
           )}
         </div>
       )}

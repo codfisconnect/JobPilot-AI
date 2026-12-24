@@ -39,5 +39,5 @@ export function getExternalApplyUrl(job?: JobSourceLike | null): string | null {
  * Consistent apply button label across JobCard, JobDetail, and modals.
  */
 export function getApplyButtonLabel(job?: JobSourceLike | null): string {
-  return isExternalJob(job) ? 'Apply externally' : 'Apply now';
+  return isExternalJob(job) ? 'Apply on company site' : 'Apply now';
 }

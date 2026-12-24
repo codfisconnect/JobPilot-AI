@@ -68,6 +68,9 @@ describe('JobsPage render + applicationType routing', () => {
   it('renders jobs returned by the API', async () => {
     render(<JobsPage />);
     expect(await screen.findByText('Ingested Engineer')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jobs' })).toBeInTheDocument();
+    expect(screen.queryByText(/Personalized Job Discovery|Curated opportunities/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add a job/ })).toBeInTheDocument();
     expect(screen.getByText('Employer Designer')).toBeInTheDocument();
   });
 

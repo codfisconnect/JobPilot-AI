@@ -1189,3 +1189,31 @@
     padding: 6px 8px;
   }
 }
+
+/* Compact jobs sweep (mobile-first) */
+.jobs-page { gap: 12px; }
+.jobs-header-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.jobs-page-title { font-size: 1.25rem; margin: 0; }
+.jobs-add-target-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: transparent; border: 1px solid var(--border-subtle);
+  color: var(--text-secondary); border-radius: 999px;
+  padding: 6px 12px; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+  flex-shrink: 0;
+}
+.search-filter-bar { padding: 8px 10px; }
+.jobs-nav-tabs { width: 100%; align-items: center; }
+.jobs-tab-button { padding: 7px 12px; font-size: 0.8125rem; }
+.jobs-filters-btn { margin-left: auto; padding: 7px 12px; font-size: 0.8125rem; }
+.jobs-results-meta { font-size: 0.8125rem; }
+.canonical-job-card { padding: 14px 16px; gap: 7px; }
+.job-title-heading { font-size: 1.02rem; }
+.job-card-description-excerpt { margin: 0; }
+.job-meta-details { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; }
+.job-skills-container { min-height: 0; }
+.job-card-actions { margin-top: 2px; padding-top: 8px; }
+@media (max-width: 768px) {
+  .jobs-header-row { flex-direction: row; align-items: center; }
+  .jobs-actions-group { width: auto; }
+  .jobs-grid-display { gap: 10px; }
+}

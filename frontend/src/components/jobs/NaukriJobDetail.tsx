@@ -7,28 +7,17 @@ import { InternalApplyModal } from './InternalApplyModal';
 import { ExternalApplyModal } from './ExternalApplyModal';
 import { detectViewerCurrency, getExchangeRates, formatLocalizedSalary } from '../../utils/currencyLocalization';
 import {
-  Building2,
   MapPin,
   Briefcase,
-  Calendar,
   IndianRupee,
   Star,
-  Users,
   ExternalLink,
   Bookmark,
   BookmarkCheck,
-  CheckCircle2,
-  Globe,
   Share2,
-  ShieldCheck,
   Sparkles,
-  Award,
-  Layers,
   HeartHandshake,
   Send,
-  Loader2,
-  ChevronRight,
-  ThumbsUp,
   MessageSquare
 } from 'lucide-react';
 import './NaukriJobDetail.css';
@@ -82,12 +71,21 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         viewerCurrency,
         rates: fxRates
       }).display
-    : 'Compensation not specified');
-  const displayExperience = job.experienceRequired || (job.experienceMin ? `${job.experienceMin} - ${job.experienceMax || job.experienceMin + 3} Yrs` : '2 - 5 Yrs');
-  const displayLocation = job.location || job.city || 'Bangalore, Karnataka';
-  const displayOpenings = job.openingsCount || 3;
-  const displayRating = job.rating || 4.2;
-  const displayReviewsCount = job.reviewsCount || 18;
+    : null);
+  const displayExperience = job.experienceRequired
+    || (job.experienceMin != null
+      ? (job.experienceMax != null && job.experienceMax !== job.experienceMin
+          ? `${job.experienceMin} - ${job.experienceMax} years`
+          : `${job.experienceMin}+ years`)
+      : null);
+  const displayLocation = job.location || job.city || null;
+  const displayOpenings = job.openingsCount > 0 ? job.openingsCount : null;
+  const humanise = (v?: string | null) => v
+    ? v.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+    : null;
+  const displayType = humanise(job.employmentType);
+  const displayWorkMode = humanise(job.workMode || job.remoteType);
+  const postedDate = job.sourcePublishedAt || job.publishedDate || job.postedAt || null;
 
   // Load verified reviews for this company
   useEffect(() => {
@@ -156,8 +154,8 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
 
     try {
       setSubmittingReview(true);
-      const reviewerName = activeCandidate?.name || user?.candidateProfile?.fullName || 'Verified Employee';
-      const reviewerRole = activeCandidate?.targetRoles?.[0] || 'Software Professional';
+      const reviewerName = activeCandidate?.name || user?.candidateProfile?.fullName || 'Candidate';
+      const reviewerRole = activeCandidate?.targetRoles?.[0] || 'Candidate';
 
       const submitted = await api.submitCompanyReview({
         companyName,
@@ -188,41 +186,17 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
     }
   };
 
-  const benefitsList: string[] = Array.isArray(job.benefits) && job.benefits.length > 0
-    ? job.benefits
-    : [
-        'Comprehensive Health Insurance (Family Floater)',
-        'Flexible Hybrid Work Model',
-        'Annual Performance Incentive',
-        'Continuous Learning & Certification Reimbursement',
-        'Wellness & Mental Health Allowances',
-        'Provident Fund & Gratuity'
-      ];
+  const benefitsList: string[] = Array.isArray(job.benefits) ? job.benefits : [];
 
   const mustHaveSkills: string[] = Array.isArray(job.mustHaveSkills) && job.mustHaveSkills.length > 0
     ? job.mustHaveSkills
-    : (Array.isArray(job.skills) ? job.skills.map((s: any) => s.name || s) : ['Java', 'Selenium', 'Automation Testing', 'CI/CD']);
+    : (Array.isArray(job.skills) ? job.skills.map((s: any) => s.name || s).filter(Boolean) : []);
 
-  const niceToHaveSkills: string[] = Array.isArray(job.niceToHaveSkills) && job.niceToHaveSkills.length > 0
-    ? job.niceToHaveSkills
-    : ['Playwright', 'Docker', 'AWS', 'Python'];
+  const niceToHaveSkills: string[] = Array.isArray(job.niceToHaveSkills) ? job.niceToHaveSkills : [];
 
-  const responsibilities: string[] = Array.isArray(job.responsibilities) && job.responsibilities.length > 0
-    ? job.responsibilities
-    : [
-        `Architect, develop, and maintain automated regression test suites for enterprise systems.`,
-        `Collaborate closely with cross-functional software engineering, product management, and DevOps teams.`,
-        `Execute automated test suites across multiple environments and report actionable defects with root cause analysis.`,
-        `Integrate test automation frameworks into continuous integration and delivery (CI/CD) pipelines.`
-      ];
+  const responsibilities: string[] = Array.isArray(job.responsibilities) ? job.responsibilities : [];
 
-  const qualifications: string[] = Array.isArray(job.qualifications) && job.qualifications.length > 0
-    ? job.qualifications
-    : [
-        `B.E. / B.Tech / M.C.A. in Computer Science, Information Technology, or equivalent degree.`,
-        `Demonstrated hands-on experience in test automation frameworks and enterprise applications.`,
-        `Solid understanding of software engineering fundamentals, design patterns, and Agile methodologies.`
-      ];
+  const qualifications: string[] = Array.isArray(job.qualifications) ? job.qualifications : [];
 
   return (
     <div className="naukri-job-detail-root">
@@ -241,15 +215,6 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
               <h1 className="nj-job-title">{job.title || job.role}</h1>
               <div className="nj-company-subline">
                 <span className="nj-company-name">{companyName}</span>
-                <span className="nj-rating-pill">
-                  <Star size={13} className="star-icon" />
-                  <span>{displayRating}</span>
-                  <span className="review-count">({displayReviewsCount} Reviews)</span>
-                </span>
-                <span className="nj-verified-pill">
-                  <ShieldCheck size={13} />
-                  <span>Verified Recruiter</span>
-                </span>
               </div>
             </div>
           </div>
@@ -274,87 +239,76 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
           </div>
         </div>
 
-        {/* Highlights Meta Grid */}
+        {/* Compact meta: only real fields */}
         <div className="nj-meta-grid">
-          <div className="nj-meta-col">
-            <Briefcase size={16} className="nj-meta-icon" />
-            <div>
-              <span className="nj-meta-label">Experience</span>
-              <span className="nj-meta-val">{displayExperience}</span>
+          {displayLocation && (
+            <div className="nj-meta-col">
+              <MapPin size={15} className="nj-meta-icon" />
+              <div>
+                <span className="nj-meta-label">Location</span>
+                <span className="nj-meta-val">{displayLocation}</span>
+              </div>
             </div>
-          </div>
-
-          <div className="nj-meta-col">
-            <IndianRupee size={16} className="nj-meta-icon" />
-            <div>
-              <span className="nj-meta-label">Salary</span>
-              <span className="nj-meta-val">{displaySalary}</span>
+          )}
+          {displayExperience && (
+            <div className="nj-meta-col">
+              <Briefcase size={15} className="nj-meta-icon" />
+              <div>
+                <span className="nj-meta-label">Experience</span>
+                <span className="nj-meta-val">{displayExperience}</span>
+              </div>
             </div>
-          </div>
-
-          <div className="nj-meta-col">
-            <MapPin size={16} className="nj-meta-icon" />
-            <div>
-              <span className="nj-meta-label">Location</span>
-              <span className="nj-meta-val">{displayLocation}</span>
+          )}
+          {displaySalary && (
+            <div className="nj-meta-col">
+              <IndianRupee size={15} className="nj-meta-icon" />
+              <div>
+                <span className="nj-meta-label">Salary</span>
+                <span className="nj-meta-val">{displaySalary}</span>
+              </div>
             </div>
-          </div>
+          )}
+          {displayType && (
+            <div className="nj-meta-col">
+              <Briefcase size={15} className="nj-meta-icon" />
+              <div>
+                <span className="nj-meta-label">Job type</span>
+                <span className="nj-meta-val">{displayType}{displayWorkMode ? ` · ${displayWorkMode}` : ''}</span>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Status / Openings subline */}
         <div className="nj-subline-stats">
-          <div className="nj-stat-item">
-            {job.sourcePublishedAt ? (
-              <span>Originally Posted: <strong>{new Date(job.sourcePublishedAt).toLocaleDateString()}</strong></span>
-            ) : job.publishedDate ? (
-              <span>Originally Posted: <strong>{new Date(job.publishedDate).toLocaleDateString()}</strong></span>
-            ) : (
-              <span>Added to Pilot Mama: <strong>{new Date(job.firstDiscoveredAt || job.firstSeenAt || Date.now()).toLocaleDateString()}</strong></span>
-            )}
-          </div>
-          {job.sourcePublishedAt && job.firstDiscoveredAt && (
-            <>
-              <div className="nj-stat-divider">•</div>
-              <div className="nj-stat-item">
-                <span>Discovered: <strong>{new Date(job.firstDiscoveredAt).toLocaleDateString()}</strong></span>
-              </div>
-            </>
-          )}
-          <div className="nj-stat-divider">•</div>
-          <div className="nj-stat-item">
-            <span>Openings: <strong>{displayOpenings}</strong></span>
-          </div>
-          <div className="nj-stat-divider">•</div>
-          <div className="nj-stat-item">
-            <span>Applicants: <strong>{job.applicantsCount || 42}</strong></span>
-          </div>
-          <div className="nj-stat-divider">•</div>
-          <div className="nj-stat-item">
-            <span className={`source-type-badge ${isExternal ? 'badge-external' : 'badge-internal'}`}>
-              {isExternal ? 'Aggregated External Job' : 'Direct Employer Job'}
-            </span>
-          </div>
+          {postedDate ? (
+            <span>Posted <strong>{new Date(postedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong></span>
+          ) : (job.firstDiscoveredAt || job.firstSeenAt) ? (
+            <span>Added <strong>{new Date(job.firstDiscoveredAt || job.firstSeenAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong></span>
+          ) : null}
+          {displayOpenings && <span>· {displayOpenings} opening{displayOpenings > 1 ? 's' : ''}</span>}
+          {job.applicantsCount > 0 && <span>· {job.applicantsCount} applicants</span>}
+          {isExternal && <span>· Apply on the company website</span>}
         </div>
 
         {/* Primary Header CTA */}
         <div className="nj-header-cta-row">
           <Button
             variant="primary"
-            size="lg"
+            size="md"
             onClick={handleApplyClick}
             icon={isExternal ? <ExternalLink size={18} /> : <Send size={18} />}
           >
-            {isExternal ? 'Apply externally' : 'Apply now'}
+            {isExternal ? 'Apply on company site' : 'Apply now'}
           </Button>
 
           {onAnalyzeFit && (
             <Button
               variant="outline"
-              size="lg"
+              size="md"
               onClick={() => onAnalyzeFit(job.id)}
               icon={<Sparkles size={16} />}
             >
-              Analyze AI Fit
+              Check my fit
             </Button>
           )}
         </div>
@@ -369,7 +323,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
           className={`nj-nav-tab ${activeTab === 'details' ? 'active' : ''}`}
           onClick={() => setActiveTab('details')}
         >
-          Job Details
+          Details
         </button>
         <button
           type="button"
@@ -378,7 +332,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
           className={`nj-nav-tab ${activeTab === 'company' ? 'active' : ''}`}
           onClick={() => setActiveTab('company')}
         >
-          About Company
+          Company
         </button>
         <button
           type="button"
@@ -389,6 +343,8 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         >
           Reviews ({reviews.length})
         </button>
+        {benefitsList.length > 0 && (
+
         <button
           type="button"
           role="tab"
@@ -396,8 +352,9 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
           className={`nj-nav-tab ${activeTab === 'benefits' ? 'active' : ''}`}
           onClick={() => setActiveTab('benefits')}
         >
-          Benefits & Perks
+          Benefits
         </button>
+        )}
       </div>
 
       {/* 3. TAB CONTENT */}
@@ -405,82 +362,75 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         {/* TAB 1: JOB DETAILS */}
         {activeTab === 'details' && (
           <div className="nj-details-container">
-            {/* Highlights Grid */}
-            <div className="nj-section-card">
-              <h3 className="nj-section-heading">Job Highlights</h3>
-              <div className="nj-highlights-pill-grid">
-                <div className="nj-pill-card">
-                  <span className="pill-title">Role Category</span>
-                  <span className="pill-value">{job.roleCategory || 'Software Development'}</span>
-                </div>
-                <div className="nj-pill-card">
-                  <span className="pill-title">Department</span>
-                  <span className="pill-value">{job.department || 'Engineering & QA'}</span>
-                </div>
-                <div className="nj-pill-card">
-                  <span className="pill-title">Employment Type</span>
-                  <span className="pill-value">{job.employmentType || 'Full Time, Permanent'}</span>
-                </div>
-                <div className="nj-pill-card">
-                  <span className="pill-title">Work Mode</span>
-                  <span className="pill-value">{job.workMode || job.remoteType || 'Hybrid'}</span>
-                </div>
-                <div className="nj-pill-card">
-                  <span className="pill-title">Openings</span>
-                  <span className="pill-value">{displayOpenings} Vacancies</span>
+            {(job.roleCategory || job.department) && (
+              <div className="nj-section-card">
+                <h3 className="nj-section-heading">Highlights</h3>
+                <div className="nj-highlights-pill-grid">
+                  {job.roleCategory && (
+                    <div className="nj-pill-card">
+                      <span className="pill-title">Role</span>
+                      <span className="pill-value">{job.roleCategory}</span>
+                    </div>
+                  )}
+                  {job.department && (
+                    <div className="nj-pill-card">
+                      <span className="pill-title">Department</span>
+                      <span className="pill-value">{job.department}</span>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Key Skills Section */}
-            <div className="nj-section-card">
-              <h3 className="nj-section-heading">Key Skills</h3>
-              <div className="nj-skills-block">
-                <span className="nj-skills-sublabel">Must-Have Skills:</span>
-                <div className="nj-skills-chips">
-                  {mustHaveSkills.map((s, idx) => (
-                    <span key={idx} className="nj-skill-tag must-have">
-                      <CheckCircle2 size={13} />
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {niceToHaveSkills.length > 0 && (
-                <div className="nj-skills-block" style={{ marginTop: '1rem' }}>
-                  <span className="nj-skills-sublabel">Preferred / Nice-to-Have Skills:</span>
-                  <div className="nj-skills-chips">
-                    {niceToHaveSkills.map((s, idx) => (
-                      <span key={idx} className="nj-skill-tag nice-to-have">
-                        {s}
-                      </span>
-                    ))}
+            {(mustHaveSkills.length > 0 || niceToHaveSkills.length > 0) && (
+              <div className="nj-section-card">
+                <h3 className="nj-section-heading">Skills</h3>
+                {mustHaveSkills.length > 0 && (
+                  <div className="nj-skills-block">
+                    <span className="nj-skills-sublabel">Must have</span>
+                    <div className="nj-skills-chips">
+                      {mustHaveSkills.map((sk, idx) => (
+                        <span key={idx} className="nj-skill-tag must-have">{sk}</span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+                {niceToHaveSkills.length > 0 && (
+                  <div className="nj-skills-block" style={{ marginTop: '0.75rem' }}>
+                    <span className="nj-skills-sublabel">Good to have</span>
+                    <div className="nj-skills-chips">
+                      {niceToHaveSkills.map((sk, idx) => (
+                        <span key={idx} className="nj-skill-tag nice-to-have">{sk}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Job Description & Responsibilities */}
             <div className="nj-section-card">
-              <h3 className="nj-section-heading">Job Description</h3>
-              <p className="nj-prose-text">
-                {job.rawText || job.description || `${companyName} is seeking an accomplished ${job.title || job.role} to drive high-quality software delivery and automation.`}
-              </p>
-
-              <h4 className="nj-subheading">Core Responsibilities</h4>
-              <ul className="nj-bullet-list">
-                {responsibilities.map((r, idx) => (
-                  <li key={idx}>{r}</li>
-                ))}
-              </ul>
-
-              <h4 className="nj-subheading">Education & Qualifications</h4>
-              <ul className="nj-bullet-list">
-                {qualifications.map((q, idx) => (
-                  <li key={idx}>{q}</li>
-                ))}
-              </ul>
+              <h3 className="nj-section-heading">About this job</h3>
+              {(job.description || job.rawText) ? (
+                <p className="nj-prose-text">{job.description || job.rawText}</p>
+              ) : (
+                <p className="nj-prose-text">Full details are on the company website.</p>
+              )}
+              {responsibilities.length > 0 && (
+                <>
+                  <h4 className="nj-subheading">What you will do</h4>
+                  <ul className="nj-bullet-list">
+                    {responsibilities.map((r, idx) => <li key={idx}>{r}</li>)}
+                  </ul>
+                </>
+              )}
+              {qualifications.length > 0 && (
+                <>
+                  <h4 className="nj-subheading">What you need</h4>
+                  <ul className="nj-bullet-list">
+                    {qualifications.map((q, idx) => <li key={idx}>{q}</li>)}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -489,44 +439,50 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         {activeTab === 'company' && (
           <div className="nj-company-container">
             <div className="nj-section-card">
-              <div className="nj-company-overview-header">
-                <Building2 size={32} className="company-big-icon" />
-                <div>
-                  <h3 className="nj-section-heading" style={{ margin: 0 }}>{companyName}</h3>
-                  <span className="nj-company-industry">{job.company?.industry || job.department || 'Information Technology & Services'}</span>
-                </div>
-              </div>
-
-              <p className="nj-prose-text">
-                {job.companyDescription || job.company?.description || `${companyName} is an industry-leading organization delivering modern digital engineering solutions, enterprise products, and innovation at scale.`}
-              </p>
-
+              <h3 className="nj-section-heading">{companyName}</h3>
+              {(job.company?.industry || job.department) && (
+                <p className="nj-company-industry">{job.company?.industry || job.department}</p>
+              )}
+              {(job.companyDescription || job.company?.description) && (
+                <p className="nj-prose-text">{job.companyDescription || job.company?.description}</p>
+              )}
               <div className="nj-company-specs-grid">
-                <div className="spec-card">
-                  <span className="spec-label">Headquarters</span>
-                  <span className="spec-val">{job.companyHeadquarters || 'Bangalore, Karnataka, India'}</span>
-                </div>
-                <div className="spec-card">
-                  <span className="spec-label">Company Size</span>
-                  <span className="spec-val">{job.companySize || '500 - 1,000 Employees'}</span>
-                </div>
-                <div className="spec-card">
-                  <span className="spec-label">Founded</span>
-                  <span className="spec-val">{job.companyFounded || '2015'}</span>
-                </div>
-                <div className="spec-card">
-                  <span className="spec-label">Official Website</span>
-                  <a
-                    href={job.companyWebsite || job.company?.careersUrl || 'https://google.com'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="spec-link"
-                  >
-                    <span>Visit Company Site</span>
+                {job.companyHeadquarters && (
+                  <div className="spec-card">
+                    <span className="spec-label">Head office</span>
+                    <span className="spec-val">{job.companyHeadquarters}</span>
+                  </div>
+                )}
+                {job.companySize && (
+                  <div className="spec-card">
+                    <span className="spec-label">Company size</span>
+                    <span className="spec-val">{job.companySize}</span>
+                  </div>
+                )}
+                {job.companyFounded && (
+                  <div className="spec-card">
+                    <span className="spec-label">Started</span>
+                    <span className="spec-val">{job.companyFounded}</span>
+                  </div>
+                )}
+                {(job.companyWebsite || job.company?.website) && (
+                  <div className="spec-card">
+                    <span className="spec-label">Website</span>
+                    <a href={job.companyWebsite || job.company?.website} target="_blank" rel="noopener noreferrer" className="spec-link">
+                      <span>Visit website</span>
+                      <ExternalLink size={14} />
+                    </a>
+                  </div>
+                )}
+              </div>
+              {job.company?.careersUrl && (
+                <p className="nj-prose-text" style={{ marginTop: '0.75rem' }}>
+                  <a href={job.company.careersUrl} target="_blank" rel="noopener noreferrer" className="spec-link">
+                    <span>Company careers page</span>
                     <ExternalLink size={14} />
                   </a>
-                </div>
-              </div>
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -534,49 +490,26 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         {/* TAB 3: REVIEWS */}
         {activeTab === 'reviews' && (
           <div className="nj-reviews-container">
-            {/* Reviews Summary Card */}
             <div className="nj-section-card">
               <div className="nj-reviews-summary-row">
-                <div className="rating-score-box">
-                  <span className="big-rating">{displayRating}</span>
-                  <div className="stars-row">
-                    {[1, 2, 3, 4, 5].map(st => (
-                      <Star key={st} size={16} className={st <= Math.round(displayRating) ? 'star-filled' : 'star-empty'} />
-                    ))}
+                {reviews.length > 0 ? (
+                  <div className="rating-score-box">
+                    <span className="big-rating">
+                      {(reviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)}
+                    </span>
+                    <span className="based-on-text">From {reviews.length} review{reviews.length > 1 ? 's' : ''}</span>
                   </div>
-                  <span className="based-on-text">Based on {reviews.length || displayReviewsCount} verified reviews</span>
-                </div>
-
-                <div className="rating-breakdown-col">
-                  <div className="breakdown-bar-item">
-                    <span className="b-label">Work Culture</span>
-                    <div className="b-track"><div className="b-fill" style={{ width: '85%' }}></div></div>
-                    <span className="b-score">4.3</span>
-                  </div>
-                  <div className="breakdown-bar-item">
-                    <span className="b-label">Salary & Benefits</span>
-                    <div className="b-track"><div className="b-fill" style={{ width: '80%' }}></div></div>
-                    <span className="b-score">4.0</span>
-                  </div>
-                  <div className="breakdown-bar-item">
-                    <span className="b-label">Career Growth</span>
-                    <div className="b-track"><div className="b-fill" style={{ width: '82%' }}></div></div>
-                    <span className="b-score">4.1</span>
-                  </div>
-                  <div className="breakdown-bar-item">
-                    <span className="b-label">Work-Life Balance</span>
-                    <div className="b-track"><div className="b-fill" style={{ width: '88%' }}></div></div>
-                    <span className="b-score">4.4</span>
-                  </div>
-                </div>
-
+                ) : (
+                  <p className="nj-prose-text" style={{ margin: 0 }}>No reviews yet for {companyName}.</p>
+                )}
                 <div className="review-action-col">
                   <Button
                     variant="outline"
+                    size="sm"
                     onClick={() => setShowReviewForm(prev => !prev)}
-                    icon={<MessageSquare size={16} />}
+                    icon={<MessageSquare size={15} />}
                   >
-                    {showReviewForm ? 'Cancel Review' : 'Write a Review'}
+                    {showReviewForm ? 'Cancel' : 'Write a review'}
                   </Button>
                 </div>
               </div>
@@ -585,7 +518,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
             {/* Write Review Form */}
             {showReviewForm && (
               <form onSubmit={handleSubmitReview} className="nj-section-card nj-write-review-form">
-                <h4 className="nj-subheading">Share Your Verified Feedback for {companyName}</h4>
+                <h4 className="nj-subheading">Your review of {companyName}</h4>
                 <div className="form-grid-2">
                   <div className="form-field">
                     <label>Review Headline / Title</label>
@@ -696,10 +629,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         {activeTab === 'benefits' && (
           <div className="nj-benefits-container">
             <div className="nj-section-card">
-              <h3 className="nj-section-heading">Verified Perks & Benefits</h3>
-              <p className="nj-prose-text">
-                Benefits provided directly by <strong>{companyName}</strong> for this opening:
-              </p>
+              <h3 className="nj-section-heading">Benefits</h3>
               <div className="nj-benefits-grid">
                 {benefitsList.map((b, idx) => (
                   <div key={idx} className="benefit-card">
@@ -715,32 +645,24 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
         )}
       </div>
 
-      {/* 4. STICKY BOTTOM APPLY BAR */}
+      {/* Sticky Save + Apply */}
       <div className="nj-sticky-apply-bar">
         <div className="nj-sticky-inner">
-          <div className="nj-sticky-job-info">
-            <span className="sticky-title">{job.title || job.role}</span>
-            <span className="sticky-sub">{companyName} • {displaySalary} • {displayLocation}</span>
-          </div>
-
-          <div className="nj-sticky-actions">
-            <button
-              type="button"
-              className={`nj-sticky-save-btn ${isSaved ? 'saved' : ''}`}
-              onClick={handleToggleSave}
-            >
-              {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-              <span>{isSaved ? 'Saved' : 'Save'}</span>
-            </button>
-
-            <Button
-              variant="primary"
-              onClick={handleApplyClick}
-              icon={isExternal ? <ExternalLink size={16} /> : <Send size={16} />}
-            >
-              {isExternal ? 'Apply externally' : 'Apply now'}
-            </Button>
-          </div>
+          <button
+            type="button"
+            className={`nj-sticky-save-btn ${isSaved ? 'saved' : ''}`}
+            onClick={handleToggleSave}
+          >
+            {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+            <span>{isSaved ? 'Saved' : 'Save'}</span>
+          </button>
+          <Button
+            variant="primary"
+            onClick={handleApplyClick}
+            icon={isExternal ? <ExternalLink size={16} /> : <Send size={16} />}
+          >
+            {isExternal ? 'Apply on company site' : 'Apply now'}
+          </Button>
         </div>
       </div>
 
