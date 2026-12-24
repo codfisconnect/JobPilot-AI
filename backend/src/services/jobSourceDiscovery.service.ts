@@ -5,6 +5,7 @@ import { AiFieldMapperService } from './aiFieldMapper.service.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 import { JobRepositoryV1 } from '../repositories/job.repository.js';
 import { JobNormalizationService } from './jobNormalization.service.js';
+import { LocationFilterService } from './locationFilter.service.js';
 import { prisma } from '../database/prisma.js';
 import { logger } from '../utils/logger.js';
 import { SourceHealth } from '@prisma/client';
@@ -49,6 +50,8 @@ export interface SyncOutcome {
   skipped: number;
   failed: number;
   expired?: number;
+  /** Jobs dropped by the ingestion location filter (Chennai focus). */
+  filteredOut?: number;
 }
 
 export interface FullOnboardResult {
@@ -266,7 +269,7 @@ export class JobSourceDiscoveryService {
     configId: string,
     discovery: DiscoveryResult
   ): Promise<SyncOutcome> {
-    const outcome: SyncOutcome = { created: 0, updated: 0, skipped: 0, failed: 0 };
+    const outcome: SyncOutcome = { created: 0, updated: 0, skipped: 0, failed: 0, filteredOut: 0 };
 
     let rawRecords: any[] = [];
     if (discovery.allDiscoveredJobs && discovery.allDiscoveredJobs.length > 0) {
@@ -431,6 +434,18 @@ export class JobSourceDiscoveryService {
 
     const seenJobIds: string[] = [];
 
+    // Ingestion location filter: per-source override stored in
+    // discoveryMetadata.locationFilter, else global env default (chennai).
+    let sourceLocationFilterOverride: unknown;
+    try {
+      const existingConfig = await prisma.jobSourceConfiguration.findUnique({
+        where: { id: configId },
+        select: { discoveryMetadata: true }
+      });
+      sourceLocationFilterOverride = (existingConfig?.discoveryMetadata as any)?.locationFilter;
+    } catch { /* fall back to global mode */ }
+    const locationFilterMode = LocationFilterService.resolveMode(sourceLocationFilterOverride);
+
     for (const rawItem of rawRecords) {
       try {
         const itemToMap = rawItem.rawPayload || rawItem;
@@ -526,6 +541,16 @@ export class JobSourceDiscoveryService {
         }
 
         const normalized = JobNormalizationService.normalize(mapped);
+
+        // Chennai-focus location filter: drop non-Chennai/TN/Remote-India
+        // jobs before they are stored. Filtered jobs are not in seenJobIds,
+        // so previously ingested copies age out via source reconciliation.
+        const locationDecision = LocationFilterService.evaluate(normalized, locationFilterMode);
+        if (!locationDecision.keep) {
+          outcome.filteredOut = (outcome.filteredOut || 0) + 1;
+          continue;
+        }
+
         const { job, isNew } = await JobRepositoryV1.upsertNormalizedJob(company.id, normalized, configId);
         seenJobIds.push(job.id);
 
@@ -542,7 +567,10 @@ export class JobSourceDiscoveryService {
 
     // 5. Source-Specific Job Reconciliation (Mark missing jobs checked, expire if past 14-day threshold)
     // CRITICAL: If discovery is PARTIAL or seenJobIds is empty, never expire missing jobs as removed!
-    if (discovery.completeness !== 'PARTIAL' && seenJobIds.length > 0) {
+    // Also reconcile when every discovered job was location-filtered out:
+    // discovery succeeded, so previously ingested non-Chennai jobs should
+    // age out instead of staying live forever.
+    if (discovery.completeness !== 'PARTIAL' && (seenJobIds.length > 0 || ((outcome.filteredOut || 0) > 0 && rawRecords.length > 0))) {
       const { expiredCount } = await JobRepositoryV1.reconcileSourceJobs(
         company.id,
         discovery.detectedType,
@@ -584,6 +612,8 @@ export class JobSourceDiscoveryService {
           detectedType: discovery.detectedType,
           atsType: discovery.atsType ?? null,
           strategy: discovery.strategy ?? null,
+          locationFilter: sourceLocationFilterOverride ?? locationFilterMode,
+          filteredOutByLocation: outcome.filteredOut || 0,
           paginationSupported: discovery.paginationSupported ?? true,
           paginationConfig: discovery.paginationConfig ?? null
         }

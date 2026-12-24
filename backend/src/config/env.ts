@@ -27,6 +27,11 @@ const envSchema = z.object({
   OTP_RATE_LIMIT_MAX: z.string().optional().default('10').transform(v => parseInt(v, 10) || 10),
   // Days an ingested job may be missing from its source before expiry.
   JOB_EXPIRY_GRACE_DAYS: z.string().optional().default('14').transform(v => Math.min(90, Math.max(1, parseInt(v, 10) || 14))),
+  // Career-link ingestion location filter. 'chennai' (default) keeps only
+  // Chennai / Tamil Nadu / Remote-India jobs so national/global career
+  // boards do not flood the site; 'off' ingests every location. A source
+  // can override via discoveryMetadata.locationFilter.
+  INGESTION_LOCATION_FILTER: z.string().optional().default('chennai').transform(v => (v.trim().toLowerCase() === 'off' ? 'off' : 'chennai')),
   // Optional prototype / integration variables
   GEMINI_API_KEY: z.string().optional(),
   // Razorpay Payment Gateway (Sprint 7)

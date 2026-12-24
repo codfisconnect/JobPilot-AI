@@ -1,6 +1,7 @@
 import { ConnectorRegistry } from '../jobSources/v1/connectorRegistry.js';
 import { IJobSourceConnector, ConnectorFetchOptions } from '../jobSources/v1/jobSourceConnector.interface.js';
 import { JobNormalizationService } from './jobNormalization.service.js';
+import { LocationFilterService } from './locationFilter.service.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 import { JobRepositoryV1 } from '../repositories/job.repository.js';
 import { logger } from '../utils/logger.js';
@@ -14,6 +15,7 @@ export interface IngestionMetrics {
   jobsCreated: number;
   jobsUpdated: number;
   jobsSkipped: number;
+  jobsFilteredOut: number;
   success: boolean;
   error?: string;
 }
@@ -40,6 +42,7 @@ export class JobIngestionService {
         jobsCreated: 0,
         jobsUpdated: 0,
         jobsSkipped: 0,
+        jobsFilteredOut: 0,
         success: false,
         error: `Unknown connector source type: ${sourceType}`
       };
@@ -54,6 +57,7 @@ export class JobIngestionService {
       jobsCreated: 0,
       jobsUpdated: 0,
       jobsSkipped: 0,
+      jobsFilteredOut: 0,
       success: false
     };
 
@@ -83,6 +87,12 @@ export class JobIngestionService {
 
           // 3. Normalize incoming job
           const normalized = JobNormalizationService.normalize(raw);
+
+          // 3b. Chennai-focus location filter (see LocationFilterService)
+          if (!LocationFilterService.evaluate(normalized).keep) {
+            metrics.jobsFilteredOut++;
+            continue;
+          }
 
           // 4. Upsert Job into PostgreSQL
           const { isNew } = await JobRepositoryV1.upsertNormalizedJob(company.id, normalized);
@@ -145,6 +155,7 @@ export class JobIngestionService {
           jobsCreated: 0,
           jobsUpdated: 0,
           jobsSkipped: 0,
+          jobsFilteredOut: 0,
           success: false,
           error: err.message
         });
