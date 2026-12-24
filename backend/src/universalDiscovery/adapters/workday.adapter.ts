@@ -67,7 +67,9 @@ export function locationFromExternalPath(path?: string): string | undefined {
 export function extractWorkdayBoardFromHtml(html?: string): WorkdayBoardRef | null {
   if (!html) return null;
   const counts = new Map<string, { board: WorkdayBoardRef; n: number }>();
-  const re = /https?:\/\/([a-z0-9.-]+\.myworkdayjobs\.com)\/([A-Za-z0-9_-]+)\/job\//gi;
+  // Optional locale segment: /en-US/{Site}/job/... must not read en-US
+  // as the site (and previously did not match at all).
+  const re = /https?:\/\/([a-z0-9.-]+\.myworkdayjobs\.com)\/(?:[a-z]{2}[-_][A-Z]{2}\/)?([A-Za-z0-9_-]+)\/job\//gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) !== null) {
     const board = parseWorkdayBoard(`https://${m[1]}/${m[2]}`);
@@ -81,6 +83,28 @@ export function extractWorkdayBoardFromHtml(html?: string): WorkdayBoardRef | nu
   return best ? best.board : null;
 }
 
+/**
+ * Known employer landing domains -> Workday board, for when the
+ * landing page itself cannot be fetched/parsed in production.
+ * Concentrix: jobs.concentrix.com links to cnx.wd1.myworkdayjobs.com/
+ * external_global (verified live 25 Dec 2026, 1,325 jobs); prod bulk
+ * import failed DISCOVERY_FAILED while the same code worked from a
+ * dev VM — the 1.25MB landing page fetched with a bot-identifying UA
+ * is the fragile step, so do not depend on it for known boards.
+ */
+export const KNOWN_LANDING_WORKDAY_BOARDS: Record<string, WorkdayBoardRef & { companyName: string }> = {
+  'concentrix.com': { tenant: 'cnx', site: 'external_global', host: 'cnx.wd1.myworkdayjobs.com', companyName: 'Concentrix' }
+};
+
+export function knownWorkdayBoardForDomain(domain?: string): (WorkdayBoardRef & { companyName: string }) | null {
+  if (!domain) return null;
+  const d = domain.toLowerCase().replace(/^www\./, '');
+  for (const [suffix, board] of Object.entries(KNOWN_LANDING_WORKDAY_BOARDS)) {
+    if (d === suffix || d.endsWith(`.${suffix}`)) return board;
+  }
+  return null;
+}
+
 export class WorkdayAdapter implements IJobSourceStrategy {
   public readonly name = 'WORKDAY_ADAPTER';
   public readonly priority = 11;
@@ -89,13 +113,17 @@ export class WorkdayAdapter implements IJobSourceStrategy {
     if (context.fingerprint.atsVendor === 'WORKDAY') return true;
     const domain = context.normalizedUrl.domain;
     if (domain.includes('myworkdayjobs.com') || domain.includes('myworkdaysite.com') || domain.includes('workday.com')) return true;
+    if (knownWorkdayBoardForDomain(domain)) return true;
     return extractWorkdayBoardFromHtml(context.initialHtml) !== null;
   }
 
   public async execute(context: StrategyContext): Promise<StrategyExecutionResult> {
     const { normalizedUrl, initialHtml } = context;
+    const knownBoard = knownWorkdayBoardForDomain(normalizedUrl.domain);
     const board =
-      parseWorkdayBoard(normalizedUrl.normalizedUrl) || extractWorkdayBoardFromHtml(initialHtml);
+      parseWorkdayBoard(normalizedUrl.normalizedUrl) ||
+      extractWorkdayBoardFromHtml(initialHtml) ||
+      knownBoard;
     if (!board) return { matched: false } as any;
     const { tenant, site } = board;
     const boardBaseUrl = `https://${board.host}`;
@@ -108,7 +136,10 @@ export class WorkdayAdapter implements IJobSourceStrategy {
         title = cheerio.load(initialHtml)('title').text().trim();
       } catch {}
     }
-    const companyName = resolveCompanyName({ title, slug: tenant, fallback: prettifySlug(site) });
+    const companyName =
+      knownBoard && board.host === knownBoard.host
+        ? knownBoard.companyName
+        : resolveCompanyName({ title, slug: tenant, fallback: prettifySlug(site) });
 
     const endpoint = `${boardBaseUrl}/wday/cxs/${tenant}/${site}/jobs`;
     logger.info(`[WorkdayAdapter] Probing Workday CXS endpoint: ${endpoint}`);

@@ -541,7 +541,27 @@ export class JobSourceDiscoveryService {
       company.id, discovery.detectedType, configId
     ).catch(() => 0);
 
-    for (const rawItem of rawRecords) {
+    // Persist with bounded concurrency: sequential per-job upserts
+    // (3+ DB round-trips each) blew the 480s bulk budget on Amazon's
+    // ~1,987 India jobs in prod (25 Dec 2026) and lost the whole
+    // source. Dedupe within the batch first so concurrent workers
+    // never race the same externalJobId.
+    const dedupedRecords: any[] = [];
+    const batchKeys = new Set<string>();
+    for (const r of rawRecords) {
+      const key = r.externalJobId ? `ext:${r.externalJobId}` : r.applicationUrl || r.url ? `url:${r.applicationUrl || r.url}` : null;
+      if (key && batchKeys.has(key)) continue;
+      if (key) batchKeys.add(key);
+      dedupedRecords.push(r);
+    }
+    const persistConcurrency = Math.max(
+      1,
+      Math.min(Number(process.env.INGEST_PERSIST_CONCURRENCY) || 8, 16)
+    );
+    let nextRecordIndex = 0;
+    const persistWorker = async (): Promise<void> => {
+      while (nextRecordIndex < dedupedRecords.length) {
+        const rawItem = dedupedRecords[nextRecordIndex++];
       try {
         const itemToMap = rawItem.rawPayload || rawItem;
         let mapped = FieldMapperService.mapRecord(itemToMap, discovery.mappingConfig, defaults);
@@ -662,7 +682,11 @@ export class JobSourceDiscoveryService {
         outcome.skipped++;
         logger.warn(`[JobSourceDiscoveryService] Skipped job record: ${itemErr.message}`);
       }
-    }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(persistConcurrency, dedupedRecords.length) }, () => persistWorker())
+    );
 
     // 5. Source-Specific Job Reconciliation — active jobs only.
     // A job missing from a trustworthy, complete-enough sync has left the

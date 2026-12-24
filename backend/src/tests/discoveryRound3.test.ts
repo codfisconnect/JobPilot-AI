@@ -5,7 +5,7 @@ import { extractKekaGuid, mapKekaJob, locationFromKekaDescription } from '../uni
 import { parseCsodBoard, mapCsodJob } from '../universalDiscovery/adapters/csod.adapter.js';
 import { mapAmazonJob } from '../universalDiscovery/adapters/amazonJobs.adapter.js';
 import { extractTurbohireOrgId, mapTurbohireJob } from '../universalDiscovery/adapters/turbohire.adapter.js';
-import { extractWorkdayBoardFromHtml } from '../universalDiscovery/adapters/workday.adapter.js';
+import { extractWorkdayBoardFromHtml, knownWorkdayBoardForDomain } from '../universalDiscovery/adapters/workday.adapter.js';
 import { nextPageUrl } from '../universalDiscovery/adapters/adapterUtils.js';
 import { withTimeout } from '../utils/withTimeout.js';
 import { ADAPTER_BACKED_SOURCE_TYPES } from '../services/jobSourceDiscovery.service.js';
@@ -140,4 +140,27 @@ test('round-3 source types re-sync via adapter rediscovery; tenant identity doma
   assert.strictEqual(identityDomain('agilisium.zohorecruit.com', 'agilisium'), 'agilisium.zohorecruit.com');
   assert.strictEqual(identityDomain('surveysparrow.keka.com', 'surveysparrow'), 'surveysparrow.keka.com');
   assert.strictEqual(identityDomain('apollotyres.csod.com', 'apollotyres'), 'apollotyres.csod.com');
+});
+
+test('concentrix: known landing board fallback + locale workday links', () => {
+  assert.deepStrictEqual(knownWorkdayBoardForDomain('jobs.concentrix.com'), {
+    tenant: 'cnx', site: 'external_global', host: 'cnx.wd1.myworkdayjobs.com', companyName: 'Concentrix'
+  });
+  assert.strictEqual(knownWorkdayBoardForDomain('example.com'), null);
+  const html = '<a href="https://cnx.wd1.myworkdayjobs.com/en-US/external_global/job/Chennai/Role_R123">x</a>';
+  assert.deepStrictEqual(extractWorkdayBoardFromHtml(html), {
+    tenant: 'cnx', site: 'external_global', host: 'cnx.wd1.myworkdayjobs.com'
+  });
+});
+
+test('amazon: rawPayload is slim (no duplicated description)', () => {
+  const job = mapAmazonJob({
+    id_icims: 123, title: 'SDE', city: 'Chennai', state: 'Tamil Nadu', country_code: 'IND',
+    posted_date: '2026-12-24', job_path: '/en/jobs/123/sde',
+    description: '<p>' + 'x'.repeat(5000) + '</p>'
+  });
+  assert.ok(job);
+  assert.strictEqual((job!.rawPayload as any).description, undefined);
+  assert.strictEqual((job!.rawPayload as any).id_icims, 123);
+  assert.ok((job!.description || '').length > 1000);
 });
