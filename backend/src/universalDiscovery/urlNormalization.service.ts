@@ -37,7 +37,15 @@ export class UrlNormalizationService {
     'jazz.co': 'JAZZHR',
     'teamtailor.com': 'TEAMTAILOR',
     'pinpointhq.com': 'PINPOINT',
-    'bamboohr.com': 'BAMBOOHR'
+    'bamboohr.com': 'BAMBOOHR',
+    'zohorecruit.com': 'ZOHO_RECRUIT',
+    'zohorecruit.in': 'ZOHO_RECRUIT',
+    'zohorecruit.eu': 'ZOHO_RECRUIT',
+    'keka.com': 'KEKA',
+    'csod.com': 'CSOD',
+    'turbohire.co': 'TURBOHIRE',
+    'peoplestrong.com': 'PEOPLESTRONG',
+    'amazon.jobs': 'AMAZON_JOBS'
   };
 
   /**

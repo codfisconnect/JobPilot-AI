@@ -58,6 +58,29 @@ export function locationFromExternalPath(path?: string): string | undefined {
   return slug || undefined;
 }
 
+/**
+ * Employer landing pages that link out to a Workday board
+ * (e.g. jobs.concentrix.com -> cnx.wd1.myworkdayjobs.com/external_global,
+ * batch-2A FAILED via generic HTML). Extract the most frequent
+ * tenant/site pair from job links in the page HTML.
+ */
+export function extractWorkdayBoardFromHtml(html?: string): WorkdayBoardRef | null {
+  if (!html) return null;
+  const counts = new Map<string, { board: WorkdayBoardRef; n: number }>();
+  const re = /https?:\/\/([a-z0-9.-]+\.myworkdayjobs\.com)\/([A-Za-z0-9_-]+)\/job\//gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    const board = parseWorkdayBoard(`https://${m[1]}/${m[2]}`);
+    if (!board) continue;
+    const key = `${board.host}/${board.site}`;
+    const entry = counts.get(key) || { board, n: 0 };
+    entry.n++;
+    counts.set(key, entry);
+  }
+  const best = [...counts.values()].sort((a, b) => b.n - a.n)[0];
+  return best ? best.board : null;
+}
+
 export class WorkdayAdapter implements IJobSourceStrategy {
   public readonly name = 'WORKDAY_ADAPTER';
   public readonly priority = 11;
@@ -65,14 +88,19 @@ export class WorkdayAdapter implements IJobSourceStrategy {
   public canHandle(context: StrategyContext): boolean {
     if (context.fingerprint.atsVendor === 'WORKDAY') return true;
     const domain = context.normalizedUrl.domain;
-    return domain.includes('myworkdayjobs.com') || domain.includes('myworkdaysite.com') || domain.includes('workday.com');
+    if (domain.includes('myworkdayjobs.com') || domain.includes('myworkdaysite.com') || domain.includes('workday.com')) return true;
+    return extractWorkdayBoardFromHtml(context.initialHtml) !== null;
   }
 
   public async execute(context: StrategyContext): Promise<StrategyExecutionResult> {
     const { normalizedUrl, initialHtml } = context;
-    const board = parseWorkdayBoard(normalizedUrl.normalizedUrl);
+    const board =
+      parseWorkdayBoard(normalizedUrl.normalizedUrl) || extractWorkdayBoardFromHtml(initialHtml);
     if (!board) return { matched: false } as any;
     const { tenant, site } = board;
+    const boardBaseUrl = `https://${board.host}`;
+    const isLandingPage = !normalizedUrl.domain.includes('myworkdayjobs.com') &&
+      !normalizedUrl.domain.includes('myworkdaysite.com');
 
     let title = '';
     if (initialHtml) {
@@ -82,7 +110,7 @@ export class WorkdayAdapter implements IJobSourceStrategy {
     }
     const companyName = resolveCompanyName({ title, slug: tenant, fallback: prettifySlug(site) });
 
-    const endpoint = `${normalizedUrl.baseUrl}/wday/cxs/${tenant}/${site}/jobs`;
+    const endpoint = `${boardBaseUrl}/wday/cxs/${tenant}/${site}/jobs`;
     logger.info(`[WorkdayAdapter] Probing Workday CXS endpoint: ${endpoint}`);
 
     const pageSize = 20; // Workday CXS hard cap per request
@@ -162,9 +190,9 @@ export class WorkdayAdapter implements IJobSourceStrategy {
         const appUrl = path
           ? path.startsWith('http')
             ? path
-            : normalizedUrl.domain.includes('myworkdaysite.com')
-              ? `${normalizedUrl.baseUrl}/recruiting/${tenant}/${site}${path}`
-              : `${normalizedUrl.baseUrl}/${site}${path}`
+            : board.host.includes('myworkdaysite.com')
+              ? `${boardBaseUrl}/recruiting/${tenant}/${site}${path}`
+              : `${boardBaseUrl}/${site}${path}`
           : undefined;
         let description = item.jobDescription || item.description;
         if (!description || description.trim().toLowerCase() === (item.title || '').trim().toLowerCase()) {
@@ -248,7 +276,9 @@ export class WorkdayAdapter implements IJobSourceStrategy {
       jobsEndpoint: endpoint,
       httpMethod: 'POST',
       companyName,
-      officialDomain: identityDomain(normalizedUrl.domain, tenant) || normalizedUrl.domain,
+      officialDomain: isLandingPage
+        ? normalizedUrl.domain
+        : identityDomain(normalizedUrl.domain, tenant) || normalizedUrl.domain,
       jobs: allJobs,
       expectedJobCount: expectedCount,
       completeness: pagesFailed > 0 && completeness.completeness === 'COMPLETE' ? 'PARTIAL' : completeness.completeness,

@@ -76,7 +76,12 @@ export const ADAPTER_BACKED_SOURCE_TYPES = new Set([
   'GREENHOUSE',
   'LEVER',
   'ASHBY',
-  'ICIMS'
+  'ICIMS',
+  'ZOHO_RECRUIT',
+  'KEKA',
+  'CSOD',
+  'AMAZON_JOBS',
+  'TURBOHIRE'
 ]);
 
 export function needsAdapterRediscovery(discovery: DiscoveryResult): boolean {

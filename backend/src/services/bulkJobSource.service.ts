@@ -4,6 +4,7 @@ import { validateSafeUrl } from '../utils/safeFetch.js';
 import { UrlNormalizationService } from '../universalDiscovery/urlNormalization.service.js';
 import { JobSourceDiscoveryService } from './jobSourceDiscovery.service.js';
 import { BulkImportStatus, BulkSourceItemStatus } from '@prisma/client';
+import { withTimeout, discoveryTimeoutMs } from '../utils/withTimeout.js';
 
 export interface BulkValidationItem {
   rawUrl: string;
@@ -351,8 +352,44 @@ export class BulkJobSourceService {
    * Bounded concurrency worker processing queued BulkSourceItems.
    * Ensures failure isolation: one failing source never crashes or halts other sources.
    */
+  /**
+   * Auto-fail items stuck in a running state past the per-source budget
+   * (server restart mid-discovery, hung adapter). Previously only the
+   * manual queue reconciled stuck tasks; bulk batches never did.
+   */
+  public static async reconcileStuckItems(bulkJobId: string): Promise<number> {
+    const staleBefore = new Date(Date.now() - discoveryTimeoutMs() - 60000);
+    const res = await prisma.bulkSourceItem.updateMany({
+      where: {
+        bulkJobId,
+        status: {
+          in: [
+            BulkSourceItemStatus.VALIDATING,
+            BulkSourceItemStatus.DISCOVERING,
+            BulkSourceItemStatus.PAGINATING,
+            BulkSourceItemStatus.NORMALIZING,
+            BulkSourceItemStatus.PERSISTING
+          ]
+        },
+        startedAt: { lt: staleBefore }
+      },
+      data: {
+        status: BulkSourceItemStatus.FAILED,
+        errorCode: 'DISCOVERY_TIMEOUT',
+        errorMessage: 'Discovery timed out and was auto-failed. Retry this source to run it again.',
+        completedAt: new Date()
+      }
+    }).catch(() => ({ count: 0 }));
+    if (res.count > 0) {
+      logger.warn(`[BulkJobSourceService] Auto-failed ${res.count} stuck item(s) in batch ${bulkJobId}`);
+      await this.recalculateAndUpdateAggregate(bulkJobId).catch(() => {});
+    }
+    return res.count;
+  }
+
   public static async processBulkImportWorker(bulkJobId: string, maxConcurrency: number): Promise<void> {
     logger.info(`[BulkJobSourceService] Starting bulk import worker for job: ${bulkJobId} with concurrency: ${maxConcurrency}`);
+    await this.reconcileStuckItems(bulkJobId);
 
     await prisma.bulkSourceImport.update({
       where: { id: bulkJobId },
@@ -438,7 +475,13 @@ export class BulkJobSourceService {
     try {
       // Execute standard universal discovery & onboarding
       const targetUrl = item.normalizedUrl || item.sourceUrl;
-      const result = await JobSourceDiscoveryService.discoverAndOnboard(targetUrl);
+      // Hard per-source budget: a hung board (Virtusa/Phenom, batch 2A)
+      // must auto-fail instead of sitting in DISCOVERING for an hour+.
+      const result = await withTimeout(
+        JobSourceDiscoveryService.discoverAndOnboard(targetUrl),
+        discoveryTimeoutMs(),
+        `Discovery for ${targetUrl}`
+      );
 
       if (!result.success) {
         await prisma.bulkSourceItem.update({
@@ -489,7 +532,7 @@ export class BulkJobSourceService {
         where: { id: itemId },
         data: {
           status: BulkSourceItemStatus.FAILED,
-          errorCode: 'UNHANDLED_EXCEPTION',
+          errorCode: /timed out/i.test(err.message || '') ? 'DISCOVERY_TIMEOUT' : 'UNHANDLED_EXCEPTION',
           errorMessage: err.message ? String(err.message) : 'An unexpected error occurred during discovery.',
           completedAt: new Date()
         }

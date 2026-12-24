@@ -114,25 +114,41 @@ export class PhenomAdapter implements IJobSourceStrategy {
     // Fetch pages in parallel batches — sequential paging of a 1,100-job
     // board (Kuehne+Nagel) took minutes and timed out bulk import.
     const pageSize = 10;
-    const targetTotal = Math.min(totalHits || allJobs.length, 5000);
+    // Virtusa hung DISCOVERING >1h in batch 2A: a global board reports
+    // thousands of hits and each search-results page is a full HTML
+    // document; 500 pages x slow responses never finished. Cap pages
+    // and wall-clock; partial results beat a hung batch item (the
+    // India filter downstream only needs India jobs, and re-syncs
+    // refresh). Env-tunable for large boards.
+    const maxPages = Number(process.env.PHENOM_MAX_PAGES) || 120;
+    const budgetMs = Number(process.env.PHENOM_BUDGET_MS) || 150000;
+    const startedAt = Date.now();
+    const targetTotal = Math.min(totalHits || allJobs.length, 5000, maxPages * pageSize);
     const offsets: number[] = [];
     for (let o = Math.floor(allJobs.length / pageSize) * pageSize; o < targetTotal; o += pageSize) {
       if (o === 0 && allJobs.length > 0) continue;
       offsets.push(o);
     }
     const concurrency = 8;
+    let pagesFetched = 0;
+    let pagesFailed = 0;
     for (let i = 0; i < offsets.length; i += concurrency) {
+      if (Date.now() - startedAt > budgetMs) {
+        logger.warn(`[PhenomAdapter] Time budget ${budgetMs}ms reached with ${allJobs.length} jobs; stopping pagination`);
+        break;
+      }
       const batch = offsets.slice(i, i + concurrency);
       const results = await Promise.allSettled(
         batch.map(async (from) => {
-          const pageRes = await safeFetchUrl(`${searchResultsUrl}?from=${from}&s=1`, { timeoutMs: 30000 });
+          const pageRes = await safeFetchUrl(`${searchResultsUrl}?from=${from}&s=1`, { timeoutMs: 20000 });
           if (pageRes.status !== 200) throw new Error(`status ${pageRes.status}`);
           const ddo = this.extractDdo(pageRes.text);
           return ddo?.eagerLoadRefineSearch?.data?.jobs || [];
         })
       );
       for (const r of results) {
-        if (r.status !== 'fulfilled') continue;
+        if (r.status !== 'fulfilled') { pagesFailed++; continue; }
+        pagesFetched++;
         for (const item of r.value) {
           const parsed = this.mapPhenomJob(item, normalizedUrl.baseUrl);
           const jobId = parsed?.externalJobId || parsed?.title;
@@ -159,6 +175,7 @@ export class PhenomAdapter implements IJobSourceStrategy {
       expectedJobCount: totalHits,
       completeness: evaluation.completeness,
       paginationSupported: true,
+      paginationConfig: { pagesFetched, pagesFailed, pageSize, lastPageReached: totalHits !== null && allJobs.length >= totalHits },
       mappingConfig: {
         externalJobIdField: 'jobId',
         titleField: 'title',

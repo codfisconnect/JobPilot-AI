@@ -4,6 +4,7 @@ import { BulkJobSourceService } from './bulkJobSource.service.js';
 import { JobSourceDiscoveryService } from './jobSourceDiscovery.service.js';
 import { BulkImportStatus, BulkSourceItemStatus } from '@prisma/client';
 import { EventEmitter } from 'events';
+import { withTimeout, discoveryTimeoutMs } from '../utils/withTimeout.js';
 
 export const MANUAL_DISCOVERY_BATCH_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -409,7 +410,11 @@ export class DiscoveryQueueService {
       // Execute discovery
       try {
         const targetUrl = nextQueued.normalizedUrl || nextQueued.sourceUrl;
-        const result = await JobSourceDiscoveryService.discoverAndOnboard(targetUrl);
+        const result = await withTimeout(
+          JobSourceDiscoveryService.discoverAndOnboard(targetUrl),
+          discoveryTimeoutMs(),
+          `Discovery for ${targetUrl}`
+        );
 
         if (!result.success) {
           await prisma.bulkSourceItem.update({

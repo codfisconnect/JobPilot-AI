@@ -10,6 +10,11 @@ import { PhenomAdapter } from './adapters/phenom.adapter.js';
 import { OracleRecruitingAdapter } from './adapters/oracleRecruiting.adapter.js';
 import { SuccessFactorsAdapter } from './adapters/successfactors.adapter.js';
 import { InfosysAdapter } from './adapters/infosys.adapter.js';
+import { ZohoRecruitAdapter } from './adapters/zohoRecruit.adapter.js';
+import { KekaAdapter } from './adapters/keka.adapter.js';
+import { CsodAdapter } from './adapters/csod.adapter.js';
+import { AmazonJobsAdapter } from './adapters/amazonJobs.adapter.js';
+import { TurbohireAdapter } from './adapters/turbohire.adapter.js';
 import { DirectJsonStrategy } from './strategies/directJson.strategy.js';
 import { JsonLdStrategy } from './strategies/jsonLd.strategy.js';
 import { EmbeddedStateStrategy } from './strategies/embeddedState.strategy.js';
@@ -33,6 +38,11 @@ export class AdapterRegistry {
     new SmartRecruitersAdapter(),
     new PhenomAdapter(),
     new InfosysAdapter(),
+    new ZohoRecruitAdapter(),
+    new KekaAdapter(),
+    new CsodAdapter(),
+    new AmazonJobsAdapter(),
+    new TurbohireAdapter(),
 
     // Generic Structured Data Strategies (priorities 20 - 39)
     new DirectJsonStrategy(),

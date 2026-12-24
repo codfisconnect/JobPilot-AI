@@ -150,6 +150,23 @@ export class SourceFingerprintService {
         signals.push('HTML references SAP SuccessFactors career system');
       }
 
+      // Check round-3 ATS patterns (Zoho Recruit, Keka, CSOD, TurboHire, PeopleStrong)
+      const round3: Array<[string, string[]]> = [
+        ['ZOHO_RECRUIT', ['zohorecruit.com', 'zohorecruit.in', 'zohorecruit.eu', 'careers.zohocorp.com/jobs']],
+        ['KEKA', ['keka.com/careers', 'embedjobs']],
+        ['CSOD', ['csod.com/ux/ats', 'csod.context']],
+        ['TURBOHIRE', ['turbohire.co']],
+        ['PEOPLESTRONG', ['peoplestrong.com']]
+      ];
+      for (const [vendor, needles] of round3) {
+        if (needles.some(n => lowerHtml.includes(n) || normalized.domain.includes(n.split('/')[0]))) {
+          atsVendor = vendor;
+          confidence = 90;
+          signals.push(`HTML/domain references ${vendor}`);
+          break;
+        }
+      }
+
       // Check SPA frameworks
       if (
         lowerHtml.includes('__next_data__') ||

@@ -6,6 +6,7 @@ import { StrategyContext, StrategyExecutionResult } from './strategy.interface.j
 import { JobDeduplicationService } from './jobDeduplication.service.js';
 import { UniversalDiscoveryResult } from './types.js';
 import { logger } from '../utils/logger.js';
+import { withTimeout } from '../utils/withTimeout.js';
 
 export class UniversalDiscoveryOrchestrator {
   /**
@@ -66,7 +67,12 @@ export class UniversalDiscoveryOrchestrator {
         if (!canHandle) continue;
 
         logger.info(`[UniversalDiscoveryOrchestrator] Executing strategy: ${strat.name} (Priority: ${strat.priority})`);
-        const result = await strat.execute(context);
+        const strategyTimeoutMs = Number(process.env.DISCOVERY_STRATEGY_TIMEOUT_MS) || 240000;
+        const result = await withTimeout(
+          strat.execute(context),
+          strategyTimeoutMs,
+          `Strategy ${strat.name}`
+        );
         if (result?.error) diagnostics.push(`${strat.name}: ${result.error}`);
         if (result && result.matched) {
           if (result.jobs.length > 0) {

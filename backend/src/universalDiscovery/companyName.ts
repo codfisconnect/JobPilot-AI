@@ -39,7 +39,14 @@ export const SHARED_ATS_DOMAIN_SUFFIXES = [
   'breezy.hr',
   'recruitee.com',
   'teamtailor.com',
-  'bamboohr.com'
+  'bamboohr.com',
+  'zohorecruit.com',
+  'zohorecruit.in',
+  'zohorecruit.eu',
+  'keka.com',
+  'csod.com',
+  'turbohire.co',
+  'peoplestrong.com'
 ];
 
 export function isSharedAtsDomain(domain?: string | null): boolean {
@@ -111,7 +118,14 @@ const KNOWN_SLUG_NAMES: Record<string, string> = {
   genpact: 'Genpact',
   maersk: 'Maersk',
   dhl: 'DHL',
-  ihcltatahotels: 'IHCL'
+  ihcltatahotels: 'IHCL',
+  cnx: 'Concentrix',
+  concentrix: 'Concentrix',
+  apollotyres: 'Apollo Tyres',
+  saintgobain: 'Saint-Gobain',
+  surveysparrow: 'SurveySparrow',
+  agilisium: 'Agilisium',
+  yubi: 'Yubi'
 };
 
 const ACRONYMS = new Set([

@@ -146,6 +146,9 @@ export class AdminBulkJobSourcesController {
   public static async getBulkImportById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = String(req.params.id);
+      // Admin polling doubles as the stuck-item sweeper: items running
+      // past the per-source budget auto-fail instead of hanging forever.
+      await BulkJobSourceService.reconcileStuckItems(id).catch(() => 0);
       const bulkJob = await prisma.bulkSourceImport.findUnique({
         where: { id },
         include: {
