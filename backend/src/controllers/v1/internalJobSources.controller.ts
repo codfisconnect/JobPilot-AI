@@ -5,11 +5,11 @@ import { logger } from '../../utils/logger.js';
 export class InternalJobSourcesController {
   /**
    * POST /api/v1/internal/job-sources/sync-all
-   * Invoked automatically every 30 minutes by GitHub Actions or manual workflow dispatch.
+   * Invoked by GitHub Actions on the peak-hours IST pattern (every 30 mins in windows) or manual workflow dispatch.
    */
   public static async syncAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      logger.info('[InternalJobSourcesController] Triggering automated sync across all enabled job sources (every 30 mins)');
+      logger.info('[InternalJobSourcesController] Triggering automated sync across all enabled job sources (peak-hours IST pattern)');
       const summary = await JobSourceSchedulerService.syncAllEnabledSources();
 
       res.status(200).json({

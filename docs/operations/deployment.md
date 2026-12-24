@@ -9,7 +9,7 @@ Canonical production only:
 | Database | Managed PostgreSQL 16 (Prisma) |
 | Object storage | Google Cloud Storage (`STORAGE_PROVIDER=gcs`) |
 | Email | Brevo (`BREVO_API_KEY`) or SMTP — must be configured on Cloud Run for OTP/reset mail |
-| Job sync | GitHub Actions cron every 30 min → `POST /api/v1/internal/job-sources/sync-all` (secret-guarded), targeting Cloud Run |
+| Job sync | GitHub Actions peak-hours IST cron (every 30 min in windows; see `.github/workflows/job-source-sync.yml`) → `POST /api/v1/internal/job-sources/sync-all` (secret-guarded), targeting Cloud Run |
 
 Not canonical: the Vercel "pearl" sample frontend, the Render backend, and
 `api.pilotmamaglobal.in` (does not resolve). Do not deploy production changes

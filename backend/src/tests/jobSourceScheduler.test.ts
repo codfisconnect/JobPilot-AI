@@ -108,9 +108,9 @@ describe('Job Source Automatic Scheduler & Source Reconciliation Test Suite', ()
       assert.strictEqual(res.body.success, true);
       assert.ok(typeof res.body.data.totalSources === 'number');
       assert.strictEqual(res.body.data.syncIntervalMinutes, 30);
-      assert.strictEqual(res.body.data.syncIntervalHuman, 'Every 30 mins');
+      assert.strictEqual(res.body.data.syncIntervalHuman, 'Peak hours IST, every 30 mins');
       assert.strictEqual(JobSourceSchedulerService.SYNC_INTERVAL_MINUTES, 30);
-      assert.strictEqual(JobSourceSchedulerService.SYNC_INTERVAL_HUMAN, 'Every 30 mins');
+      assert.strictEqual(JobSourceSchedulerService.SYNC_INTERVAL_HUMAN, 'Peak hours IST, every 30 mins');
     });
 
     it('should accept request with valid Authorization: Bearer <secret>', async () => {

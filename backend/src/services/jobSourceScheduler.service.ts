@@ -31,8 +31,8 @@ export interface SchedulerRunResult {
 }
 
 export class JobSourceSchedulerService {
-  public static readonly SYNC_INTERVAL_MINUTES = 30; // Canonical sync frequency: 30 minutes
-  public static readonly SYNC_INTERVAL_HUMAN = 'Every 30 mins'; // Standard human-readable representation
+  public static readonly SYNC_INTERVAL_MINUTES = 30; // Interval inside peak-hour windows (IST pattern in .github/workflows/job-source-sync.yml)
+  public static readonly SYNC_INTERVAL_HUMAN = 'Peak hours IST, every 30 mins';
   private static readonly GLOBAL_LOCK_ID = 918273645; // Deterministic BigInt key for PostgreSQL advisory lock
   private static readonly MAX_CONCURRENCY = 4; // Bounded worker concurrency
   private static get STALE_THRESHOLD_DAYS(): number { return env.JOB_EXPIRY_GRACE_DAYS; }

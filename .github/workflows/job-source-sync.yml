@@ -2,8 +2,25 @@ name: Automatic Job Source Sync
 
 on:
   schedule:
-    # Run automatically every 30 minutes (twice per hour, e.g. :00 and :30 UTC)
-    - cron: '*/30 * * * *'
+    # Peak-hours pattern in IST (UTC+5:30); cron below is UTC.
+    # Mon-Fri 05:00 IST cleanup (= 23:30 UTC previous day, Sun-Thu)
+    - cron: '30 23 * * 0-4'
+    # Mon-Fri 08:30-12:00 IST, every 30 mins
+    - cron: '0,30 3-6 * * 1-5'
+    # Mon-Fri 12:30-14:30 IST, every 30 mins
+    - cron: '0,30 7-8 * * 1-5'
+    - cron: '0 9 * * 1-5'
+    # Mon-Thu 18:30-22:00 IST, every 30 mins
+    - cron: '0,30 13-16 * * 1-4'
+    # Fri 18:30-21:00 IST, every 30 mins
+    - cron: '0,30 13-15 * * 5'
+    # Sat 10:00, 12:00, 16:00, 19:00 IST
+    - cron: '30 4,6,10,13 * * 6'
+    # Sun 11:00, 16:00 IST
+    - cron: '30 5,10 * * 0'
+    # Sun 18:30-21:30 IST, every 30 mins
+    - cron: '0,30 13-15 * * 0'
+    - cron: '0 16 * * 0'
   workflow_dispatch:
 
 jobs:

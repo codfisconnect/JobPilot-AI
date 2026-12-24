@@ -801,7 +801,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
                       <td>
                         <span style={{ fontSize: '0.85rem', color: '#a16207' }}>
-                          {src.lastSyncAt ? 'Every 30 mins' : 'Pending First Sync'}
+                          {src.lastSyncAt ? 'Peak hours IST' : 'Pending First Sync'}
                         </span>
                       </td>
 
@@ -966,7 +966,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
               <div><strong>Original Careers URL:</strong> <a href={selectedSourceDetail.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#4f46e5', wordBreak: 'break-all' }}>{selectedSourceDetail.sourceUrl}</a></div>
               <div><strong>Detected Jobs Endpoint:</strong> <span style={{ color: '#737373', wordBreak: 'break-all' }}>{selectedSourceDetail.jobsEndpoint || 'Direct Page'}</span></div>
               <div><strong>Automatic Sync:</strong> <span style={{ color: selectedSourceDetail.enabled ? '#15803d' : '#dc2626', fontWeight: 600 }}>{selectedSourceDetail.enabled ? 'Enabled' : 'Disabled'}</span></div>
-              <div><strong>Schedule:</strong> Every 30 minutes</div>
+              <div><strong>Schedule:</strong> Peak hours IST, every 30 mins (Mon-Fri 8:30-12, 12:30-2:30, evenings; weekends lighter)</div>
               <div><strong>Parser Type:</strong> {selectedSourceDetail.parserType}</div>
               <div><strong>Health Status:</strong> {selectedSourceDetail.healthStatus}</div>
               <div><strong>Jobs Discovered:</strong> {selectedSourceDetail.jobsFound || 0}</div>
@@ -974,7 +974,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
               <div><strong>Jobs Updated:</strong> ~{selectedSourceDetail.jobsUpdated || 0}</div>
               <div><strong>Jobs Expired:</strong> -{selectedSourceDetail.jobsExpired || 0}</div>
               <div><strong>Last Sync:</strong> {formatRelativeTime(selectedSourceDetail.lastSyncAt)}</div>
-              <div><strong>Next Scheduled Sync:</strong> {selectedSourceDetail.lastSyncAt ? 'Every 30 mins' : 'Pending'}</div>
+              <div><strong>Next Scheduled Sync:</strong> {selectedSourceDetail.lastSyncAt ? 'Next peak-hour window (IST)' : 'Pending'}</div>
               <div><strong>Last Successful Sync:</strong> {formatRelativeTime(selectedSourceDetail.lastSuccessfulSyncAt)}</div>
               {selectedSourceDetail.lastSyncError && (
                 <div style={{ color: '#dc2626' }}><strong>Last Error:</strong> {selectedSourceDetail.lastSyncError}</div>
