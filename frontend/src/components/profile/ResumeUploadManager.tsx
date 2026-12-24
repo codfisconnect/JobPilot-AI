@@ -25,6 +25,46 @@ import {
 import './ResumeUploadManager.css';
 import { LocationInput } from '../common/LocationInput';
 
+
+// Render parsed description text: bullet lines become a real bullet list,
+// other lines stay paragraphs (parser preserves "• item" lines).
+export const renderDescriptionBlocks = (text?: string) => {
+  if (!text) return null;
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const blocks: React.ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = (key: string) => {
+    if (bullets.length) {
+      blocks.push(
+        <ul key={key} className="review-bullets-list">
+          {bullets.map((b, i) => <li key={i}>{b}</li>)}
+        </ul>
+      );
+      bullets = [];
+    }
+  };
+  lines.forEach((line, i) => {
+    const m = line.match(/^[•▪▸◦·*\-–—]\s+(.*)$/);
+    if (m) bullets.push(m[1]);
+    else { flush(`b-${i}`); blocks.push(<p key={`p-${i}`} className="review-description-para">{line}</p>); }
+  });
+  flush('b-end');
+  return <div className="review-description">{blocks}</div>;
+};
+
+// Plain-language versions of parser review reasons.
+export const simpleReviewReason = (reason: string): string => {
+  const r = reason.toLowerCase();
+  if (r.includes('location')) return 'We could not find your location. Please add it.';
+  if (r.includes('project') && r.includes('description')) return 'Some project details look short. Please check them.';
+  if (r.includes('experience') || r.includes('job')) return 'Please check your job details.';
+  if (r.includes('education')) return 'Please check your education details.';
+  if (r.includes('skill')) return 'Please check your skills.';
+  if (r.includes('name')) return 'Please check your name.';
+  if (r.includes('email') || r.includes('phone') || r.includes('contact')) return 'Please check your contact details.';
+  return 'Please check these details.';
+};
+
 interface ResumeUploadManagerProps {
   onProfileUpdated?: () => void;
 }
@@ -51,8 +91,17 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
   const [activeMetricTab, setActiveMetricTab] = useState<string | null>(null);
   const [hasUserEdited, setHasUserEdited] = useState<{ [key: string]: boolean }>({});
   const [activeReviewStep, setActiveReviewStep] = useState<number>(0);
+  const [warningDismissed, setWarningDismissed] = useState(false);
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const wizardNavRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active step tab visible in the horizontal tab bar
+  React.useEffect(() => {
+    wizardNavRef.current
+      ?.querySelector('.wizard-step-btn.active')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeReviewStep, reviewModalData]);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
 
   // Load existing resumes when auth bootstrap completes
@@ -118,6 +167,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       setReviewModalData({ resumeId, parsed: parsedResult });
       setHasUserEdited({});
       setActiveReviewStep(0);
+      setWarningDismissed(false);
       await loadResumes();
     } catch (err: any) {
       if (err.code === 'RESUME_FILE_MISSING' || (err.message && err.message.toLowerCase().includes('storage file not found'))) {
@@ -597,25 +647,19 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       {reviewModalData && (
         <div className="review-modal-backdrop">
           <div className="review-modal-card">
-            {/* Sticky Header */}
+            {/* Compact header: title + status + close in one row */}
             <div className="review-modal-header">
-              <div className="review-header-title-wrap">
-                <div className="review-header-badge-row">
-                  <span className="review-tag">Check your resume</span>
-                  <Badge variant={reviewModalData.parsed.needsReview ? 'amber' : 'emerald'} size="sm">
-                    {reviewModalData.parsed.needsReview ? 'Please check' : 'Checked'}
-                  </Badge>
-                </div>
-                <h3 className="review-modal-title">Check resume details</h3>
-                <p className="review-modal-subtitle">
-                  Check these details, fix anything wrong, then save.
-                </p>
-              </div>
-              <Button size="sm" variant="ghost" onClick={() => setReviewModalData(null)}>✕</Button>
+              <h3 className="review-modal-title">Check resume details</h3>
+              <Badge variant={reviewModalData.parsed.needsReview ? 'amber' : 'emerald'} size="sm">
+                {reviewModalData.parsed.needsReview ? 'Please check' : 'Checked'}
+              </Badge>
+              <button type="button" className="review-close-btn" aria-label="Close" onClick={() => setReviewModalData(null)}>
+                <X size={20} />
+              </button>
             </div>
 
             {/* Compact 7-Section Wizard Navigator */}
-            <div className="wizard-nav-container">
+            <div className="wizard-nav-container" ref={wizardNavRef}>
               {[
                 { id: 0, label: 'Contact', key: 'personal' },
                 { id: 1, label: 'Summary', key: 'summary' },
@@ -638,67 +682,26 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
               ))}
             </div>
 
-            {/* Quick Extraction Metric Chips / Cards */}
-            <div className="review-metrics-summary">
-              <div
-                className="metric-chip clickable"
-                onClick={() => setActiveReviewStep(2)}
-                title="Jump to Experience"
-              >
-                <Briefcase size={14} className="text-primary" />
-                <span className="metric-chip-label">Experience:</span>
-                <span className="metric-chip-value font-bold">{reviewModalData.parsed.experience?.length || 0}</span>
-              </div>
-              <div
-                className="metric-chip clickable"
-                onClick={() => setActiveReviewStep(3)}
-                title="Jump to Projects"
-              >
-                <FolderGit2 size={14} className="text-primary" />
-                <span className="metric-chip-label">Projects:</span>
-                <span className="metric-chip-value font-bold">{reviewModalData.parsed.projects?.length || 0}</span>
-              </div>
-              <div
-                className="metric-chip clickable"
-                onClick={() => setActiveReviewStep(4)}
-                title="Jump to Education"
-              >
-                <GraduationCap size={14} className="text-primary" />
-                <span className="metric-chip-label">Education:</span>
-                <span className="metric-chip-value font-bold">{reviewModalData.parsed.education?.length || 0}</span>
-              </div>
-              <div
-                className="metric-chip clickable"
-                onClick={() => setActiveReviewStep(5)}
-                title="Jump to Skills"
-              >
-                <Sparkles size={14} className="text-primary" />
-                <span className="metric-chip-label">Skills:</span>
-                <span className="metric-chip-value font-bold">{reviewModalData.parsed.skills?.length || 0}</span>
-              </div>
-              <div
-                className={`metric-chip ${
-                  (reviewModalData.parsed.parseConfidence || 0) >= 80
-                    ? 'metric-confidence-high'
-                    : (reviewModalData.parsed.parseConfidence || 0) >= 60
-                    ? 'metric-confidence-med'
-                    : 'metric-confidence-low'
-                }`}
-                title="How well we could read this resume"
-              >
-                <CheckCircle size={14} />
-                <span className="metric-chip-label">Score:</span>
-                <span className="metric-chip-value font-bold">{reviewModalData.parsed.parseConfidence || 85}%</span>
-              </div>
-            </div>
-
             <div className="review-modal-body">
-              {reviewModalData.parsed.needsReview && (
-                <div className="review-warning-banner">
-                  <AlertCircle size={16} />
-                  <span>{reviewModalData.parsed.reviewReasons?.join(', ') || 'Please check these details'}</span>
-                </div>
-              )}
+              {reviewModalData.parsed.needsReview && !warningDismissed && (() => {
+                const reasons: string[] = reviewModalData.parsed.reviewReasons || [];
+                const visible = reasons.filter(r =>
+                  activeReviewStep === 0 || activeReviewStep === 6 || !r.toLowerCase().includes('location')
+                );
+                if (activeReviewStep !== 0 && activeReviewStep !== 6 && visible.length === 0) return null;
+                const text = visible.length
+                  ? [...new Set(visible.map(simpleReviewReason))].join(' ')
+                  : 'Please check these details.';
+                return (
+                  <div className="review-warning-banner" role="alert">
+                    <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                    <span>{text}</span>
+                    <button type="button" className="review-warning-dismiss" aria-label="Dismiss" onClick={() => setWarningDismissed(true)}>
+                      <X size={16} />
+                    </button>
+                  </div>
+                );
+              })()}
 
               {/* 1. Detected Personal Identity */}
               {activeReviewStep === 0 && (
@@ -990,6 +993,9 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                           </div>
 
                           {/* Expandable Key Responsibilities */}
+                          {isExpanded && (!exp.responsibilities || exp.responsibilities.length === 0) && exp.description && (
+                            <div className="review-card-details">{renderDescriptionBlocks(exp.description)}</div>
+                          )}
                           {isExpanded && exp.responsibilities && exp.responsibilities.length > 0 && (
                             <div className="review-card-details">
                               <div className="text-xs font-bold uppercase tracking-wider mb-1 text-muted">What you did</div>
@@ -1096,7 +1102,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                         <div className="review-card-top-row">
                           <div>
                             <div className="font-bold text-sm">{proj.name}</div>
-                            <div className="text-xs text-muted project-description">{proj.description}</div>
+                            {renderDescriptionBlocks(proj.description)}
                           </div>
                           <div className="review-card-controls">
                             <button
@@ -1360,7 +1366,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                       <div className="font-semibold text-xs text-amber mb-1">Please check:</div>
                       <ul className="text-xs text-muted" style={{ paddingLeft: 16 }}>
                         {reviewModalData.parsed.reviewReasons.map((reason: string, rIdx: number) => (
-                          <li key={rIdx}>{reason}</li>
+                          <li key={rIdx}>{simpleReviewReason(reason)}</li>
                         ))}
                       </ul>
                     </div>
@@ -1376,45 +1382,25 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
               )}
             </div>
 
-            {/* Sticky Footer */}
+            {/* Footer: Back | Step x of 7 | Next/Save in one row */}
             <div className="review-modal-footer">
-              <div className="review-footer-status">
-                <span className="text-xs text-muted">
-                  Step {activeReviewStep + 1} of 7 • {reviewModalData.parsed.experience?.length || 0} jobs, {reviewModalData.parsed.projects?.length || 0} projects, {reviewModalData.parsed.education?.length || 0} education
-                </span>
-              </div>
-              <div className="review-footer-buttons">
-                {activeReviewStep > 0 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setActiveReviewStep(prev => Math.max(0, prev - 1))}
-                  >
-                    Back
-                  </Button>
-                )}
-                {activeReviewStep < 6 ? (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setActiveReviewStep(prev => Math.min(6, prev + 1))}
-                  >
-                    Next →
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    icon={<CheckCircle size={16} />}
-                    loading={loading}
-                    onClick={handleConfirmReview}
-                  >
-                    Save to my profile
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => setReviewModalData(null)}>
-                  Close
+              {activeReviewStep > 0 ? (
+                <Button variant="outline" size="sm" className="review-footer-btn" onClick={() => setActiveReviewStep(prev => Math.max(0, prev - 1))}>
+                  Back
                 </Button>
-              </div>
+              ) : (
+                <span className="review-footer-spacer" aria-hidden="true" />
+              )}
+              <span className="review-footer-step">Step {activeReviewStep + 1} of 7</span>
+              {activeReviewStep < 6 ? (
+                <Button variant="primary" size="sm" className="review-footer-btn" onClick={() => setActiveReviewStep(prev => Math.min(6, prev + 1))}>
+                  Next →
+                </Button>
+              ) : (
+                <Button variant="primary" size="sm" className="review-footer-btn review-footer-save" icon={<CheckCircle size={16} />} loading={loading} onClick={handleConfirmReview}>
+                  Save to my profile
+                </Button>
+              )}
             </div>
           </div>
         </div>

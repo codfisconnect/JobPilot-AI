@@ -695,3 +695,84 @@
   .resume-item-card { padding: 10px; }
   .resume-item-actions > button { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ---- Review modal: compact typography (utility classes are not defined
+   globally, so scope them here) + mobile full-screen sheet ---- */
+.review-modal-backdrop { z-index: 2000; }
+.review-modal-card { font-size: 14.5px; line-height: 1.45; color: var(--text-primary); }
+.review-modal-card .text-xs { font-size: 12.5px; line-height: 1.4; }
+.review-modal-card .text-sm { font-size: 13.5px; line-height: 1.4; }
+.review-modal-card .font-bold { font-weight: 700; }
+.review-modal-card .font-semibold { font-weight: 600; }
+.review-modal-card .text-muted { color: var(--text-muted); }
+.review-modal-card .text-primary { color: var(--text-primary); }
+.review-modal-card .text-amber { color: #b45309; }
+.review-modal-card .text-red { color: #dc2626; }
+.review-modal-card .flex-row { display: flex; }
+.review-modal-card .items-center { align-items: center; }
+.review-modal-card .justify-end { justify-content: flex-end; }
+.review-modal-card .gap-2 { gap: 8px; }
+.review-modal-card .mt-2 { margin-top: 8px; }
+.review-modal-card .mt-3 { margin-top: 12px; }
+.review-modal-card .mb-1 { margin-bottom: 4px; }
+.review-modal-card .mb-2 { margin-bottom: 8px; }
+.review-modal-card .uppercase { text-transform: uppercase; }
+.review-modal-card .tracking-wider { letter-spacing: 0.04em; }
+
+.review-modal-header { align-items: center; gap: 8px; padding: 10px 12px; flex-shrink: 0; }
+.review-modal-title { font-size: 1rem; flex: 1; min-width: 0; }
+.review-close-btn {
+  width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer;
+}
+.wizard-nav-container { flex-shrink: 0; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.wizard-nav-container::-webkit-scrollbar { display: none; }
+.wizard-step-btn { flex: 0 0 auto; min-height: 40px; }
+.review-modal-body { flex: 1; min-height: 0; }
+.review-warning-banner { align-items: flex-start; font-size: 13.5px; padding: 10px 12px; }
+.review-warning-banner span { flex: 1; min-width: 0; }
+.review-warning-dismiss {
+  width: 32px; height: 32px; flex-shrink: 0; margin: -6px -6px -6px 0;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: inherit; cursor: pointer;
+}
+.review-section-header-row { flex-wrap: wrap; gap: 8px; }
+.review-section-header-row .flex-row { min-width: 0; }
+.review-card-top-row { gap: 8px; }
+.review-card-top-row > div:first-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.review-card-controls { flex-shrink: 0; }
+.review-card-controls .icon-btn { width: 40px; height: 40px; }
+.review-description { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; }
+.review-description-para { margin: 0 0 6px; overflow-wrap: anywhere; }
+.review-description .review-bullets-list { font-size: 13.5px; }
+.review-bullets-list li { font-size: 13.5px; }
+.skills-inline-add { max-width: none; }
+.skills-inline-add .text-input { flex: 1; min-width: 0; }
+.final-review-item { min-width: 0; }
+.final-review-val { overflow-wrap: anywhere; }
+
+.review-modal-footer {
+  flex-direction: row; align-items: center;
+  flex-shrink: 0; flex-wrap: nowrap; gap: 8px; padding: 10px 12px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.review-footer-step { flex: 1; text-align: center; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.review-footer-btn { min-height: 44px; min-width: 88px; justify-content: center; }
+.review-footer-spacer { min-width: 88px; }
+
+@media (max-width: 640px) {
+  .review-modal-backdrop { padding: 0; align-items: stretch; }
+  .review-modal-card {
+    max-width: none; width: 100%; height: 100dvh; max-height: 100dvh;
+    border: none; border-radius: 0;
+  }
+  .review-modal-body { padding: 12px; gap: 12px; }
+  .review-entity-card, .review-card-edit-box { padding: 10px 12px; }
+  .review-section-header-row button { min-height: 44px; }
+  .text-input, .textarea-input { font-size: 16px; min-height: 44px; }
+  .textarea-input { min-height: 0; }
+  .final-review-grid { grid-template-columns: 1fr; gap: 8px; }
+  .review-footer-save { min-width: 0; flex: 1.4; }
+  .review-footer-spacer { min-width: 64px; }
+  .review-footer-btn { min-width: 72px; }
+}
