@@ -13,7 +13,8 @@ export const ParsedPersonalInfoSchema = z.object({
   summary: z.string().optional().or(z.literal('')),
   linkedinUrl: z.string().url().optional().or(z.literal('')),
   githubUrl: z.string().url().optional().or(z.literal('')),
-  portfolioUrl: z.string().url().optional().or(z.literal(''))
+  portfolioUrl: z.string().url().optional().or(z.literal('')),
+  totalYearsExperience: z.number().nonnegative().optional().nullable()
 });
 
 export const ParsedExperienceSchema = z.object({
@@ -74,6 +75,7 @@ export const ParsedProjectSchema = z.object({
 export const StructuredParsedResumeSchema = z.object({
   personalInfo: ParsedPersonalInfoSchema,
   summary: z.string().default(''),
+  totalYearsExperience: z.number().nonnegative().optional().nullable(),
   skills: z.array(ParsedSkillSchema).default([]),
   experience: z.array(ParsedExperienceSchema).default([]),
   education: z.array(ParsedEducationSchema).default([]),

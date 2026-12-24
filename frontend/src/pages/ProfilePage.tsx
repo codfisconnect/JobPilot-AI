@@ -166,7 +166,7 @@ export const ProfilePage: React.FC = () => {
         if (msg.includes('Authorization') || msg.includes('token') || msg.includes('401')) {
           setError('Your session has expired. Please sign in again.');
         } else {
-          setError('Unable to load your candidate profile. Please check your connection and try again.');
+          setError('Could not load your profile. Check your connection and try again.');
         }
       }
     } finally {
@@ -186,7 +186,7 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-page" style={{ padding: '40px 0', textAlign: 'center' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', color: 'var(--text-muted)' }}>
           <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.2)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-          <span>Loading candidate profile...</span>
+          <span>Loading your profile...</span>
         </div>
       </div>
     );
@@ -197,9 +197,9 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-page" style={{ padding: '40px 0' }}>
         <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '24px', textAlign: 'center' }}>
           <AlertCircle size={36} color="#ef4444" style={{ margin: '0 auto 12px' }} />
-          <h3 style={{ color: '#dc2626', marginBottom: '8px' }}>Failed to Load Profile</h3>
+          <h3 style={{ color: '#dc2626', marginBottom: '8px' }}>Could not load profile</h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>{error}</p>
-          <Button variant="primary" onClick={() => loadV1Profile(true)}>Retry Loading</Button>
+          <Button variant="primary" onClick={() => loadV1Profile(true)}>Try again</Button>
         </div>
       </div>
     );
@@ -208,8 +208,8 @@ export const ProfilePage: React.FC = () => {
   if (!profile) {
     return (
       <div className="profile-page" style={{ padding: '40px 0', textAlign: 'center' }}>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '12px' }}>No candidate profile found.</p>
-        <Button variant="primary" onClick={() => loadV1Profile(true)}>Initialize Profile</Button>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '12px' }}>No profile yet.</p>
+        <Button variant="primary" onClick={() => loadV1Profile(true)}>Try again</Button>
       </div>
     );
   }
@@ -240,9 +240,9 @@ export const ProfilePage: React.FC = () => {
         summary: profile.summary
       });
 
-      showToast('Master candidate profile updated successfully!');
+      showToast('Profile saved.');
     } catch (err: any) {
-      alert(`Failed to save: ${err.message}`);
+      alert(`Could not save: ${err.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -271,10 +271,10 @@ export const ProfilePage: React.FC = () => {
   };
 
   const addCertification = () => {
-    const name = prompt('Enter Certification Name (e.g. PMP, AWS Solutions Architect):');
+    const name = prompt('Certification name (e.g. PMP, AWS Solutions Architect):');
     if (!name?.trim()) return;
-    const issuer = prompt('Enter Issuing Organization (optional, e.g. PMI, Amazon):');
-    const year = prompt('Enter Year/Date (optional, e.g. 2023):');
+    const issuer = prompt('Given by (optional, e.g. PMI, Amazon):');
+    const year = prompt('Year (optional, e.g. 2023):');
     
     let certEntry = name.trim();
     const details = [issuer?.trim(), year?.trim()].filter(Boolean).join(' • ');
@@ -309,12 +309,12 @@ export const ProfilePage: React.FC = () => {
   };
 
   const addExperience = () => {
-    const title = prompt('Enter Job Title:');
+    const title = prompt('Job title:');
     if (!title?.trim()) return;
-    const company = prompt('Enter Company Name:');
+    const company = prompt('Company name:');
     if (!company?.trim()) return;
-    const startYear = prompt('Enter Start Date (e.g. 2021-03):') || '2021';
-    const endYear = prompt('Enter End Date (or "Present"):') || 'Present';
+    const startYear = prompt('Start date (e.g. 2021-03):') || '2021';
+    const endYear = prompt('End date (or "Present"):') || 'Present';
 
     const newExp = {
       id: `exp-${Date.now()}`,
@@ -322,9 +322,9 @@ export const ProfilePage: React.FC = () => {
       company: company.trim(),
       startDate: startYear.trim(),
       endDate: endYear.trim(),
-      duration: 'Relevant Experience',
-      responsibilities: ['Spearheaded engineering delivery and cross-functional deliverables.'],
-      highlights: ['Spearheaded engineering delivery and cross-functional deliverables.'],
+      duration: '',
+      responsibilities: ['Describe your work here.'],
+      highlights: ['Describe your work here.'],
       technologies: [],
       skillsUsed: []
     };
@@ -336,15 +336,15 @@ export const ProfilePage: React.FC = () => {
   };
 
   const addProject = () => {
-    const name = prompt('Enter Project Name:');
+    const name = prompt('Project name:');
     if (!name?.trim()) return;
-    const desc = prompt('Enter Project Summary / Deliverables:');
-    const tech = prompt('Enter Technologies (comma-separated):');
+    const desc = prompt('Project description:');
+    const tech = prompt('Tools used (comma-separated):');
 
     const newProj = {
       id: `proj-${Date.now()}`,
       name: name.trim(),
-      description: desc?.trim() || 'Technical project implementation.',
+      description: desc?.trim() || '',
       technologies: tech ? tech.split(',').map(t => t.trim()) : []
     };
 
@@ -360,18 +360,17 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-header-banner">
         <div>
           <div className="banner-tag-row">
-            <span className="profile-tag">Canonical Master Profile</span>
-            <Badge variant="emerald" size="sm">Verified Source of Truth</Badge>
-            {profile.isDemo && <Badge variant="indigo" size="sm">Fictional Demo Candidate</Badge>}
+            <span className="profile-tag">My Profile</span>
+            {profile.isDemo && <Badge variant="indigo" size="sm">Demo profile</Badge>}
           </div>
           <h2 className="profile-name">{profile.name}</h2>
-          <p className="profile-headline" style={{ color: '#4f46e5', fontSize: '0.95rem', fontWeight: 600, margin: '4px 0' }}>
+          <p className="profile-headline">
             {profile.headline || `${profile.targetRoles.join(' • ')}`}
           </p>
-          <div className="profile-quick-contacts" style={{ display: 'flex', gap: '16px', fontSize: '0.85rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
-            <span><Mail size={13} style={{ display: 'inline', marginRight: '4px' }} />{profile.email}</span>
-            <span><Phone size={13} style={{ display: 'inline', marginRight: '4px' }} />{profile.phone}</span>
-            <span><MapPin size={13} style={{ display: 'inline', marginRight: '4px' }} />{profile.location}</span>
+          <div className="profile-quick-contacts">
+            {profile.email && <span className="profile-contact-item"><Mail size={13} />{profile.email}</span>}
+            {profile.phone && <span className="profile-contact-item"><Phone size={13} />{profile.phone}</span>}
+            {profile.location && <span className="profile-contact-item"><MapPin size={13} />{profile.location}</span>}
           </div>
         </div>
 
@@ -382,7 +381,7 @@ export const ProfilePage: React.FC = () => {
             loading={isSaving}
             onClick={handleSave}
           >
-            Save Master Profile
+            Save Profile
           </Button>
         </div>
       </div>
@@ -399,11 +398,11 @@ export const ProfilePage: React.FC = () => {
         <div className="profile-col">
           <Card className="profile-section-card">
             <h3 className="section-title">
-              <User size={18} /> Candidate Identity & Contacts
+              <User size={16} /> Contact Details
             </h3>
 
             <div className="form-group">
-              <label>Full Legal / Professional Name</label>
+              <label>Full name</label>
               <input
                 type="text"
                 value={profile.name}
@@ -412,7 +411,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="form-group">
-              <label>Professional Headline</label>
+              <label>Headline</label>
               <input
                 type="text"
                 placeholder="e.g. Senior QA Automation Engineer | SDET | Java & Playwright"
@@ -423,7 +422,7 @@ export const ProfilePage: React.FC = () => {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Email Address</label>
+                <label>Email</label>
                 <input
                   type="email"
                   value={profile.email}
@@ -431,7 +430,7 @@ export const ProfilePage: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Phone Number</label>
+                <label>Phone</label>
                 <input
                   type="text"
                   value={profile.phone}
@@ -442,7 +441,7 @@ export const ProfilePage: React.FC = () => {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Current Location (City, Country)</label>
+                <label>Location</label>
                 <LocationInput
                   id="profile-location"
                   placeholder="e.g. Bangalore, Karnataka, India"
@@ -451,7 +450,7 @@ export const ProfilePage: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Total Experience (Years)</label>
+                <label>Experience (years)</label>
                 <input
                   type="number"
                   step="0.5"
@@ -462,7 +461,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="form-group">
-              <label><Linkedin size={14} style={{ display: 'inline', marginRight: '6px' }} /> LinkedIn Profile URL</label>
+              <label><Linkedin size={14} style={{ display: 'inline', marginRight: '6px' }} /> LinkedIn URL</label>
               <input
                 type="url"
                 placeholder="https://linkedin.com/in/username"
@@ -472,7 +471,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="form-group">
-              <label><Github size={14} style={{ display: 'inline', marginRight: '6px' }} /> GitHub / Repository URL</label>
+              <label><Github size={14} style={{ display: 'inline', marginRight: '6px' }} /> GitHub URL</label>
               <input
                 type="url"
                 placeholder="https://github.com/username"
@@ -483,7 +482,7 @@ export const ProfilePage: React.FC = () => {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Expected Salary</label>
+                <label>Expected salary</label>
                 <input
                   type="text"
                   value={profile.expectedSalary}
@@ -491,7 +490,7 @@ export const ProfilePage: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Notice Period</label>
+                <label>Notice period</label>
                 <input
                   type="text"
                   value={profile.noticePeriod}
@@ -501,7 +500,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="form-group">
-              <label>Work Preference</label>
+              <label>Work preference</label>
               <select
                 value={profile.workPreference}
                 onChange={e => setProfile({ ...profile, workPreference: e.target.value as any })}
@@ -518,15 +517,12 @@ export const ProfilePage: React.FC = () => {
           <Card className="profile-section-card">
             <div className="section-head-row">
               <h3 className="section-title">
-                <Layers size={18} /> Verified Primary Skills
+                <Layers size={16} /> Skills
               </h3>
               <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={() => addSkill('primary')}>
                 Add Skill
               </Button>
             </div>
-            <p className="section-note">
-              Strict Truth Guarantee: Pilot Mama only uses verified skills present here when optimizing your resumes.
-            </p>
             <div className="skill-tags-cloud">
               {profile.primarySkills.map((skill, idx) => (
                 <div key={idx} className="interactive-skill-tag">
@@ -536,10 +532,10 @@ export const ProfilePage: React.FC = () => {
               ))}
             </div>
 
-            <div className="section-head-row" style={{ marginTop: '20px' }}>
-              <h3 className="section-title">Secondary & Adjacent Tools</h3>
+            <div className="section-head-row" style={{ marginTop: '12px' }}>
+              <h3 className="section-title">More Skills / Tools</h3>
               <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={() => addSkill('secondary')}>
-                Add Tool
+                Add
               </Button>
             </div>
             <div className="skill-tags-cloud">
@@ -556,13 +552,10 @@ export const ProfilePage: React.FC = () => {
         {/* Right Column: Summary, Work History, Education, Projects & Certifications */}
         <div className="profile-col">
           <Card className="profile-section-card">
-            <h3 className="section-title">Professional Summary</h3>
-            <p className="section-note">
-              High-level candidate career narrative. Generic to candidate credentials; prospective company names are never injected here.
-            </p>
+            <h3 className="section-title">Summary</h3>
             <div className="form-group">
               <textarea
-                rows={5}
+                rows={4}
                 value={profile.summary}
                 onChange={e => setProfile({ ...profile, summary: e.target.value })}
               />
@@ -573,10 +566,10 @@ export const ProfilePage: React.FC = () => {
           <Card className="profile-section-card">
             <div className="section-head-row">
               <h3 className="section-title">
-                <Briefcase size={18} /> Verified Professional Experience ({profile.experiences.length})
+                <Briefcase size={16} /> Experience ({profile.experiences.length})
               </h3>
               <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={addExperience}>
-                Add Position
+                Add job
               </Button>
             </div>
             <div className="experiences-editor-list">
@@ -593,8 +586,9 @@ export const ProfilePage: React.FC = () => {
                     {(exp.responsibilities || exp.highlights || []).map((hl, hlIdx) => (
                       <div key={hlIdx} className="highlight-bullet">
                         <span className="bullet-dot">•</span>
-                        <input
-                          type="text"
+                        <textarea
+                          className="highlight-textarea"
+                          rows={2}
                           value={hl}
                           onChange={e => {
                             const newExp = [...profile.experiences];
@@ -617,17 +611,28 @@ export const ProfilePage: React.FC = () => {
           <Card className="profile-section-card">
             <div className="section-head-row">
               <h3 className="section-title">
-                <FileCheck size={18} /> Technical Projects ({profile.projects?.length || 0})
+                <FileCheck size={16} /> Projects ({profile.projects?.length || 0})
               </h3>
               <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={addProject}>
                 Add Project
               </Button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
+            <div className="profile-item-list">
               {(profile.projects || []).map((proj, pIdx) => (
-                <div key={proj.id} style={{ background: 'rgba(23, 23, 23, 0.04)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
-                  <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-main, #f1f5f9)' }}>{proj.name}</h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #737373)', margin: '4px 0 8px' }}>{proj.description}</p>
+                <div key={proj.id} className="profile-item-card">
+                  <h4 className="profile-item-title">{proj.name}</h4>
+                  {proj.description && (
+                    <div className="project-description">
+                      {String(proj.description).split('\n').map((line: string, lIdx: number) => {
+                        const trimmed = line.trim();
+                        if (!trimmed) return null;
+                        const bullet = trimmed.replace(/^[\u2022\-*]\s*/, '');
+                        return bullet !== trimmed
+                          ? <p key={lIdx} className="project-bullet">{bullet}</p>
+                          : <p key={lIdx}>{line}</p>;
+                      })}
+                    </div>
+                  )}
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     {(proj.technologies || []).map((t, tIdx) => (
                       <Badge key={tIdx} variant="indigo" size="sm">{t}</Badge>
@@ -641,13 +646,13 @@ export const ProfilePage: React.FC = () => {
           {/* Education */}
           <Card className="profile-section-card">
             <h3 className="section-title">
-              <GraduationCap size={18} /> Education & Academics
+              <GraduationCap size={16} /> Education
             </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+            <div className="profile-item-list">
               {(profile.education || []).map((edu, eIdx) => (
-                <div key={edu.id} style={{ background: 'rgba(23, 23, 23, 0.04)', padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
-                  <h4 style={{ fontSize: '0.92rem', fontWeight: 600 }}>{edu.degree}</h4>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{edu.institution} {edu.year ? `• ${edu.year}` : ''}</span>
+                <div key={edu.id} className="profile-item-card">
+                  <h4 className="profile-item-title">{edu.degree}</h4>
+                  <span className="profile-item-sub">{edu.institution} {edu.year ? `• ${edu.year}` : ''}</span>
                 </div>
               ))}
             </div>
@@ -657,40 +662,26 @@ export const ProfilePage: React.FC = () => {
           <Card className="profile-section-card">
             <div className="section-head-row">
               <h3 className="section-title">
-                <Award size={18} /> Certifications & Credentials
+                <Award size={16} /> Certifications
               </h3>
               <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={addCertification}>
-                Add Certification
+                Add
               </Button>
             </div>
-            <p className="section-note">
-              Verified certifications & licenses. Only explicitly listed credentials appear here.
-            </p>
 
             {(!profile.certifications || profile.certifications.length === 0) ? (
               <div style={{ color: 'var(--text-muted, #737373)', fontStyle: 'italic', padding: '12px 0' }}>
-                No certifications added
+                No certifications yet.
               </div>
             ) : (
-              <div className="certifications-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+              <div className="certifications-list profile-item-list">
                 {profile.certifications.map((cert, cIdx) => (
-                  <div
-                    key={cIdx}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: 'rgba(23, 23, 23, 0.04)',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      border: '1px solid rgba(23, 23, 23, 0.04)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <Award size={16} style={{ color: 'var(--primary, #4f46e5)' }} />
-                      <span style={{ fontWeight: 500, fontSize: '0.92rem' }}>{cert}</span>
+                  <div key={cIdx} className="profile-item-card cert-row">
+                    <div className="cert-name">
+                      <Award size={15} style={{ color: 'var(--primary, #4f46e5)', flexShrink: 0 }} />
+                      <span>{cert}</span>
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div className="cert-actions">
                       <Button size="sm" variant="ghost" onClick={() => editCertification(cIdx)}>
                         Edit
                       </Button>
