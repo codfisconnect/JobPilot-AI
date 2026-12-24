@@ -166,9 +166,6 @@
 /* --------------------------------------------------------------------------
    Bento Grid Layout
    -------------------------------------------------------------------------- */
-.dashboard-bento-grid {
-  width: 100%;
-}
 
 /* --------------------------------------------------------------------------
    Dominant Jobs Hero Bento Tile
@@ -435,224 +432,6 @@
 .bento-job-save-btn:hover {
   color: var(--text-primary);
   background: rgba(23, 23, 23, 0.05);
-}
-
-/* --------------------------------------------------------------------------
-   Profile Readiness Tile Specifics
-   -------------------------------------------------------------------------- */
-.bento-score-badge {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--accent-primary);
-}
-
-.bento-progress-wrap {
-  width: 100%;
-  margin-bottom: 14px;
-}
-
-.bento-progress-track {
-  width: 100%;
-  height: 6px;
-  background: rgba(23, 23, 23, 0.08);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-[data-theme="light"] .bento-progress-track {
-  background: #f5f5f4;
-}
-
-.bento-progress-fill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  transition: width 0.4s ease;
-}
-
-.bento-profile-checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.bento-check-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.bento-check-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-muted);
-}
-
-.bento-check-dot.dot-active {
-  background: var(--color-success);
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
-}
-
-/* --------------------------------------------------------------------------
-   Resume Vault Tile Specifics
-   -------------------------------------------------------------------------- */
-.bento-resume-status-card {
-  padding: 12px;
-  background: rgba(23, 23, 23, 0.03);
-  border-radius: var(--radius-md);
-  margin-bottom: 14px;
-}
-
-[data-theme="light"] .bento-resume-status-card {
-  background: #fafaf9;
-  border: 1px solid var(--border-subtle);
-}
-
-.bento-resume-doc-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.bento-doc-icon {
-  color: var(--color-success);
-  flex-shrink: 0;
-}
-
-.bento-doc-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.bento-doc-title {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bento-doc-meta {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.bento-resume-empty-prompt {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-/* --------------------------------------------------------------------------
-   Small Bento Tiles (Pipeline, Saved, Interview)
-   -------------------------------------------------------------------------- */
-.bento-stat-hero {
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1;
-}
-
-.bento-stat-sub {
-  font-size: 0.775rem;
-  color: var(--text-muted);
-  margin: 2px 0 8px;
-}
-
-.bento-pipeline-mini-stats {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.mini-stat-sep {
-  color: var(--text-muted);
-}
-
-.bento-pulse-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: #f0fdf4;
-  color: #15803d;
-  border-radius: var(--radius-full);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-/* --------------------------------------------------------------------------
-   Skill Gaps Bento Tile
-   -------------------------------------------------------------------------- */
-.bento-skill-gaps-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bento-skill-gap-item {
-  padding: 10px 14px;
-  background: rgba(23, 23, 23, 0.02);
-  border-left: 3px solid #4f46e5;
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-[data-theme="light"] .bento-skill-gap-item {
-  background: #fafaf9;
-}
-
-.bento-skill-gap-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.bento-skill-name {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.bento-skill-rec {
-  font-size: 0.775rem;
-  color: var(--text-muted);
-  line-height: 1.35;
-}
-
-.bento-skills-aligned-box {
-  padding: 20px;
-  text-align: center;
-}
-
-/* --------------------------------------------------------------------------
-   Bento Tile Footer / Action Link
-   -------------------------------------------------------------------------- */
-.bento-tile-footer {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.bento-footer-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--accent-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -929,5 +708,94 @@
 
   .bento-quick-pills {
     margin-bottom: 12px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Compact bottom shortcuts (replaces the big supporting bento cards that
+   took too much space at the bottom of home): 2-column mini tiles,
+   icon + label + value + chevron, ~68px tall.
+   -------------------------------------------------------------------------- */
+.dash-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.dash-mini-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md, 10px);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.dash-mini-tile:hover {
+  border-color: var(--accent-primary, #4f46e5);
+}
+
+.dash-mini-tile-wide {
+  grid-column: span 2;
+}
+
+.dash-mini-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #f4f4f2;
+  color: #171717;
+}
+
+.dash-mini-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-mini-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-mini-value {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-mini-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+@media (min-width: 900px) {
+  .dash-mini-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .dash-mini-tile-wide {
+    grid-column: span 2;
   }
 }

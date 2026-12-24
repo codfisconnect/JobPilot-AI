@@ -75,16 +75,28 @@ describe('DashboardPage jobs-first home', () => {
     // Demoted counts still reachable in the secondary row
     expect(screen.getByText('Saved 1')).toBeTruthy();
     expect(screen.getByText('Internal 1')).toBeTruthy();
-    expect(screen.getByText('Companies')).toBeTruthy();
+    expect(screen.getAllByText('Companies')).toHaveLength(2); // secondary row + mini tile
 
     // Order: search -> strip -> Latest -> Recommended -> supporting tiles
     const text = container.textContent || '';
     const latestIdx = text.indexOf('Latest Opportunities');
     const recommendedIdx = text.indexOf('Recommended for you');
-    const profileTileIdx = text.indexOf('Profile Readiness');
+    const profileTileIdx = text.indexOf('Skill Gaps');
     expect(latestIdx).toBeGreaterThan(-1);
     expect(recommendedIdx).toBeGreaterThan(latestIdx);
     expect(profileTileIdx).toBeGreaterThan(recommendedIdx);
+
+    // Bottom shortcuts are compact mini tiles with simple words,
+    // not the old big bento cards
+    expect(container.querySelectorAll('.dash-mini-tile')).toHaveLength(7);
+    expect(container.querySelectorAll('.bento-tile-profile, .bento-tile-resume')).toHaveLength(0);
+    expect(screen.queryByText('Profile Readiness')).toBeNull();
+    expect(screen.queryByText('Resume Vault')).toBeNull();
+    expect(screen.queryByText(/Canonical ATS/)).toBeNull();
+    expect(screen.queryByText(/Impacts job match/)).toBeNull();
+    for (const label of ['Profile', 'Resume', 'Applications', 'Saved', 'Skill Gaps', 'Interview Prep', 'Companies']) {
+      expect(container.querySelector('.dash-mini-grid')?.textContent).toContain(label);
+    }
 
     // No action banner when profile complete + resume ready
     expect(container.querySelector('.dash-action-banner')).toBeNull();

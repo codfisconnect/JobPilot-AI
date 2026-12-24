@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { BentoGrid, BentoTile } from '../components/bento/BentoGrid';
 import { Card } from "../components/common/Card";
 import { Badge } from "../components/common/Badge";
 import { Button } from "../components/common/Button";
@@ -13,7 +12,6 @@ import {
   Layers,
   ArrowRight,
   Upload,
-  CheckCircle2,
   Clock,
   Sparkles,
   MapPin,
@@ -30,7 +28,7 @@ import {
   ChevronRight,
   Award,
   TrendingUp,
-  Cpu
+  Building2
 } from 'lucide-react';
 import './DashboardPage.css';
 
@@ -500,217 +498,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </section>
       )}
 
-      <BentoGrid className="dashboard-bento-grid">
-
-        {/* 2. MEDIUM TILE: Profile Readiness */}
-        <BentoTile size="medium" hoverable className="bento-tile-profile" onClick={() => onNavigate('profile')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-title-group">
-              <div className="bento-tile-icon-wrap bento-icon-blue">
-                <User size={18} />
-              </div>
-              <div>
-                <h3 className="bento-tile-title">Profile Readiness</h3>
-                <p className="bento-tile-subtitle">Impacts job match precision</p>
-              </div>
-            </div>
-            <span className="bento-score-badge">{completeness}%</span>
-          </div>
-
-          <div className="bento-progress-wrap">
-            <div className="bento-progress-track">
-              <div
-                className="bento-progress-fill"
-                style={{
-                  width: `${completeness}%`,
-                  background: completeness > 75 ? 'var(--color-success)' : completeness > 40 ? 'var(--accent-primary)' : 'var(--color-warning)'
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="bento-profile-checklist">
-            <div className="bento-check-row">
-              <span className={`bento-check-dot ${profile?.fullName ? 'dot-active' : ''}`} />
-              <span className="bento-check-label">Identity & Headline</span>
-            </div>
-            <div className="bento-check-row">
-              <span className={`bento-check-dot ${(profile?.experiences?.length || 0) > 0 ? 'dot-active' : ''}`} />
-              <span className="bento-check-label">Verified Experience</span>
-            </div>
-            <div className="bento-check-row">
-              <span className={`bento-check-dot ${(profile?.skills?.length || 0) > 0 ? 'dot-active' : ''}`} />
-              <span className="bento-check-label">Core Competencies</span>
-            </div>
-          </div>
-
-          <div className="bento-tile-footer">
-            <span className="bento-footer-action">
-              <span>Improve Profile</span>
-              <ChevronRight size={14} />
+      {/* Compact bottom shortcuts: one small tile per area (icon + label
+          + value + chevron). Details live on their own pages — no long
+          descriptions, checklists or inner cards on home. */}
+      <nav className="dash-mini-grid" aria-label="Your career shortcuts">
+        {([
+          { label: 'Profile', value: `${completeness}%`, icon: User, tab: 'profile' },
+          { label: 'Resume', value: masterResume ? 'Ready' : 'Upload', icon: FileText, tab: 'resumes' },
+          {
+            label: 'Applications',
+            value: `${appStats.APPLIED} applied · ${appStats.INTERVIEW} interview · ${appStats.OFFER} offer`,
+            icon: Send,
+            tab: 'applications',
+            wide: true,
+          },
+          { label: 'Saved', value: `${appStats.SAVED} jobs`, icon: Bookmark, tab: 'saved-jobs' },
+          {
+            label: 'Skill Gaps',
+            value: skillGaps.length > 0 ? `${skillGaps.length} to learn` : 'Aligned',
+            icon: Target,
+            tab: 'career',
+          },
+          { label: 'Interview Prep', value: 'AI Prep', icon: GraduationCap, tab: 'interview' },
+          { label: 'Companies', value: 'Live jobs', icon: Building2, tab: 'companies' },
+        ] as { label: string; value: string; icon: typeof User; tab: string; wide?: boolean }[]).map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            className={`dash-mini-tile${item.wide ? ' dash-mini-tile-wide' : ''}`}
+            onClick={() => onNavigate(item.tab)}
+          >
+            <span className="dash-mini-icon"><item.icon size={18} /></span>
+            <span className="dash-mini-text">
+              <span className="dash-mini-label">{item.label}</span>
+              <span className="dash-mini-value">{item.value}</span>
             </span>
-          </div>
-        </BentoTile>
-
-        {/* 3. MEDIUM TILE: Master Resume Vault */}
-        <BentoTile size="medium" hoverable className="bento-tile-resume" onClick={() => onNavigate('resumes')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-title-group">
-              <div className="bento-tile-icon-wrap bento-icon-emerald">
-                <FileText size={18} />
-              </div>
-              <div>
-                <h3 className="bento-tile-title">Resume Vault</h3>
-                <p className="bento-tile-subtitle">Canonical ATS source document</p>
-              </div>
-            </div>
-            <Badge variant={masterResume ? 'emerald' : 'amber'} size="sm">
-              {masterResume ? 'Master Active' : 'No Resume'}
-            </Badge>
-          </div>
-
-          <div className="bento-resume-status-card">
-            {masterResume ? (
-              <div className="bento-resume-doc-row">
-                <FileText size={24} className="bento-doc-icon" />
-                <div className="bento-doc-info">
-                  <h4 className="bento-doc-title">{masterResume.originalFilename || 'Master_Resume.pdf'}</h4>
-                  <span className="bento-doc-meta">
-                    Active snapshot • {formatRelativeDate(masterResume.createdAt)}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="bento-resume-empty-prompt">
-                <p>Upload your master PDF or DOCX to unlock automated tailoring.</p>
-              </div>
-            )}
-          </div>
-
-          <div className="bento-tile-footer">
-            <span className="bento-footer-action">
-              <span>Manage Resumes</span>
-              <ChevronRight size={14} />
-            </span>
-          </div>
-        </BentoTile>
-
-        {/* 4. SMALL TILE: Application Pipeline */}
-        <BentoTile size="small" hoverable className="bento-tile-pipeline" onClick={() => onNavigate('applications')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-icon-wrap bento-icon-indigo">
-              <Send size={18} />
-            </div>
-            <span className="bento-stat-hero">{appStats.APPLIED}</span>
-          </div>
-          <h3 className="bento-tile-title">Applications</h3>
-          <p className="bento-stat-sub">Active submissions</p>
-          <div className="bento-pipeline-mini-stats">
-            <span className="mini-stat-item">{appStats.INTERVIEW} Interview</span>
-            <span className="mini-stat-sep">•</span>
-            <span className="mini-stat-item">{appStats.OFFER} Offer</span>
-          </div>
-        </BentoTile>
-
-        {/* 5. SMALL TILE: Saved Opportunities */}
-        <BentoTile size="small" hoverable className="bento-tile-saved" onClick={() => onNavigate('applications')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-icon-wrap bento-icon-amber">
-              <Bookmark size={18} />
-            </div>
-            <span className="bento-stat-hero">{appStats.SAVED}</span>
-          </div>
-          <h3 className="bento-tile-title">Saved Jobs</h3>
-          <p className="bento-stat-sub">Bookmarked for review</p>
-          <div className="bento-tile-footer" style={{ marginTop: 'auto', paddingTop: '10px' }}>
-            <span className="bento-footer-action">
-              <span>View Saved</span>
-              <ChevronRight size={14} />
-            </span>
-          </div>
-        </BentoTile>
-
-        {/* 6. MEDIUM TILE (SPAN 6): High-Impact Skill Gaps */}
-        <BentoTile size="medium" hoverable className="bento-tile-skill-gaps" onClick={() => onNavigate('career')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-title-group">
-              <div className="bento-tile-icon-wrap bento-icon-purple">
-                <Target size={18} />
-              </div>
-              <div>
-                <h3 className="bento-tile-title">High-Impact Skill Gaps</h3>
-                <p className="bento-tile-subtitle">Market demand from verified openings</p>
-              </div>
-            </div>
-            <span className="bento-action-link" style={{ fontSize: '0.8125rem' }}>
-              Career Lab →
-            </span>
-          </div>
-
-          <div className="bento-skill-gaps-list">
-            {skillGaps.length > 0 ? (
-              skillGaps.map((gap, i) => (
-                <div key={i} className="bento-skill-gap-item">
-                  <div className="bento-skill-gap-top">
-                    <span className="bento-skill-name">{gap.name}</span>
-                    <Badge variant="indigo" size="sm">
-                      +{gap.count} {gap.count === 1 ? 'match' : 'matches'}
-                    </Badge>
-                  </div>
-                  <span className="bento-skill-rec">{gap.recommendation}</span>
-                </div>
-              ))
-            ) : (
-              <div className="bento-skills-aligned-box">
-                <CheckCircle2 size={24} style={{ color: 'var(--color-success)', margin: '0 auto 6px' }} />
-                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Skills Closely Aligned
-                </span>
-                <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Profile skills match current job requirements in your domain.
-                </p>
-              </div>
-            )}
-          </div>
-        </BentoTile>
-
-        {/* 7. SMALL TILE (OR SPAN 3): Interview Studio Shortcut */}
-        <BentoTile size="small" hoverable className="bento-tile-interview" onClick={() => onNavigate('interview')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-icon-wrap bento-icon-blue">
-              <GraduationCap size={18} />
-            </div>
-            <Badge variant="indigo" size="sm">AI Prep</Badge>
-          </div>
-          <h3 className="bento-tile-title">Interview Prep</h3>
-          <p className="bento-stat-sub">Targeted role simulations</p>
-          <div className="bento-tile-footer" style={{ marginTop: 'auto', paddingTop: '10px' }}>
-            <span className="bento-footer-action">
-              <span>Start Studio</span>
-              <ChevronRight size={14} />
-            </span>
-          </div>
-        </BentoTile>
-
-        {/* 8. SMALL TILE: Universal Discovery Sources */}
-        <BentoTile size="small" hoverable className="bento-tile-discovery" onClick={() => onNavigate('jobs')}>
-          <div className="bento-tile-header">
-            <div className="bento-tile-icon-wrap bento-icon-emerald">
-              <Cpu size={18} />
-            </div>
-            <span className="bento-pulse-badge">Live</span>
-          </div>
-          <h3 className="bento-tile-title">Job Discovery</h3>
-          <p className="bento-stat-sub">Codewalla, Greenhouse, Lever</p>
-          <div className="bento-tile-footer" style={{ marginTop: 'auto', paddingTop: '10px' }}>
-            <span className="bento-footer-action">
-              <span>Sync Status</span>
-              <ChevronRight size={14} />
-            </span>
-          </div>
-        </BentoTile>
-
-      </BentoGrid>
+            <ChevronRight size={16} className="dash-mini-chevron" />
+          </button>
+        ))}
+      </nav>
     </div>
   );
 };
