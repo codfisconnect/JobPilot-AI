@@ -1,11 +1,11 @@
 :root {
-  --pm-logo-height-sm: 28px;
-  --pm-logo-height-md: 38px;
-  --pm-logo-height-lg: 52px;
-  --pm-logo-aspect-ratio: 1024 / 239;
-  --pm-icon-size-sm: 28px;
-  --pm-icon-size-md: 38px;
-  --pm-icon-size-lg: 48px;
+  --pm-logo-height-sm: 30px;
+  --pm-logo-height-md: 42px;
+  --pm-logo-height-lg: 56px;
+  --pm-logo-aspect-ratio: 1024 / 329;
+  --pm-icon-size-sm: 32px;
+  --pm-icon-size-md: 40px;
+  --pm-icon-size-lg: 52px;
 }
 
 .pilot-mama-logo-wrap {

@@ -34,10 +34,10 @@ export const PilotMamaLogo: React.FC<PilotMamaLogoProps> = ({
     <div className={`pilot-mama-logo-wrap size-${size} ${className}`}>
       <img
         src={logoSrc}
-        alt="Pilot Mama — AI Job Application Copilot"
+        alt="Pilot Mama"
         className="pilot-mama-logo-img logo-light-mode"
         width={1024}
-        height={239}
+        height={329}
         loading="eager"
       />
     </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PilotMamaLogo } from '../components/branding/PilotMamaLogo';
 import { useAuth } from '../context/AuthContext';
 import {
   ShieldAlert,
@@ -64,7 +65,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       {/* Admin Sidebar */}
       <aside className={`admin-sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <PilotMamaLogo variant="icon" size="md" />
             <span className="admin-badge-indicator">
               <ShieldAlert size={14} /> Admin V1
             </span>

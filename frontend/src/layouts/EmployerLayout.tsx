@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PilotMamaLogo } from '../components/branding/PilotMamaLogo';
 import { useAuth } from '../context/AuthContext';
 import {
   Building2,
@@ -59,7 +60,8 @@ export const EmployerLayout: React.FC<EmployerLayoutProps> = ({
       {/* Employer Sidebar */}
       <aside className={`admin-sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <PilotMamaLogo variant="icon" size="md" />
             <span className="admin-badge-indicator" style={{ background: '#eef2ff', color: 'var(--accent-primary)', borderColor: '#c7d2fe' }}>
               <Building2 size={14} /> Pilot Mama Employer
             </span>
