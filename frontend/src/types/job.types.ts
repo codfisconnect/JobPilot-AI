@@ -54,6 +54,9 @@ export interface CanonicalJob {
   applicationUrl?: string;
   skills: CanonicalJobSkill[];
   applicationType?: 'INTERNAL' | 'EXTERNAL';
+  externalApplyUrl?: string | null;
+  organizationId?: string | null;
+  createdVia?: 'INGESTED' | 'EMPLOYER' | 'STAFF_ON_BEHALF' | string;
   openingsCount?: number;
   department?: string;
   roleCategory?: string;

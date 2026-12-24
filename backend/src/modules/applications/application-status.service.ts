@@ -16,6 +16,12 @@ import { BadRequestError } from '../../utils/errors.js';
  */
 
 export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
+  [ApplicationStatus.VIEWED]: [
+    ApplicationStatus.SAVED,
+    ApplicationStatus.READY_TO_APPLY,
+    ApplicationStatus.APPLIED,
+    ApplicationStatus.WITHDRAWN
+  ],
   [ApplicationStatus.SAVED]: [
     ApplicationStatus.READY_TO_APPLY,
     ApplicationStatus.APPLIED,
@@ -27,11 +33,23 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.APPLIED]: [
+    ApplicationStatus.SHORTLISTED,
     ApplicationStatus.ASSESSMENT,
     ApplicationStatus.HR_SCREEN,
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
+    ApplicationStatus.REJECTED,
+    ApplicationStatus.WITHDRAWN
+  ],
+  [ApplicationStatus.SHORTLISTED]: [
+    ApplicationStatus.ASSESSMENT,
+    ApplicationStatus.HR_SCREEN,
+    ApplicationStatus.TECHNICAL,
+    ApplicationStatus.FINAL_ROUND,
+    ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
@@ -40,6 +58,7 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
@@ -48,24 +67,29 @@ export const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]>
     ApplicationStatus.TECHNICAL,
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.TECHNICAL]: [
     ApplicationStatus.FINAL_ROUND,
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.FINAL_ROUND]: [
     ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
     ApplicationStatus.REJECTED,
     ApplicationStatus.WITHDRAWN
   ],
   [ApplicationStatus.OFFER]: [
+    ApplicationStatus.HIRED,
     ApplicationStatus.WITHDRAWN,
     ApplicationStatus.REJECTED
   ],
+  [ApplicationStatus.HIRED]: [],
   [ApplicationStatus.REJECTED]: [
     ApplicationStatus.APPLIED, // Allow appeal / re-evaluation
     ApplicationStatus.WITHDRAWN
@@ -104,7 +128,8 @@ export class ApplicationStatusService {
   public static isActiveStage(status: ApplicationStatus): boolean {
     const inactiveStages: ApplicationStatus[] = [
       ApplicationStatus.REJECTED,
-      ApplicationStatus.WITHDRAWN
+      ApplicationStatus.WITHDRAWN,
+      ApplicationStatus.HIRED
     ];
     return !inactiveStages.includes(status);
   }

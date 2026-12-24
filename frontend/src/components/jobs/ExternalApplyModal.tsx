@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { api } from '../../api/index';
+import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import {
@@ -35,27 +35,20 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
   const { activeCandidate, showToast } = useApp();
 
   const [step, setStep] = useState<'redirect' | 'confirmation' | 'done'>('redirect');
-  const [followCompany, setFollowCompany] = useState<boolean>(true);
   const [emailSent, setEmailSent] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedStatus, setConfirmedStatus] = useState<string>('');
 
   if (!isOpen || !job) return null;
 
-  const candidateId = activeCandidate?.id || user?.id || 'cand-default-aarav';
   const companyName = job.company?.name || job.company || 'Employer';
-  const targetUrl = job.applicationUrl || job.sourceUrl || job.company?.careersUrl || 'https://careers.google.com';
+  // Server-derived external URL; never fall back to an unrelated company.
+  const targetUrl: string | null = job.externalApplyUrl || job.applicationUrl || job.sourceUrl || job.company?.careersUrl || null;
 
   const handleSendToEmail = async () => {
     try {
       setIsSubmitting(true);
-      await api.trackExternal({
-        jobId: job.id,
-        candidateId,
-        externalUrl: targetUrl,
-        sentToEmail: true,
-        notes: `Candidate requested job details via email at ${new Date().toLocaleTimeString()}`
-      });
+      await apiClient.trackExternal({ jobId: job.id, action: 'REQUEST_EMAIL' });
       setEmailSent(true);
       if (showToast) {
         showToast('Job details sent to your registered email!');
@@ -70,43 +63,26 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
   };
 
   const handleProceedToWebsite = async () => {
-    try {
-      // Follow company if checked
-      if (followCompany) {
-        api.followCompany(candidateId, companyName).catch(() => {});
-      }
-
-      // Record external redirection click (initial status remains strictly 'Ready to Apply' / 'Visited')
-      api.trackExternal({
-        jobId: job.id,
-        candidateId,
-        externalUrl: targetUrl,
-        sentToEmail: emailSent
-      }).catch(() => {});
-
-      // Open company website in a new tab
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-
-      // Transition modal to confirmation prompt for when the user returns
-      setStep('confirmation');
-    } catch {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      setStep('confirmation');
+    if (!targetUrl) {
+      if (showToast) showToast('No application link is available for this job yet.');
+      return;
     }
+    // Record viewed/clicked in the Prisma tracker (fire-and-forget so the
+    // external tab still opens immediately).
+    apiClient.trackExternal({ jobId: job.id, action: 'CLICKED_LINK' }).catch(() => {});
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    setStep('confirmation');
   };
 
   const handleConfirmApplication = async (didApply: boolean) => {
     try {
       setIsSubmitting(true);
-      const app = await api.trackExternal({
+      const app = await apiClient.trackExternal({
         jobId: job.id,
-        candidateId,
-        externalUrl: targetUrl,
-        confirmedApplied: didApply,
-        notes: didApply ? 'Candidate confirmed external submission' : 'Candidate marked apply later'
+        action: didApply ? 'CONFIRMED_APPLIED' : 'APPLY_LATER'
       });
 
-      setConfirmedStatus(didApply ? 'Applied' : 'Saved for Later');
+      setConfirmedStatus(didApply ? 'Applied (self-reported)' : 'Saved for Later');
       setStep('done');
 
       if (showToast) {
@@ -148,29 +124,15 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
             <div className="ext-disclaimer-box">
               <ShieldAlert size={18} className="disclaimer-icon" />
               <div className="disclaimer-text">
-                Please note that JobPilot is an aggregator and is not responsible for the information you share on the employer's external platform.
+                Please note that Pilot Mama is an aggregator and is not responsible for the information you share on the employer's external platform.
               </div>
-            </div>
-
-            {/* Options */}
-            <div className="ext-options-card">
-              <label className="ext-checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={followCompany}
-                  onChange={e => setFollowCompany(e.target.checked)}
-                />
-                <span className="checkbox-text">
-                  Follow <strong>{companyName}</strong> to receive notifications of new openings
-                </span>
-              </label>
             </div>
 
             <div className="ext-actions-row">
               <Button
                 variant="outline"
                 onClick={handleSendToEmail}
-                disabled={isSubmitting || emailSent}
+                disabled={isSubmitting || emailSent || !targetUrl}
                 icon={<Mail size={16} />}
               >
                 {emailSent ? 'Job Sent to Email' : 'Get Job on Email'}
@@ -179,7 +141,7 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
               <Button
                 variant="primary"
                 onClick={handleProceedToWebsite}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !targetUrl}
                 icon={<ExternalLink size={16} />}
               >
                 Proceed to Company Website
@@ -196,7 +158,7 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
 
             <h3 className="ext-main-title">Did you complete your application?</h3>
             <p className="ext-main-desc">
-              We opened <strong>{companyName}</strong>'s career portal in a new browser tab. Let JobPilot know your status to keep your tracker accurate.
+              We opened <strong>{companyName}</strong>'s career portal in a new browser tab. Let Pilot Mama know your status to keep your tracker accurate.
             </p>
 
             <div className="ext-confirm-buttons">

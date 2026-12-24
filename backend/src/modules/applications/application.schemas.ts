@@ -47,3 +47,16 @@ export const ApplicationFilterSchema = z.object({
 export const SaveJobBodySchema = z.object({
   notes: z.string().max(1000).optional()
 });
+
+export const TrackExternalSchema = z.object({
+  jobId: z.string().uuid('Job ID must be a valid UUID'),
+  action: z.enum(['VIEWED', 'CLICKED_LINK', 'CONFIRMED_APPLIED', 'APPLY_LATER', 'REQUEST_EMAIL']),
+  resumeVersionId: z.string().uuid().optional()
+});
+
+export const ApplyInternalSchema = z.object({
+  jobId: z.string().uuid('Job ID must be a valid UUID'),
+  resumeVersionId: z.string().uuid().optional(),
+  customAnswers: z.record(z.any()).optional(),
+  notesSummary: z.string().max(2000).optional()
+});

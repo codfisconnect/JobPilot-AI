@@ -57,7 +57,10 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(data.password);
-    const assignedRole = data.role || UserRole.CANDIDATE;
+    // Defence in depth: never persist a self-assigned privileged role, even
+    // if a caller bypasses request validation. Employer accounts still go
+    // through employer organisation onboarding before they can post jobs.
+    const assignedRole = data.role === UserRole.EMPLOYER ? UserRole.EMPLOYER : UserRole.CANDIDATE;
 
     // Persist to SqliteUserRepository for resilience across local/offline executions
     try {

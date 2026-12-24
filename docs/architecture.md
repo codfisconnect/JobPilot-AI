@@ -1,5 +1,8 @@
 # JobPilot AI Architecture & Engineering Specification
 
+> **Status note (Dec 2026):** canonical production is pilotmama.in + Google Cloud Run + PostgreSQL. Prototype-era references below (SQLite/Render/Vercel) are historical unless explicitly marked current.
+
+
 ## 1. Executive Summary & Design Principles
 
 **JobPilot AI** is an end-to-end intelligent candidate copilot built with strict authenticity guarantees:

@@ -284,7 +284,7 @@ export class JobAlertService {
 
     let sentCount = 0;
     let failedCount = 0;
-    const appBaseUrl = env.APP_BASE_URL || 'https://job-pilot-ai-pearl.vercel.app';
+    const appBaseUrl = env.APP_BASE_URL || 'https://pilotmama.in';
 
     for (const [candidateId, alerts] of candidateGroupMap.entries()) {
       const firstAlert = alerts[0];

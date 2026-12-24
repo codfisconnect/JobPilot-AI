@@ -55,8 +55,10 @@ export class EmployerController {
   listJobs = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = this.getUserId(req);
-      const jobs = await this.service.listJobs(userId);
-      res.json({ success: true, data: jobs });
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || req.query.limit) || 50));
+      const result = await this.service.listJobs(userId, page, pageSize);
+      res.json({ success: true, data: result.items, pagination: result.pagination });
     } catch (err) {
       next(err);
     }
@@ -133,8 +135,10 @@ export class EmployerController {
     try {
       const userId = this.getUserId(req);
       const id = String(req.params.id);
-      const apps = await this.service.listJobApplications(userId, id);
-      res.json({ success: true, data: apps });
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || req.query.limit) || 50));
+      const result = await this.service.listJobApplications(userId, id, page, pageSize);
+      res.json({ success: true, data: result.items, pagination: result.pagination });
     } catch (err) {
       next(err);
     }

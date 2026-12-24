@@ -166,6 +166,8 @@ function initSchema(db: Database): void {
     'ALTER TABLE jobs ADD COLUMN companyFounded TEXT',
     'ALTER TABLE jobs ADD COLUMN companyDescription TEXT',
     'ALTER TABLE jobs ADD COLUMN benefits TEXT',
+    // P2: candidate-pasted legacy jobs are private to their owner, never public listings
+    'ALTER TABLE jobs ADD COLUMN ownerUserId TEXT',
     'ALTER TABLE applications ADD COLUMN applicationType TEXT DEFAULT "EXTERNAL"',
     'ALTER TABLE applications ADD COLUMN employerId TEXT',
     'ALTER TABLE applications ADD COLUMN candidateName TEXT',

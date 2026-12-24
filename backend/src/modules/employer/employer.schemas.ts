@@ -27,7 +27,8 @@ export const createEmployerJobSchema = z.object({
   salaryCurrency: z.string().length(3).default('USD'),
   experienceMin: z.number().nonnegative().optional(),
   experienceMax: z.number().nonnegative().optional(),
-  skills: z.array(z.string()).default([])
+  skills: z.array(z.string()).default([]),
+  screeningQuestions: z.array(z.string().max(300)).max(10).default([])
 });
 
 export const updateEmployerJobSchema = createEmployerJobSchema.partial();

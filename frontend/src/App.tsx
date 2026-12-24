@@ -1,11 +1,12 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { AppShell } from "./layouts/AppShell";
-import { DashboardPage } from "./pages/DashboardPage";
 import { useAuth } from "./context/AuthContext";
 
 // Lazy-loaded routes for code-splitting non-critical paths
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then(m => ({ default: m.ProfilePage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
 const JobsPage = lazy(() => import("./pages/JobsPage").then(m => ({ default: m.JobsPage })));
+const CompaniesPage = lazy(() => import("./pages/CompaniesPage").then(m => ({ default: m.CompaniesPage })));
 const JobAnalysisPage = lazy(() => import("./pages/JobAnalysisPage").then(m => ({ default: m.JobAnalysisPage })));
 const ResumesPage = lazy(() => import("./pages/ResumesPage").then(m => ({ default: m.ResumesPage })));
 const ResumeStudioPage = lazy(() => import("./pages/ResumeStudioPage").then(m => ({ default: m.ResumeStudioPage })));
@@ -24,6 +25,7 @@ import { AuthLayout } from "./layouts/AuthLayout";
 import { EmployerLayout } from "./layouts/EmployerLayout";
 
 import { PilotMamaLoadingScreen } from "./components/common/PilotMamaLoadingScreen";
+import { getTabFromPath, getContextIdFromPath, PROTECTED_CANDIDATE_TABS, landingTabForRole } from "./utils/routing";
 
 
 const RouteLoadingFallback: React.FC = () => (
@@ -31,59 +33,6 @@ const RouteLoadingFallback: React.FC = () => (
 );
 
 export const App: React.FC = () => {
-  const getTabFromPath = (path: string): string => {
-    const cleanPath = path.toLowerCase().replace(/\/$/, '');
-    if (cleanPath === '/admin/login') {
-      return 'admin-login';
-    }
-    if (cleanPath.startsWith('/admin')) {
-      return 'admin';
-    }
-    if (cleanPath === '/login' || cleanPath === '/register' || cleanPath === '/auth') {
-      return 'auth';
-    }
-    if (cleanPath === '/jobs') {
-      return 'jobs';
-    }
-    if (cleanPath === '/resumes') {
-      return 'resumes';
-    }
-    if (cleanPath.startsWith('/studio')) {
-      return 'studio';
-    }
-    if (cleanPath === '/applications') {
-      return 'applications';
-    }
-    if (cleanPath === '/profile') {
-      return 'profile';
-    }
-    if (cleanPath === '/settings') {
-      return 'settings';
-    }
-    if (cleanPath === '/saved-jobs') {
-      return 'saved-jobs';
-    }
-    if (cleanPath === '/interview') {
-      return 'interview';
-    }
-    if (cleanPath === '/career' || cleanPath === '/learning') {
-      return 'career';
-    }
-    if (cleanPath.startsWith('/employer')) {
-      return 'employer';
-    }
-    return 'dashboard';
-  };
-
-  const getContextIdFromPath = (path: string): string | undefined => {
-    const cleanPath = path.replace(/\/$/, '');
-    if (cleanPath.startsWith('/studio/')) {
-      const parts = cleanPath.split('/');
-      return parts[2] || undefined;
-    }
-    return undefined;
-  };
-
   const [currentTab, setCurrentTab] = useState<string>(() => {
     return getTabFromPath(window.location.pathname);
   });
@@ -107,6 +56,7 @@ export const App: React.FC = () => {
       dashboard: 'Pilot Mama | Dashboard',
       profile: 'Pilot Mama | My Profile',
       jobs: 'Pilot Mama | Jobs',
+      companies: 'Pilot Mama | Companies',
       resumes: 'Pilot Mama | Resumes',
       studio: 'Pilot Mama | Resume Studio & Diff View',
       analysis: 'Pilot Mama | Job Fit Analysis',
@@ -134,6 +84,7 @@ export const App: React.FC = () => {
       admin: '/admin',
       auth: '/login',
       jobs: '/jobs',
+      companies: id ? `/companies/${encodeURIComponent(id)}` : '/companies',
       resumes: '/resumes',
       studio: id ? `/studio/${id}` : '/studio',
       applications: '/applications',
@@ -155,26 +106,12 @@ export const App: React.FC = () => {
 
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
-  // Route protection for candidate-only private views
-  const protectedCandidateTabs = [
-    'dashboard',
-    'profile',
-    'resumes',
-    'studio',
-    'analysis',
-    'applications',
-    'saved-jobs',
-    'interview',
-    'career',
-    'learning',
-    'agent',
-    'settings'
-  ];
+  const protectedCandidateTabs = PROTECTED_CANDIDATE_TABS;
 
   // If already authenticated and visiting auth route, forward to primary dashboard
   React.useEffect(() => {
     if (!isAuthLoading && isAuthenticated && currentTab === 'auth') {
-      const target = user?.role === 'ADMIN' ? 'admin' : (user?.role === 'EMPLOYER' ? 'employer' : 'dashboard');
+      const target = landingTabForRole(user?.role);
       handleNavigate(target);
     }
   }, [isAuthLoading, isAuthenticated, currentTab, user?.role]);
@@ -192,7 +129,7 @@ export const App: React.FC = () => {
           <AuthPage
             initialMode="login"
             onSuccess={() => {
-              const target = user?.role === 'ADMIN' ? 'admin' : (user?.role === 'EMPLOYER' ? 'employer' : 'dashboard');
+              const target = landingTabForRole(user?.role);
               handleNavigate(target);
             }}
             onNavigateMode={(mode) => {
@@ -216,7 +153,7 @@ export const App: React.FC = () => {
           <AuthPage
             initialMode={isRegisterRoute ? 'register' : 'login'}
             onSuccess={() => {
-              const target = user?.role === 'ADMIN' ? 'admin' : (user?.role === 'EMPLOYER' ? 'employer' : 'dashboard');
+              const target = landingTabForRole(user?.role);
               handleNavigate(target);
             }}
             onNavigateMode={(mode) => {
@@ -334,11 +271,10 @@ export const App: React.FC = () => {
 
   return (
     <AppShell currentTab={currentTab} onSelectTab={tab => handleNavigate(tab)}>
-      {currentTab === 'dashboard' && (
-        <DashboardPage onNavigate={handleNavigate} />
-      )}
-
       <Suspense fallback={<RouteLoadingFallback />}>
+        {currentTab === 'dashboard' && (
+          <DashboardPage onNavigate={handleNavigate} />
+        )}
         {currentTab === 'profile' && (
           <ProfilePage />
         )}
@@ -353,6 +289,10 @@ export const App: React.FC = () => {
             preselectedJobId={contextId}
             onNavigate={handleNavigate}
           />
+        )}
+
+        {currentTab === 'companies' && (
+          <CompaniesPage onNavigate={handleNavigate} initialCompanyId={contextId} />
         )}
 
         {currentTab === 'analysis' && contextId && (

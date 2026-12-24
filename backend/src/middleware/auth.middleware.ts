@@ -22,14 +22,48 @@ export function authenticateJwt(req: Request, res: Response, next: NextFunction)
   const token = authHeader.split(' ')[1];
   try {
     const payload = verifyAccessToken(token);
+    if (payload.scope) {
+      // Scoped tokens (browser extension) are not general access tokens.
+      throw new ForbiddenError('Scoped token is not accepted on this endpoint');
+    }
     req.user = payload;
     next();
   } catch (err: any) {
+    if (err instanceof ForbiddenError) throw err;
     if (err.name === 'TokenExpiredError') {
       throw new UnauthorizedError('Access token has expired');
     }
     throw new UnauthorizedError('Invalid access token');
   }
+}
+
+/**
+ * Like authenticateJwt, but also accepts a scoped token carrying exactly
+ * `scope`. Unscoped (full session) tokens keep working for backward
+ * compatibility; a scoped token for any other scope is rejected.
+ */
+export function authenticateJwtOrScope(scope: string) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedError('Authorization header with Bearer token is required');
+    }
+    const token = authHeader.split(' ')[1];
+    try {
+      const payload = verifyAccessToken(token);
+      if (payload.scope && payload.scope !== scope) {
+        throw new ForbiddenError(`Token scope '${payload.scope}' is not accepted on this endpoint`);
+      }
+      req.user = payload;
+      next();
+    } catch (err: any) {
+      if (err instanceof ForbiddenError) throw err;
+      if (err.name === 'TokenExpiredError') {
+        throw new UnauthorizedError('Access token has expired');
+      }
+      throw new UnauthorizedError('Invalid access token');
+    }
+  };
 }
 
 export function optionalAuthenticateJwt(req: Request, res: Response, next: NextFunction): void {
@@ -41,7 +75,9 @@ export function optionalAuthenticateJwt(req: Request, res: Response, next: NextF
   const token = authHeader.split(' ')[1];
   try {
     const payload = verifyAccessToken(token);
-    req.user = payload;
+    if (!payload.scope) {
+      req.user = payload;
+    }
   } catch {
     // Gracefully ignore expired/invalid token for optional routes
   }

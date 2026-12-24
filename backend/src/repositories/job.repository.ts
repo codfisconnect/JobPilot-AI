@@ -1,7 +1,9 @@
 import { prisma } from '../database/prisma.js';
-import { Job, JobStatus, RemoteType, EmploymentType, Prisma } from '@prisma/client';
+import { Job, JobStatus, EmployerJobStatus, RemoteType, EmploymentType, Prisma } from '@prisma/client';
 import { NormalizedJobData } from '../services/jobNormalization.service.js';
 import { logger } from '../utils/logger.js';
+import { withApplicationType } from '../utils/applicationType.js';
+import { env } from '../config/env.js';
 
 export interface JobSuggestionItem {
   label: string;
@@ -43,6 +45,62 @@ export interface JobFilterParams {
   lightweight?: boolean;
 }
 
+/**
+ * Candidate-visible jobs: ACTIVE and not an unpublished employer job.
+ * Ingested jobs have organizationJobStatus=null; employer jobs are visible
+ * only when PUBLISHED (DRAFT/PAUSED/CLOSED must never leak to candidates,
+ * including legacy rows created ACTIVE while still DRAFT).
+ */
+export const candidateVisibleJobWhere: Prisma.JobWhereInput = {
+  status: JobStatus.ACTIVE,
+  OR: [
+    { organizationJobStatus: null },
+    { organizationJobStatus: EmployerJobStatus.PUBLISHED }
+  ]
+};
+
+export function isCandidateVisibleJob(job: { status: JobStatus; organizationJobStatus?: EmployerJobStatus | null }): boolean {
+  return job.status === JobStatus.ACTIVE &&
+    (job.organizationJobStatus == null || job.organizationJobStatus === EmployerJobStatus.PUBLISHED);
+}
+
+/** Pure predicate (unit-testable): only ingested jobs from the given source expire. */
+export function shouldExpireForSource(
+  job: { status: JobStatus; createdVia?: string | null; jobSourceId?: string | null },
+  jobSourceId: string
+): boolean {
+  return job.status === JobStatus.ACTIVE && job.createdVia === 'INGESTED' && job.jobSourceId === jobSourceId;
+}
+
+/** Pure predicate: stale expiry applies only to ingested jobs, never employer/staff postings. */
+export function isStaleIngestedJob(
+  job: { status: JobStatus; createdVia?: string | null; lastSeenAt: Date },
+  cutoff: Date
+): boolean {
+  return job.status === JobStatus.ACTIVE && job.createdVia === 'INGESTED' && job.lastSeenAt < cutoff;
+}
+
+/** Slim list select: never ship full description/arrays/screening/contentHash in lists. */
+export const jobListSelect = {
+  id: true, companyId: true, title: true, location: true, country: true, city: true,
+  stateProvince: true, remoteType: true, employmentType: true,
+  salaryMin: true, salaryMax: true, salaryCurrency: true,
+  experienceMin: true, experienceMax: true, education: true,
+  sourceType: true, sourceName: true, sourceUrl: true, applicationUrl: true, externalJobId: true,
+  status: true, organizationId: true, organizationJobStatus: true,
+  createdVia: true, postedAt: true, sourcePublishedAt: true,
+  firstDiscoveredAt: true, firstSeenAt: true, lastSeenAt: true,
+  createdAt: true, updatedAt: true,
+  company: { select: { id: true, name: true, officialDomain: true, careersUrl: true, logoUrl: true, industry: true } },
+  skills: { select: { skill: { select: { id: true, name: true } } } }
+} as const;
+
+export function descriptionExcerpt(description?: string | null, max = 200): string {
+  if (!description) return '';
+  const clean = description.replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
+}
+
 export class JobRepositoryV1 {
   /**
    * Find job by content hash (deduplication check)
@@ -81,7 +139,8 @@ export class JobRepositoryV1 {
    */
   public static async upsertNormalizedJob(
     companyId: string,
-    data: NormalizedJobData
+    data: NormalizedJobData,
+    jobSourceId?: string | null
   ): Promise<{ job: Job; isNew: boolean }> {
     let existing: Job | null = null;
 
@@ -120,7 +179,10 @@ export class JobRepositoryV1 {
         salaryMax: data.salaryMax !== undefined ? data.salaryMax : existing.salaryMax,
         salaryCurrency: data.salaryCurrency || existing.salaryCurrency,
         experienceMin: data.experienceMin !== undefined ? data.experienceMin : existing.experienceMin,
-        experienceMax: data.experienceMax !== undefined ? data.experienceMax : existing.experienceMax
+        experienceMax: data.experienceMax !== undefined ? data.experienceMax : existing.experienceMax,
+        // Link to the ingesting source when known; never unlink on a
+        // source-less re-ingest, and never steal employer/staff jobs.
+        ...(jobSourceId && (existing as any).createdVia === 'INGESTED' ? { jobSourceId } : {})
       };
 
       // Only update sourcePublishedAt if existing had no date and new verified date is found
@@ -182,7 +244,9 @@ export class JobRepositoryV1 {
         lastSeenAt: effectiveDiscoveredAt,
         lastCheckedAt: new Date(),
         contentHash: data.contentHash,
-        status: JobStatus.ACTIVE
+        status: JobStatus.ACTIVE,
+        // Cast: generated client may lag schema in offline sandboxes; CI regenerates.
+        ...({ jobSourceId: jobSourceId || null } as any)
       }
     });
 
@@ -308,7 +372,7 @@ export class JobRepositoryV1 {
         prisma.job.findMany({
           where: {
             title: { contains: q, mode: 'insensitive' },
-            status: JobStatus.ACTIVE
+            ...candidateVisibleJobWhere
           },
           select: { title: true },
           distinct: ['title'],
@@ -338,7 +402,7 @@ export class JobRepositoryV1 {
               { location: { contains: q, mode: 'insensitive' } },
               { city: { contains: q, mode: 'insensitive' } }
             ],
-            status: JobStatus.ACTIVE
+            ...candidateVisibleJobWhere
           },
           select: { location: true, city: true },
           distinct: ['location'],
@@ -395,14 +459,9 @@ export class JobRepositoryV1 {
     const pageSize = Math.min(100, Math.max(1, params.pageSize || 20));
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.JobWhereInput = {
-      status: params.status || JobStatus.ACTIVE,
-      NOT: [
-        { status: JobStatus.CLOSED },
-        { status: JobStatus.EXPIRED },
-        { status: JobStatus.REMOVED }
-      ]
-    };
+    // Candidate search is always restricted to candidate-visible jobs;
+    // params.status cannot widen it to drafts/paused/closed/expired.
+    const where: Prisma.JobWhereInput = { ...candidateVisibleJobWhere };
 
     const andConditions: Prisma.JobWhereInput[] = [];
 
@@ -413,7 +472,6 @@ export class JobRepositoryV1 {
         OR: allSkills.map(sk => ({
           OR: [
             { skills: { some: { skill: { name: { contains: sk.trim(), mode: 'insensitive' } } } } },
-            { description: { contains: sk.trim(), mode: 'insensitive' } },
             { title: { contains: sk.trim(), mode: 'insensitive' } }
           ]
         }))
@@ -457,8 +515,9 @@ export class JobRepositoryV1 {
     if (freeText) {
       andConditions.push({
         OR: [
+          // P2: no description ILIKE scan by default (seq-scan on multi-KB
+          // text); title/company/skills/location are trigram-indexed.
           { title: { contains: freeText, mode: 'insensitive' } },
-          { description: { contains: freeText, mode: 'insensitive' } },
           { location: { contains: freeText, mode: 'insensitive' } },
           { company: { name: { contains: freeText, mode: 'insensitive' } } },
           { skills: { some: { skill: { name: { contains: freeText, mode: 'insensitive' } } } } }
@@ -520,6 +579,10 @@ export class JobRepositoryV1 {
 
     if (params.salaryMin !== undefined) {
       where.salaryMin = { gte: params.salaryMin };
+    }
+
+    if (params.salaryMax !== undefined) {
+      where.salaryMax = { lte: params.salaryMax };
     }
 
     if (params.postedAfter) {
@@ -584,40 +647,25 @@ export class JobRepositoryV1 {
         skip,
         take: pageSize,
         orderBy,
-        include: {
-          company: {
-            select: {
-              id: true,
-              name: true,
-              officialDomain: true,
-              logoUrl: true,
-              industry: true
-            }
-          },
-          skills: {
-            include: {
-              skill: {
-                select: {
-                  id: true,
-                  name: true
-                }
-              }
-            }
-          }
-        }
+        // Slim list payload by default (detail endpoint returns full text).
+        // description is selected only to build a short excerpt, then stripped.
+        select: { ...jobListSelect, description: true }
       })
     ]);
 
-    // When lightweight list view is requested (e.g. Dashboard cards), omit multi-kilobyte description text blobs
-    const items = params.lightweight
-      ? rawItems.map(j => ({
-          ...j,
-          description: j.description ? (j.description.length > 200 ? `${j.description.slice(0, 197)}...` : j.description) : '',
-          responsibilities: [],
-          requirements: [],
-          preferredQualifications: []
-        }))
-      : rawItems;
+    const items = rawItems.map((j: any) => {
+      const { description, ...rest } = j as any;
+      const excerpt = descriptionExcerpt(description);
+      return withApplicationType({
+        ...rest,
+        description: excerpt,
+        descriptionExcerpt: excerpt,
+        responsibilities: [],
+        requirements: [],
+        preferredQualifications: [],
+        screeningQuestions: []
+      });
+    });
 
     return {
       items,
@@ -633,16 +681,27 @@ export class JobRepositoryV1 {
   /**
    * Mark jobs as EXPIRED if not seen within the grace period (e.g. 14 days)
    */
-  public static async expireStaleJobs(thresholdDays = 14): Promise<number> {
+  public static async expireStaleJobs(thresholdDays: number = env.JOB_EXPIRY_GRACE_DAYS): Promise<number> {
     const cutoffDate = new Date(Date.now() - thresholdDays * 24 * 60 * 60 * 1000);
     const result = await prisma.job.updateMany({
       where: {
         status: JobStatus.ACTIVE,
+        // Only ingested jobs go stale; employer/staff postings never expire here.
+        createdVia: 'INGESTED',
         lastSeenAt: { lt: cutoffDate }
       },
       data: {
         status: JobStatus.EXPIRED
       }
+    });
+    return result.count;
+  }
+
+  /** Expire exactly the ingested jobs linked to a source (disable/delete). */
+  public static async expireJobsForSource(jobSourceId: string): Promise<number> {
+    const result = await (prisma.job as any).updateMany({
+      where: { status: JobStatus.ACTIVE, createdVia: 'INGESTED', jobSourceId },
+      data: { status: JobStatus.EXPIRED }
     });
     return result.count;
   }

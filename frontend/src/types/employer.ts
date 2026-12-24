@@ -88,3 +88,14 @@ export interface EmployerApplicant {
     createdAt: string;
   }>;
 }
+
+/** Employer pipeline stages; values must match the backend stage enum. */
+export const EMPLOYER_STAGE_OPTIONS = [
+  { value: 'NEW', label: 'New (Applied)' },
+  { value: 'SCREENING', label: 'Shortlisted' },
+  { value: 'INTERVIEW', label: 'Called for Interview' },
+  { value: 'OFFER', label: 'Offer' },
+  { value: 'HIRED', label: 'Hired' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'ARCHIVED', label: 'Archived' }
+] as const;

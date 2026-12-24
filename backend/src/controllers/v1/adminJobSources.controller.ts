@@ -4,6 +4,7 @@ import { JobSourceSchedulerService } from '../../services/jobSourceScheduler.ser
 import { DiscoveryQueueService } from '../../services/discoveryQueue.service.js';
 import { prisma } from '../../database/prisma.js';
 import { logger } from '../../utils/logger.js';
+import { JobRepositoryV1 } from '../../repositories/job.repository.js';
 
 export class AdminJobSourcesController {
   /**
@@ -194,18 +195,44 @@ export class AdminJobSourcesController {
    */
   public static async listSources(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const sources = await prisma.jobSourceConfiguration.findMany({
-        include: {
-          company: {
-            select: { id: true, name: true, officialDomain: true, logoUrl: true }
-          }
-        },
-        orderBy: { createdAt: 'desc' }
-      });
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(200, Math.max(1, Number(req.query.pageSize || req.query.limit) || 100));
+      const q = String(req.query.q || req.query.search || '').trim().slice(0, 100);
+      const where: any = {};
+      if (req.query.enabled === 'true') where.enabled = true;
+      if (req.query.enabled === 'false') where.enabled = false;
+      if (q) {
+        where.OR = [
+          { sourceUrl: { contains: q, mode: 'insensitive' } },
+          { sourceType: { contains: q, mode: 'insensitive' } },
+          { company: { name: { contains: q, mode: 'insensitive' } } }
+        ];
+      }
+      const [total, sources] = await Promise.all([
+        prisma.jobSourceConfiguration.count({ where }),
+        prisma.jobSourceConfiguration.findMany({
+          where,
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          // Slim list: never ship headersConfig (may hold credentials) or lock tokens.
+          select: {
+            id: true, companyId: true, companySourceId: true, sourceUrl: true,
+            jobsEndpoint: true, sourceType: true, parserType: true, httpMethod: true,
+            discoveryMetadata: true, enabled: true, healthStatus: true,
+            lastDiscoveryAt: true, lastSyncAt: true, lastSuccessfulSyncAt: true,
+            lastSyncError: true, jobsFound: true, jobsCreated: true, jobsUpdated: true,
+            jobsExpired: true, syncInProgress: true, lastSyncStartedAt: true,
+            createdAt: true, updatedAt: true,
+            company: { select: { id: true, name: true, officialDomain: true, logoUrl: true } }
+          },
+          orderBy: { createdAt: 'desc' }
+        })
+      ]);
 
       res.status(200).json({
         success: true,
-        data: sources
+        data: sources,
+        pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) }
       });
     } catch (err) {
       next(err);
@@ -291,13 +318,22 @@ export class AdminJobSourcesController {
       if (jobsEndpoint && typeof jobsEndpoint === 'string') dataToUpdate.jobsEndpoint = jobsEndpoint;
       if (parserType && typeof parserType === 'string') dataToUpdate.parserType = parserType;
 
+      const existing = await prisma.jobSourceConfiguration.findUnique({ where: { id }, select: { id: true, enabled: true } });
+      if (!existing) {
+        res.status(404).json({ success: false, error: 'Job source not found.' });
+        return;
+      }
       const updated = await prisma.jobSourceConfiguration.update({
         where: { id },
         data: dataToUpdate,
         include: { company: true }
       });
+      let expiredJobs = 0;
+      if (existing.enabled && dataToUpdate.enabled === false) {
+        expiredJobs = await JobRepositoryV1.expireJobsForSource(id);
+      }
 
-      res.status(200).json({ success: true, data: updated });
+      res.status(200).json({ success: true, data: updated, expiredJobs });
     } catch (err) {
       next(err);
     }
@@ -310,11 +346,18 @@ export class AdminJobSourcesController {
   public static async deleteSource(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = String(req.params.id);
+      const existing = await prisma.jobSourceConfiguration.findUnique({ where: { id }, select: { id: true } });
+      if (!existing) {
+        res.status(404).json({ success: false, error: 'Job source not found.' });
+        return;
+      }
+      // Expire its ingested jobs first (FK is SET NULL on delete).
+      const expiredJobs = await JobRepositoryV1.expireJobsForSource(id);
       await prisma.jobSourceConfiguration.delete({
         where: { id }
       });
 
-      res.status(200).json({ success: true, message: 'Job source deleted successfully.' });
+      res.status(200).json({ success: true, message: 'Job source deleted successfully.', expiredJobs });
     } catch (err) {
       next(err);
     }

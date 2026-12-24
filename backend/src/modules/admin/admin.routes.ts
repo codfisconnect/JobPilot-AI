@@ -40,6 +40,12 @@ adminRouter.get('/candidates', (req, res, next) => adminController.getCandidates
 adminRouter.get('/candidates/:id', (req, res, next) => adminController.getCandidateById(req, res, next));
 adminRouter.get('/resumes', (req, res, next) => adminController.getResumes(req, res, next));
 adminRouter.get('/jobs', (req, res, next) => adminController.getJobs(req, res, next));
+// Source 3: staff-on-behalf posting (ADMIN only via router guard above)
+adminRouter.post('/jobs/on-behalf', (req, res, next) => adminController.createJobOnBehalf(req, res, next));
+adminRouter.patch('/jobs/:id/on-behalf', (req, res, next) => adminController.updateJobOnBehalf(req, res, next));
+adminRouter.post('/jobs/:id/on-behalf/publish', (req, res, next) => adminController.publishJobOnBehalf(req, res, next));
+adminRouter.post('/jobs/:id/on-behalf/pause', (req, res, next) => adminController.pauseJobOnBehalf(req, res, next));
+adminRouter.post('/jobs/:id/on-behalf/close', (req, res, next) => adminController.closeJobOnBehalf(req, res, next));
 adminRouter.get('/jobs/:id', (req, res, next) => adminController.getJobById(req, res, next));
 adminRouter.get('/applications', (req, res, next) => adminController.getApplications(req, res, next));
 adminRouter.get('/employers', (req, res, next) => adminController.getEmployers(req, res, next));

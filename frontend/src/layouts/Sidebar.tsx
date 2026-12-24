@@ -48,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'profile', label: 'My Profile', icon: User },
     { id: 'resumes', label: 'My Resume', icon: FileText },
     { id: 'jobs', label: 'Search Jobs', icon: Search },
+    { id: 'companies', label: 'Companies', icon: Building2 },
     { id: 'saved-jobs', label: 'Saved Jobs', icon: Bookmark },
     { id: 'applications', label: 'Application Tracker', icon: Send },
     { id: 'studio', label: 'AI Resume Builder', icon: Wand2 },
@@ -58,6 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const publicMenuItems = [
     { id: 'jobs', label: 'Explore Jobs', icon: Briefcase },
+    { id: 'companies', label: 'Companies', icon: Building2 },
     { id: 'pricing', label: 'Pricing & Plans', icon: CreditCard },
   ];
 

@@ -13,6 +13,20 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // One-click auto-apply providers are stubs that cannot really submit to
+  // employer portals; keep OFF (honest external redirect) until a provider
+  // performs a real, verifiable submission.
+  // Employer verification gate for publishing. Default OFF so existing live
+  // employers keep publishing; set true once verification ops are ready.
+  REQUIRE_EMPLOYER_VERIFICATION: z.string().optional().default('false').transform(v => v === 'true'),
+  AUTO_APPLY_ENABLED: z.string().optional().default('false').transform(v => v === 'true'),
+  // Auth/OTP rate limiting (per IP). Defaults: auth 30/15min, OTP 10/15min.
+  AUTH_RATE_LIMIT_WINDOW_MS: z.string().optional().default('900000').transform(v => parseInt(v, 10) || 900000),
+  AUTH_RATE_LIMIT_MAX: z.string().optional().default('30').transform(v => parseInt(v, 10) || 30),
+  OTP_RATE_LIMIT_WINDOW_MS: z.string().optional().default('900000').transform(v => parseInt(v, 10) || 900000),
+  OTP_RATE_LIMIT_MAX: z.string().optional().default('10').transform(v => parseInt(v, 10) || 10),
+  // Days an ingested job may be missing from its source before expiry.
+  JOB_EXPIRY_GRACE_DAYS: z.string().optional().default('14').transform(v => Math.min(90, Math.max(1, parseInt(v, 10) || 14))),
   // Optional prototype / integration variables
   GEMINI_API_KEY: z.string().optional(),
   // Razorpay Payment Gateway (Sprint 7)

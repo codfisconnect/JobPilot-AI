@@ -1,5 +1,8 @@
 # System Architecture Specification
 
+> **Status note (Dec 2026):** canonical production is pilotmama.in + Google Cloud Run + PostgreSQL. Prototype-era references below (SQLite/Render/Vercel) are historical unless explicitly marked current.
+
+
 > **Document Status**: Production Baseline Specification  
 > **Target Version**: Pilot Mama V1.0  
 > **Location**: `docs/architecture/system-architecture.md`  

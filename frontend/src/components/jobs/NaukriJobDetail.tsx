@@ -59,7 +59,7 @@ export const NaukriJobDetail: React.FC<NaukriJobDetailProps> = ({ job, onClose, 
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const companyName = job.company?.name || job.company || 'Enterprise';
-  const isExternal = job.applicationType === 'EXTERNAL' || job.isExternal || job.applicationMode === 'external';
+  const isExternal = job.applicationType ? job.applicationType === 'EXTERNAL' : (job.isExternal || job.applicationMode === 'external');
 
   // Format salary
   const displaySalary = job.salary || (job.salaryMin ? `₹ ${Number(job.salaryMin).toLocaleString()} - ${Number(job.salaryMax || job.salaryMin * 1.5).toLocaleString()} P.A.` : '₹ 12,00,000 - 18,00,000 P.A.');

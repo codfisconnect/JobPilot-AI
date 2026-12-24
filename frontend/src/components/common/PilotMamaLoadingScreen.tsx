@@ -44,8 +44,8 @@ export const PilotMamaLoadingScreen: React.FC<PilotMamaLoadingScreenProps> = ({
     : 'pilot-loading-inline';
 
   const iconSrc = isLight
-    ? '/brand/pilot-mama-icon-light.png'
-    : '/brand/pilot-mama-icon-dark.png';
+    ? '/brand/pilot-mama-icon-light.webp'
+    : '/brand/pilot-mama-icon-dark.webp';
 
   return (
     <div

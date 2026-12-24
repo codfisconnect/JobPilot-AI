@@ -526,7 +526,7 @@ export class JobSourceDiscoveryService {
         }
 
         const normalized = JobNormalizationService.normalize(mapped);
-        const { job, isNew } = await JobRepositoryV1.upsertNormalizedJob(company.id, normalized);
+        const { job, isNew } = await JobRepositoryV1.upsertNormalizedJob(company.id, normalized, configId);
         seenJobIds.push(job.id);
 
         if (isNew) {

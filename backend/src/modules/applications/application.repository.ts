@@ -1,5 +1,5 @@
 import { prisma } from '../../database/prisma.js';
-import { ApplicationStatus, Prisma } from '@prisma/client';
+import { ApplicationStatus, ApplicationType, Prisma } from '@prisma/client';
 import type {
   CreateApplicationDTO,
   UpdateApplicationDTO,
@@ -123,6 +123,7 @@ export class ApplicationRepository {
           jobId: dto.jobId,
           resumeVersionId: dto.resumeVersionId || null,
           status: dto.status || ApplicationStatus.SAVED,
+          applicationType: dto.applicationType || ApplicationType.EXTERNAL,
           appliedAt,
           externalUrl: dto.externalUrl || null,
           notesSummary: dto.notesSummary || null,
@@ -207,7 +208,8 @@ export class ApplicationRepository {
     applicationId: string,
     previousStatus: ApplicationStatus,
     newStatus: ApplicationStatus,
-    reason?: string
+    reason?: string,
+    actor?: { userId?: string; role?: string }
   ) {
     return prisma.$transaction(async tx => {
       const appliedAtUpdate = newStatus === ApplicationStatus.APPLIED ? { appliedAt: new Date() } : {};
@@ -233,7 +235,9 @@ export class ApplicationRepository {
           applicationId,
           previousStatus,
           newStatus,
-          reason: reason || null
+          reason: reason || null,
+          actorUserId: actor?.userId || null,
+          actorRole: actor?.role || null
         }
       });
 

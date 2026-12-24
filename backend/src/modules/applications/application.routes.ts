@@ -10,6 +10,12 @@ applicationRouter.use(authenticateJwt);
 // Analytics
 applicationRouter.get('/stats', ApplicationController.getStats);
 
+// P1 three-flows (must precede /:id routes)
+applicationRouter.post('/track-external', ApplicationController.trackExternal);
+applicationRouter.post('/apply-internal', ApplicationController.applyInternal);
+applicationRouter.get('/notifications', ApplicationController.listNotifications);
+applicationRouter.post('/notifications/:id/read', ApplicationController.markNotificationRead);
+
 // One-Click Application Orchestrator Endpoints
 applicationRouter.post('/orchestrate/start', ApplicationController.startOrchestration);
 applicationRouter.get('/orchestrate/:attemptId/status', ApplicationController.getOrchestrationStatus);

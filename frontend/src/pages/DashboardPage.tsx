@@ -6,7 +6,6 @@ import { Button } from "../components/common/Button";
 import { useAuth } from "../context/AuthContext";
 import { useApp } from "../context/AppContext";
 import { apiClient } from "../api/client";
-import { api } from "../api/index";
 import {
   User,
   FileText,
@@ -97,12 +96,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     try {
       setSecondaryLoading(true);
 
-      const targetCandidateId = activeCandidate?.id || user?.id || '';
-
       const [profileRes, resumesRes, appsRes] = await Promise.allSettled([
         apiClient.getCandidateProfile(),
         apiClient.listResumes(),
-        api.getApplications(targetCandidateId)
+        apiClient.listApplications({ page: 1, pageSize: 100 })
       ]);
 
       if (!active) return;

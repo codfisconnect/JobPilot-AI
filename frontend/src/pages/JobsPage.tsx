@@ -3,13 +3,13 @@ import { CanonicalJob } from '../types/job.types';
 import { apiClient } from '../api/client';
 import { JobCard } from '../components/jobs/JobCard';
 import { JobDetailModal } from '../components/jobs/JobDetailModal';
-import { ApplicationModal } from '../components/applications/ApplicationModal';
+import { ExternalApplyModal } from '../components/jobs/ExternalApplyModal';
+import { InternalApplyModal } from '../components/jobs/InternalApplyModal';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { api } from '../api/index';
 import { useApp } from '../context/AppContext';
-import { JobDescription } from '../types/index';
 import { normalizeApiError } from '../utils/errorUtils';
 import { getCanonicalCompanyName } from '../utils/companyUtils';
 import {
@@ -81,49 +81,26 @@ export const JobsPage: React.FC<JobsPageProps> = ({
 
   // Application Agent Modal state
   const { activeCandidate, showToast } = useApp();
-  const [applyingJob, setApplyingJob] = useState<JobDescription | null>(null);
+  const [applyingJob, setApplyingJob] = useState<CanonicalJob | null>(null);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
 
   const handleDirectApply = async (job: CanonicalJob) => {
     let fullJob = job;
-    // Ensure we have authoritative job fields (applicationUrl, description, requirements, responsibilities)
-    if (!job.description || !job.applicationUrl || (!job.responsibilities && !job.requirements)) {
+    // Fetch authoritative detail (applicationType/externalApplyUrl/screeningQuestions)
+    // List payloads are slim (excerpt only); always fetch authoritative detail before apply.
+    {
       try {
         const res = await apiClient.getCanonicalJobById(job.id);
         if (res?.data || res?.title) {
-          fullJob = res.data || res;
+          fullJob = { ...job, ...(res.data || res) };
         }
       } catch {
         // Fallback to currently passed job object
       }
     }
-
-    const canonicalCompany = getCanonicalCompanyName(fullJob.company?.name, fullJob.sourceUrl, fullJob.applicationUrl);
-    // Adapt CanonicalJob to JobDescription
-    const adapted: JobDescription = {
-      id: fullJob.id,
-      role: fullJob.title,
-      company: canonicalCompany,
-      location: fullJob.location || fullJob.city || 'Remote',
-      sourceType: (fullJob.sourceType as any) || 'external',
-      source: fullJob.sourceName || fullJob.sourceType,
-      sourceUrl: fullJob.sourceUrl || fullJob.applicationUrl,
-      applicationUrl: fullJob.applicationUrl || fullJob.sourceUrl,
-      applicationMode: 'external',
-      employmentType: fullJob.employmentType,
-      workMode: fullJob.remoteType,
-      publishedDate: fullJob.postedAt || fullJob.firstSeenAt,
-      careerTrack: fullJob.title,
-      experienceRequired: fullJob.experienceMin ? `${fullJob.experienceMin}+ years` : '3+ years',
-      salary: fullJob.salaryMin ? `$${Number(fullJob.salaryMin).toLocaleString()}` : 'Competitive',
-      mustHaveSkills: fullJob.requirements || [],
-      niceToHaveSkills: fullJob.preferredQualifications || [],
-      responsibilities: fullJob.responsibilities || [],
-      qualifications: fullJob.requirements || [],
-      rawText: fullJob.description,
-      createdAt: fullJob.firstSeenAt || new Date().toISOString()
-    };
-    setApplyingJob(adapted);
+    // Route by server-derived applicationType: INTERNAL (employer/staff)
+    // applies in-app; EXTERNAL (ingested) opens the company page in a new tab.
+    setApplyingJob(fullJob);
     setIsApplyModalOpen(true);
   };
 
@@ -199,7 +176,6 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           setTotalPages(res.pagination.totalPages);
           setTotalCount(res.pagination.total);
         }
-        console.log('TAB SWITCH TO ALL JOBS:', res.data.length);
       } else {
         // 2. Recommended for You tab: fetch personalized recommendations
         const res = await apiClient.getRecommendedJobs({
@@ -211,26 +187,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           employmentType: employmentFilter || undefined
         });
 
-        console.log('RECOMMENDATION API RESPONSE:', {
-          hasData: Boolean(res?.data),
-          dataLength: Array.isArray(res?.data) ? res.data.length : 0,
-          pagination: res?.pagination,
-          profileState: res?.profileState,
-          status: res?.status
-        });
-
         if (res?.profileState) {
           setProfileState(res.profileState);
         }
 
         const jobList = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.items) ? res.items : (Array.isArray(res) ? res : []));
-        console.log('FRONTEND PARSED JOBS COUNT:', jobList.length);
-
-        console.log('BEFORE MEMORY FILTERS:', jobList.length);
-        console.log('AFTER MEMORY FILTERS:', jobList.length);
 
         setJobs(jobList);
-        console.log('RECOMMENDED STATE SET:', jobList.length);
 
         if (res?.pagination) {
           setPage(res.pagination.page);
@@ -241,7 +204,6 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           setTotalPages(Math.max(1, Math.ceil(jobList.length / 12)));
           setTotalCount(jobList.length);
         }
-        console.log('TAB SWITCH TO RECOMMENDED:', jobList.length);
       }
     } catch (err: any) {
       console.error('Failed to load opportunities:', err);
@@ -760,28 +722,29 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         }}
       />
 
-      {/* Native In-Page Application Agent Modal protected by local ErrorBoundary */}
-      {applyingJob && (
-        <ErrorBoundary
-          fallbackTitle="Application Agent could not start."
-          onClose={() => {
+      {/* Apply routing by server-derived applicationType */}
+      {applyingJob && applyingJob.applicationType === 'INTERNAL' && (
+        <InternalApplyModal
+          job={applyingJob}
+          isOpen={isApplyModalOpen}
+          onClose={() => { setIsApplyModalOpen(false); setApplyingJob(null); }}
+          onSuccess={() => {
+            setIsApplyModalOpen(false);
+            setApplyingJob(null);
+            showToast?.('Application submitted — track it in your applications.');
+          }}
+        />
+      )}
+      {applyingJob && applyingJob.applicationType !== 'INTERNAL' && (
+        <ExternalApplyModal
+          job={applyingJob}
+          isOpen={isApplyModalOpen}
+          onClose={() => { setIsApplyModalOpen(false); setApplyingJob(null); }}
+          onConfirmApplied={() => {
             setIsApplyModalOpen(false);
             setApplyingJob(null);
           }}
-        >
-          <ApplicationModal
-            isOpen={isApplyModalOpen}
-            onClose={() => {
-              setIsApplyModalOpen(false);
-              setApplyingJob(null);
-            }}
-            job={applyingJob}
-            candidate={activeCandidate}
-            onSuccess={(app) => {
-              showToast?.(`Application started: ${app.role} at ${app.company}`);
-            }}
-          />
-        </ErrorBoundary>
+        />
       )}
 
       {/* Mobile Filter Drawer / Bottom Sheet */}

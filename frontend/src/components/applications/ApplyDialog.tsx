@@ -420,7 +420,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
               </div>
               <h3 className="apply-success-title">Application Submitted Successfully</h3>
               <p className="apply-success-subtitle">
-                Pilot Mama completed and confirmed your application with the employer.
+                Your application was submitted to the employer.
               </p>
 
               <div className="apply-summary-card">

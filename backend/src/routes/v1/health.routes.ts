@@ -26,6 +26,7 @@ healthRouter.get('/health', async (req, res) => {
         smtpHostSet: Boolean(env.SMTP_HOST || process.env.SMTP_HOST),
         smtpUserSet: Boolean(env.SMTP_USER || process.env.SMTP_USER),
         smtpPassSet: Boolean(env.SMTP_PASS || process.env.SMTP_PASS),
+        brevoKeySet: Boolean(env.BREVO_API_KEY || process.env.BREVO_API_KEY),
         senderEmailSet: Boolean(env.SMTP_FROM_EMAIL || process.env.SMTP_FROM_EMAIL || env.SMTP_USER || process.env.SMTP_USER)
       },
       database: {
