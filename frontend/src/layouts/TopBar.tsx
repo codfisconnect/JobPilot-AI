@@ -2,7 +2,6 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
-import { ThemeToggle } from '../components/theme/ThemeToggle';
 import { PilotMamaLogo } from '../components/branding/PilotMamaLogo';
 import { Upload, LogIn } from 'lucide-react';
 import './TopBar.css';
@@ -65,7 +64,6 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="topbar-actions">
-        <ThemeToggle />
         {isAuthenticated && user ? (
           <Button
             variant="secondary"

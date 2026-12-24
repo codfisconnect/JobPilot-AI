@@ -296,13 +296,13 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
               gap: '8px',
               padding: '10px 18px',
               borderRadius: '8px',
-              background: 'var(--accent-primary, #6366f1)',
+              background: '#171717',
               color: '#fff',
               border: 'none',
               fontWeight: 600,
               fontSize: '0.9rem',
               cursor: 'pointer',
-              boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)'
+              boxShadow: '0 4px 6px -1px #eef2ff'
             }}
           >
             <Layers size={18} />
@@ -312,7 +312,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
       </div>
 
       {actionError && (
-        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#f87171', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#dc2626', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <AlertTriangle size={18} />
           <span>{actionError}</span>
         </div>
@@ -339,7 +339,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
             </div>
             <button
               onClick={() => setSyncModalResult(null)}
-              style={{ width: '100%', padding: '10px', borderRadius: '8px', background: 'var(--accent-primary)', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
+              style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#171717', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
             >
               Done
             </button>
@@ -404,7 +404,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
             style={{
               padding: '12px 24px',
               borderRadius: '8px',
-              background: 'var(--accent-primary, #6366f1)',
+              background: '#171717',
               color: '#fff',
               border: 'none',
               fontWeight: 600,
@@ -432,14 +432,14 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
         {/* Feedback message banner after enqueuing */}
         {discoverySuccess && (
-          <div style={{ marginTop: '16px', padding: '12px 16px', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.1)', border: '1px solid rgba(99, 102, 241, 0.25)', color: '#a5b4fc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ marginTop: '16px', padding: '12px 16px', borderRadius: '8px', background: '#eef2ff', border: '1px solid #eef2ff', color: '#4f46e5', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem' }}>
-              <CheckCircle2 size={18} style={{ color: '#818cf8' }} />
+              <CheckCircle2 size={18} style={{ color: '#4f46e5' }} />
               <span>{discoverySuccess.message}</span>
             </div>
             <button
               onClick={() => setDiscoverySuccess(null)}
-              style={{ background: 'none', border: 'none', color: '#a5b4fc', cursor: 'pointer', fontSize: '1.2rem', lineHeight: 1 }}
+              style={{ background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontSize: '1.2rem', lineHeight: 1 }}
             >
               ×
             </button>
@@ -448,20 +448,20 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
         {/* Discovery Failure Banner */}
         {discoveryError && (
-          <div style={{ marginTop: '16px', padding: '12px 16px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171' }}>
+          <div style={{ marginTop: '16px', padding: '12px 16px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#dc2626' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, marginBottom: '4px' }}>
               <XCircle size={18} />
               <span>Notice: {discoveryError.message}</span>
             </div>
             {discoveryError.details && (
-              <pre style={{ margin: '6px 0 0', padding: '8px', background: 'rgba(0, 0, 0, 0.25)', borderRadius: '4px', fontSize: '0.75rem', overflowX: 'auto', whiteSpace: 'pre-wrap', color: '#fca5a5' }}>
+              <pre style={{ margin: '6px 0 0', padding: '8px', background: 'rgba(0, 0, 0, 0.25)', borderRadius: '4px', fontSize: '0.75rem', overflowX: 'auto', whiteSpace: 'pre-wrap', color: '#dc2626' }}>
                 {discoveryError.details}
               </pre>
             )}
             <button
               type="button"
               onClick={() => setDiscoveryError(null)}
-              style={{ marginTop: '8px', padding: '4px 10px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
+              style={{ marginTop: '8px', padding: '4px 10px', borderRadius: '4px', background: 'rgba(23, 23, 23, 0.04)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
             >
               Dismiss
             </button>
@@ -470,18 +470,18 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
         {/* B. CURRENT DISCOVERY PANEL */}
         {queueState.current && (
-          <div style={{ marginTop: '24px', padding: '18px 20px', borderRadius: '10px', background: 'rgba(99, 102, 241, 0.08)', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+          <div style={{ marginTop: '24px', padding: '18px 20px', borderRadius: '10px', background: '#eef2ff', border: '1px solid #eef2ff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Loader2 size={18} className="animate-spin" style={{ color: '#818cf8' }} />
-                <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#c7d2fe' }}>
+                <Loader2 size={18} className="animate-spin" style={{ color: '#4f46e5' }} />
+                <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#4f46e5' }}>
                   CURRENT DISCOVERY
                 </h3>
               </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   onClick={() => handleCancelTask(queueState.current.id)}
-                  style={{ padding: '4px 10px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '4px 10px', borderRadius: '6px', background: '#fef2f2', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#dc2626', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
@@ -490,22 +490,22 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', fontSize: '0.88rem' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #94a3b8)', display: 'block' }}>Target Career URL</span>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #737373)', display: 'block' }}>Target Career URL</span>
                 <span style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-all' }}>{queueState.current.sourceUrl}</span>
               </div>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #94a3b8)', display: 'block' }}>Status</span>
-                <span style={{ fontWeight: 700, color: '#818cf8', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#818cf8', animation: 'pulse 1.5s infinite' }} />
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #737373)', display: 'block' }}>Status</span>
+                <span style={{ fontWeight: 700, color: '#4f46e5', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#eef2ff', animation: 'pulse 1.5s infinite' }} />
                   DISCOVERING
                 </span>
               </div>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #94a3b8)', display: 'block' }}>Jobs Found So Far</span>
-                <span style={{ fontWeight: 700, color: '#38bdf8' }}>{queueState.current.jobsDiscovered || 0} jobs</span>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #737373)', display: 'block' }}>Jobs Found So Far</span>
+                <span style={{ fontWeight: 700, color: '#0369a1' }}>{queueState.current.jobsDiscovered || 0} jobs</span>
               </div>
               <div>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #94a3b8)', display: 'block' }}>Pages Fetched</span>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted, #737373)', display: 'block' }}>Pages Fetched</span>
                 <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{queueState.current.pagesFetched || 1} pages</span>
               </div>
             </div>
@@ -542,7 +542,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(99, 102, 241, 0.2)', color: '#818cf8', fontWeight: 700, fontSize: '0.78rem' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: '#eef2ff', color: '#4f46e5', fontWeight: 700, fontSize: '0.78rem' }}>
                       {item.queuePosition || idx + 1}
                     </span>
                     <div>
@@ -598,11 +598,11 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     {res.status === 'COMPLETED' ? (
-                      <CheckCircle2 size={16} style={{ color: '#4ade80' }} />
+                      <CheckCircle2 size={16} style={{ color: '#15803d' }} />
                     ) : res.status === 'PARTIAL' ? (
-                      <AlertTriangle size={16} style={{ color: '#facc15' }} />
+                      <AlertTriangle size={16} style={{ color: '#a16207' }} />
                     ) : (
-                      <XCircle size={16} style={{ color: '#f87171' }} />
+                      <XCircle size={16} style={{ color: '#dc2626' }} />
                     )}
                     <div>
                       <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -622,7 +622,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                         borderRadius: '4px',
                         fontWeight: 600,
                         background: res.status === 'COMPLETED' ? 'rgba(34, 197, 94, 0.15)' : res.status === 'PARTIAL' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                        color: res.status === 'COMPLETED' ? '#4ade80' : res.status === 'PARTIAL' ? '#facc15' : '#f87171'
+                        color: res.status === 'COMPLETED' ? '#15803d' : res.status === 'PARTIAL' ? '#a16207' : '#dc2626'
                       }}
                     >
                       {res.status}
@@ -630,7 +630,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                     {(res.status === 'FAILED' || res.status === 'CANCELLED') && (
                       <button
                         onClick={() => handleRetryTask(res.id)}
-                        style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.2)', border: 'none', color: '#818cf8', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
+                        style={{ padding: '2px 8px', borderRadius: '4px', background: '#eef2ff', border: 'none', color: '#4f46e5', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                       >
                         Retry
                       </button>
@@ -644,12 +644,12 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
         {/* Advanced Manual Endpoint Override (Exception path only) */}
         {showAdvanced && (
-          <div style={{ marginTop: '20px', padding: '16px', background: 'rgba(0, 0, 0, 0.2)', border: '1px solid var(--border-subtle, #334155)', borderRadius: '8px' }}>
+          <div style={{ marginTop: '20px', padding: '16px', background: '#f7f7f5', border: '1px solid var(--border-subtle, #e3e3e0)', borderRadius: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <Sliders size={16} />
               <h3 style={{ fontSize: '0.95rem', margin: 0 }}>Advanced Configuration Override</h3>
             </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)', marginBottom: '12px' }}>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #737373)', marginBottom: '12px' }}>
               If auto-discovery could not extract the endpoint from complex client-side bundles, enter the direct JSON jobs API URL below:
             </p>
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -658,7 +658,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                 placeholder="Direct Jobs API URL (e.g. https://company.com/api/jobs)"
                 value={manualEndpoint}
                 onChange={e => setManualEndpoint(e.target.value)}
-                style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid #334155', background: '#0f172a', color: '#fff', fontSize: '0.85rem' }}
+                style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-primary)', background: '#ffffff', color: '#171717', fontSize: '0.85rem' }}
               />
               <button
                 type="button"
@@ -666,7 +666,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                   setUrlInput(manualEndpoint);
                   setShowAdvanced(false);
                 }}
-                style={{ padding: '8px 16px', borderRadius: '6px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.85rem' }}
+                style={{ padding: '8px 16px', borderRadius: '6px', background: '#171717', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.85rem' }}
               >
                 Use Endpoint
               </button>
@@ -680,7 +680,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
         <div className="admin-table-controls">
           <div>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Connected Sources</h2>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #737373)' }}>
               {sources.length} active autonomous source configurations
             </span>
           </div>
@@ -693,9 +693,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
               gap: '6px',
               padding: '6px 12px',
               borderRadius: '6px',
-              background: 'rgba(255,255,255,0.06)',
-              color: 'var(--text-primary, #f8fafc)',
-              border: '1px solid var(--border-subtle, #334155)',
+              background: 'rgba(23, 23, 23, 0.04)',
+              color: 'var(--text-primary, #171717)',
+              border: '1px solid var(--border-subtle, #e3e3e0)',
               fontSize: '0.85rem',
               cursor: 'pointer'
             }}
@@ -711,7 +711,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
             <span>Loading connected sources...</span>
           </div>
         ) : sources.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary, #94a3b8)' }}>
+          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary, #737373)' }}>
             <Globe size={40} style={{ opacity: 0.4, marginBottom: '12px' }} />
             <p style={{ margin: 0, fontWeight: 500 }}>No job sources connected yet.</p>
             <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>Use the Add Job Source URL form above to connect your first career page.</p>
@@ -741,14 +741,14 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                     <tr key={src.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(99, 102, 241, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#818cf8', fontWeight: 700, fontSize: '0.85rem' }}>
+                          <div style={{ width: '32px', height: '32px', borderRadius: '6px', background: '#eef2ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4f46e5', fontWeight: 700, fontSize: '0.85rem' }}>
                             {src.company?.name?.[0] || 'C'}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary, #f8fafc)' }}>
+                            <div style={{ fontWeight: 600, color: 'var(--text-primary, #171717)' }}>
                               {src.company?.name || 'Unknown Company'}
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>
                               {src.company?.officialDomain || 'domain.com'}
                             </div>
                           </div>
@@ -756,7 +756,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                       </td>
 
                       <td>
-                        <span style={{ display: 'inline-block', padding: '3px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.07)', fontSize: '0.78rem', fontWeight: 600, color: '#e2e8f0' }}>
+                        <span style={{ display: 'inline-block', padding: '3px 8px', borderRadius: '4px', background: 'rgba(23, 23, 23, 0.04)', fontSize: '0.78rem', fontWeight: 600, color: '#737373' }}>
                           {src.sourceType}
                         </span>
                       </td>
@@ -770,37 +770,37 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                           if (isPartial && expected && found < expected) {
                             return (
                               <div>
-                                <span style={{ fontWeight: 700, color: '#fbbf24' }}>
+                                <span style={{ fontWeight: 700, color: '#b45309' }}>
                                   {found} / {expected}
                                 </span>
-                                <div style={{ fontSize: '0.72rem', color: '#f59e0b', fontWeight: 600 }}>PARTIAL</div>
+                                <div style={{ fontSize: '0.72rem', color: '#b45309', fontWeight: 600 }}>PARTIAL</div>
                               </div>
                             );
                           }
                           return (
                             <div>
-                              <span style={{ fontWeight: 600, color: 'var(--text-primary, #f8fafc)' }}>
+                              <span style={{ fontWeight: 600, color: 'var(--text-primary, #171717)' }}>
                                 {found}
                               </span>
-                              <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>discovered</div>
+                              <div style={{ fontSize: '0.72rem', color: '#737373' }}>discovered</div>
                             </div>
                           );
                         })()}
                       </td>
 
                       <td>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)' }}>
                           {formatRelativeTime(src.lastSyncAt)}
                         </div>
                         {src.lastSuccessfulSyncAt && (
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>
                             Success: {formatRelativeTime(src.lastSuccessfulSyncAt)}
                           </div>
                         )}
                       </td>
 
                       <td>
-                        <span style={{ fontSize: '0.85rem', color: '#facc15' }}>
+                        <span style={{ fontSize: '0.85rem', color: '#a16207' }}>
                           {src.lastSyncAt ? 'Every 30 mins' : 'Pending First Sync'}
                         </span>
                       </td>
@@ -812,7 +812,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                           const found = src.jobsFound || 0;
                           const isPartial = src.healthStatus === 'DEGRADED' || (expected && found < expected);
                           const statusLabel = isPartial ? 'PARTIAL' : src.healthStatus;
-                          const badgeColor = isHealthy ? '#4ade80' : isFailing ? '#f87171' : '#fbbf24';
+                          const badgeColor = isHealthy ? '#15803d' : isFailing ? '#dc2626' : '#b45309';
                           const badgeBg = isHealthy ? 'rgba(34, 197, 94, 0.15)' : isFailing ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)';
 
                           return (
@@ -835,10 +835,10 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                       </td>
 
                       <td>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-primary, #f8fafc)', whiteSpace: 'nowrap' }}>
-                          <span style={{ color: '#4ade80', fontWeight: 600 }}>{src.jobsCreated ?? 0}</span> added,{' '}
-                          <span style={{ color: '#818cf8', fontWeight: 600 }}>{src.jobsUpdated ?? 0}</span> updated,{' '}
-                          <span style={{ color: '#f87171', fontWeight: 600 }}>{src.jobsExpired ?? 0}</span> expired
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-primary, #171717)', whiteSpace: 'nowrap' }}>
+                          <span style={{ color: '#15803d', fontWeight: 600 }}>{src.jobsCreated ?? 0}</span> added,{' '}
+                          <span style={{ color: '#4f46e5', fontWeight: 600 }}>{src.jobsUpdated ?? 0}</span> updated,{' '}
+                          <span style={{ color: '#dc2626', fontWeight: 600 }}>{src.jobsExpired ?? 0}</span> expired
                         </div>
                       </td>
 
@@ -851,9 +851,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                             style={{
                               padding: '5px 8px',
                               borderRadius: '6px',
-                              background: 'rgba(99, 102, 241, 0.15)',
-                              color: '#818cf8',
-                              border: '1px solid rgba(99, 102, 241, 0.3)',
+                              background: '#eef2ff',
+                              color: '#4f46e5',
+                              border: '1px solid #eef2ff',
                               fontSize: '0.78rem',
                               fontWeight: 600,
                               cursor: isSyncing ? 'not-allowed' : 'pointer',
@@ -872,9 +872,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                             style={{
                               padding: '5px 8px',
                               borderRadius: '6px',
-                              background: 'rgba(255, 255, 255, 0.06)',
-                              color: 'var(--text-primary, #f8fafc)',
-                              border: '1px solid var(--border-subtle, #334155)',
+                              background: 'rgba(23, 23, 23, 0.04)',
+                              color: 'var(--text-primary, #171717)',
+                              border: '1px solid var(--border-subtle, #e3e3e0)',
                               fontSize: '0.78rem',
                               cursor: 'pointer'
                             }}
@@ -888,9 +888,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                             style={{
                               padding: '5px 8px',
                               borderRadius: '6px',
-                              background: 'rgba(255, 255, 255, 0.06)',
-                              color: 'var(--text-secondary, #94a3b8)',
-                              border: '1px solid var(--border-subtle, #334155)',
+                              background: 'rgba(23, 23, 23, 0.04)',
+                              color: 'var(--text-secondary, #737373)',
+                              border: '1px solid var(--border-subtle, #e3e3e0)',
                               fontSize: '0.78rem',
                               cursor: 'pointer'
                             }}
@@ -904,9 +904,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                             style={{
                               padding: '5px 8px',
                               borderRadius: '6px',
-                              background: 'rgba(255, 255, 255, 0.06)',
-                              color: 'var(--text-muted, #64748b)',
-                              border: '1px solid var(--border-subtle, #334155)',
+                              background: 'rgba(23, 23, 23, 0.04)',
+                              color: 'var(--text-muted, #737373)',
+                              border: '1px solid var(--border-subtle, #e3e3e0)',
                               fontSize: '0.78rem',
                               cursor: 'pointer'
                             }}
@@ -921,7 +921,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                               padding: '5px 7px',
                               borderRadius: '6px',
                               background: 'rgba(239, 68, 68, 0.1)',
-                              color: '#f87171',
+                              color: '#dc2626',
                               border: '1px solid rgba(239, 68, 68, 0.2)',
                               fontSize: '0.78rem',
                               cursor: 'pointer'
@@ -943,19 +943,19 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
       {/* C. Source Details Modal (Inspect field mapping, endpoints, and health) */}
       {selectedSourceDetail && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: 'var(--bg-surface, #1e293b)', border: '1px solid var(--border-subtle, #334155)', borderRadius: '12px', padding: '24px', maxWidth: '720px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
+          <div style={{ background: 'var(--bg-surface, #ffffff)', border: '1px solid var(--border-subtle, #e3e3e0)', borderRadius: '12px', padding: '24px', maxWidth: '720px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid rgba(23, 23, 23, 0.04)', paddingBottom: '12px' }}>
               <div>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary, #f8fafc)' }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary, #171717)' }}>
                   {selectedSourceDetail.company?.name || 'Job Source Configuration'}
                 </h2>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)' }}>
                   {selectedSourceDetail.company?.officialDomain || 'domain.com'} • {selectedSourceDetail.sourceType}
                 </span>
               </div>
               <button
                 onClick={() => setSelectedSourceDetail(null)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer' }}
               >
                 <X size={20} />
               </button>
@@ -963,9 +963,9 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
 
             {/* General Properties */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '20px', fontSize: '0.85rem' }}>
-              <div><strong>Original Careers URL:</strong> <a href={selectedSourceDetail.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#818cf8', wordBreak: 'break-all' }}>{selectedSourceDetail.sourceUrl}</a></div>
-              <div><strong>Detected Jobs Endpoint:</strong> <span style={{ color: '#cbd5e1', wordBreak: 'break-all' }}>{selectedSourceDetail.jobsEndpoint || 'Direct Page'}</span></div>
-              <div><strong>Automatic Sync:</strong> <span style={{ color: selectedSourceDetail.enabled ? '#4ade80' : '#f87171', fontWeight: 600 }}>{selectedSourceDetail.enabled ? 'Enabled' : 'Disabled'}</span></div>
+              <div><strong>Original Careers URL:</strong> <a href={selectedSourceDetail.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#4f46e5', wordBreak: 'break-all' }}>{selectedSourceDetail.sourceUrl}</a></div>
+              <div><strong>Detected Jobs Endpoint:</strong> <span style={{ color: '#737373', wordBreak: 'break-all' }}>{selectedSourceDetail.jobsEndpoint || 'Direct Page'}</span></div>
+              <div><strong>Automatic Sync:</strong> <span style={{ color: selectedSourceDetail.enabled ? '#15803d' : '#dc2626', fontWeight: 600 }}>{selectedSourceDetail.enabled ? 'Enabled' : 'Disabled'}</span></div>
               <div><strong>Schedule:</strong> Every 30 minutes</div>
               <div><strong>Parser Type:</strong> {selectedSourceDetail.parserType}</div>
               <div><strong>Health Status:</strong> {selectedSourceDetail.healthStatus}</div>
@@ -977,7 +977,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
               <div><strong>Next Scheduled Sync:</strong> {selectedSourceDetail.lastSyncAt ? 'Every 30 mins' : 'Pending'}</div>
               <div><strong>Last Successful Sync:</strong> {formatRelativeTime(selectedSourceDetail.lastSuccessfulSyncAt)}</div>
               {selectedSourceDetail.lastSyncError && (
-                <div style={{ color: '#f87171' }}><strong>Last Error:</strong> {selectedSourceDetail.lastSyncError}</div>
+                <div style={{ color: '#dc2626' }}><strong>Last Error:</strong> {selectedSourceDetail.lastSyncError}</div>
               )}
             </div>
 
@@ -987,14 +987,14 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
                 <Code size={16} />
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0 }}>Active Field Mapping Configuration</h3>
               </div>
-              <div style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid var(--border-subtle, #334155)', borderRadius: '8px', padding: '12px', fontFamily: 'monospace', fontSize: '0.82rem' }}>
+              <div style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid var(--border-subtle, #e3e3e0)', borderRadius: '8px', padding: '12px', fontFamily: 'monospace', fontSize: '0.82rem' }}>
                 {selectedSourceDetail.mappingConfig && Object.keys(selectedSourceDetail.mappingConfig).length > 0 ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '8px', alignItems: 'center' }}>
                     {Object.entries(selectedSourceDetail.mappingConfig).map(([canonicalKey, sourceKey]: [string, any]) => (
                       <React.Fragment key={canonicalKey}>
-                        <span style={{ color: '#818cf8' }}>{String(sourceKey || '(none)')}</span>
-                        <span style={{ color: 'var(--text-muted, #64748b)' }}>→</span>
-                        <span style={{ color: '#34d399' }}>{canonicalKey.replace('Field', '')}</span>
+                        <span style={{ color: '#4f46e5' }}>{String(sourceKey || '(none)')}</span>
+                        <span style={{ color: 'var(--text-muted, #737373)' }}>→</span>
+                        <span style={{ color: '#15803d' }}>{canonicalKey.replace('Field', '')}</span>
                       </React.Fragment>
                     ))}
                   </div>
@@ -1007,7 +1007,7 @@ export const AdminJobSources: React.FC<AdminJobSourcesProps> = ({ onViewJobs, pr
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 onClick={() => setSelectedSourceDetail(null)}
-                style={{ padding: '8px 16px', borderRadius: '8px', background: 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.85rem' }}
+                style={{ padding: '8px 16px', borderRadius: '8px', background: 'rgba(23, 23, 23, 0.04)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.85rem' }}
               >
                 Close
               </button>

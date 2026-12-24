@@ -115,13 +115,13 @@ export const AdminPayments: React.FC = () => {
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{p.userEmail}</div>
                       </td>
                       <td>
-                        <span style={{ fontWeight: 700, color: '#34d399' }}>
+                        <span style={{ fontWeight: 700, color: '#15803d' }}>
                           ₹{(p.amount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </span>
                       </td>
                       <td>{p.planName}</td>
                       <td>
-                        <code style={{ fontSize: '0.75rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>
+                        <code style={{ fontSize: '0.75rem', background: 'rgba(23, 23, 23, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
                           {p.paymentId || 'N/A'}
                         </code>
                       </td>

@@ -45,10 +45,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             margin: '16px auto',
             maxWidth: '520px',
             borderRadius: '12px',
-            background: 'var(--color-bg-secondary, #1e293b)',
+            background: 'var(--color-bg-secondary, #ffffff)',
             border: '1px solid rgba(239, 68, 68, 0.4)',
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
-            color: 'var(--color-text-primary, #f8fafc)',
+            color: 'var(--color-text-primary, #171717)',
             fontFamily: 'inherit',
             textAlign: 'left'
           }}
@@ -59,11 +59,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 width: '40px',
                 height: '40px',
                 borderRadius: '50%',
-                background: 'rgba(239, 68, 68, 0.15)',
+                background: '#fef2f2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#ef4444',
+                color: '#dc2626',
                 flexShrink: 0
               }}
             >
@@ -73,7 +73,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
                 {this.props.fallbackTitle || 'Application Agent could not start.'}
               </h4>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#94a3b8' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: '#737373' }}>
                 {this.state.error?.message || 'An unexpected runtime issue occurred while loading this module.'}
               </p>
             </div>

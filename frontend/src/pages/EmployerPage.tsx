@@ -397,7 +397,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
           </p>
 
           {error && (
-            <div style={{ padding: '0.75rem', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
+            <div style={{ padding: '0.75rem', background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem' }}>
               {error}
             </div>
           )}
@@ -571,14 +571,14 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
       </div>
 
       {actionSuccess && (
-        <div style={{ padding: '0.75rem 1rem', background: 'rgba(34, 197, 94, 0.1)', color: '#16a34a', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ padding: '0.75rem 1rem', background: 'rgba(34, 197, 94, 0.1)', color: '#15803d', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <ShieldCheck size={18} />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div style={{ padding: '0.75rem 1rem', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ padding: '0.75rem 1rem', background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <AlertCircle size={18} />
           <span>{error}</span>
         </div>
@@ -919,7 +919,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
                         style={{
                           fontSize: '0.75rem',
                           padding: '2px 8px',
-                          background: 'rgba(99, 102, 241, 0.1)',
+                          background: '#eef2ff',
                           color: 'var(--accent-primary)',
                           borderRadius: '4px'
                         }}

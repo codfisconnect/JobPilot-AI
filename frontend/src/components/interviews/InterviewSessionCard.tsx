@@ -30,7 +30,7 @@ export const InterviewSessionCard: React.FC<InterviewSessionCardProps> = ({ sess
   return (
     <Card className="interview-session-card" style={{
       background: 'rgba(30, 41, 59, 0.7)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
+      border: '1px solid rgba(23, 23, 23, 0.04)',
       borderRadius: '12px',
       padding: '20px',
       marginBottom: '16px',
@@ -46,9 +46,9 @@ export const InterviewSessionCard: React.FC<InterviewSessionCardProps> = ({ sess
               borderRadius: '6px',
               fontSize: '0.75rem',
               fontWeight: 600,
-              background: 'rgba(99, 102, 241, 0.15)',
-              color: '#818cf8',
-              border: '1px solid rgba(99, 102, 241, 0.3)'
+              background: '#eef2ff',
+              color: '#4f46e5',
+              border: '1px solid #eef2ff'
             }}>
               {session.job?.company?.name || 'Company'}
             </span>
@@ -56,7 +56,7 @@ export const InterviewSessionCard: React.FC<InterviewSessionCardProps> = ({ sess
               {session.status}
             </Badge>
           </div>
-          <h4 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#f8fafc', margin: 0 }}>
+          <h4 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#171717', margin: 0 }}>
             {session.title}
           </h4>
         </div>
@@ -69,8 +69,8 @@ export const InterviewSessionCard: React.FC<InterviewSessionCardProps> = ({ sess
         </Button>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '0.82rem', color: '#94a3b8' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(23, 23, 23, 0.04)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '0.82rem', color: '#737373' }}>
           <span>{totalCount} Questions</span>
           <span>•</span>
           <span>{answeredCount} Answered</span>
@@ -84,18 +84,18 @@ export const InterviewSessionCard: React.FC<InterviewSessionCardProps> = ({ sess
           <div style={{
             flex: 1,
             height: '6px',
-            background: 'rgba(255, 255, 255, 0.1)',
+            background: '#efefec',
             borderRadius: '999px',
             overflow: 'hidden'
           }}>
             <div style={{
               width: `${progressPercent}%`,
               height: '100%',
-              background: 'linear-gradient(90deg, #6366f1, #10b981)',
+              background: '#171717',
               borderRadius: '999px'
             }} />
           </div>
-          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#cbd5e1' }}>{progressPercent}%</span>
+          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#737373' }}>{progressPercent}%</span>
         </div>
       </div>
     </Card>

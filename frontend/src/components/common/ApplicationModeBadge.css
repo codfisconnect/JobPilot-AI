@@ -9,7 +9,7 @@
   border-radius: 6px;
   white-space: nowrap;
   user-select: none;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .app-mode-badge.size-sm {
@@ -29,8 +29,8 @@
 
 /* Demo Styling: Professional Amber / Indigo Accent */
 .app-mode-demo {
-  background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  background: #fffbeb;
+  color: #b45309;
   border: 1px solid rgba(245, 158, 11, 0.35);
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.08);
 }
@@ -39,15 +39,15 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f59e0b;
-  box-shadow: 0 0 6px #f59e0b;
+  background: #d97706;
+  box-shadow: 0 0 6px #d97706;
   animation: pulse-demo 2s infinite ease-in-out;
 }
 
 /* External Styling: Distinct Emerald / Cyan Accent */
 .app-mode-external {
-  background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  background: #f0fdf4;
+  color: #15803d;
   border: 1px solid rgba(16, 185, 129, 0.35);
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.08);
 }
@@ -56,24 +56,24 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
+  background: #16a34a;
+  box-shadow: 0 0 6px #16a34a;
 }
 
 /* Agent Styling: Premium Violet / Indigo Accent */
 .app-mode-agent {
-  background: rgba(99, 102, 241, 0.12);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  box-shadow: 0 0 10px rgba(99, 102, 241, 0.1);
+  background: #eef2ff;
+  color: #4f46e5;
+  border: 1px solid #c7d2fe;
+  box-shadow: var(--shadow-sm);
 }
 
 .app-mode-agent .dot-agent {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6366f1;
-  box-shadow: 0 0 6px #6366f1;
+  background: #171717;
+  box-shadow: 0 0 6px #4f46e5;
   animation: pulse-demo 2s infinite ease-in-out;
 }
 

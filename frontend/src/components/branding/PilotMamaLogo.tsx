@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTheme } from '../../context/ThemeContext';
 import './PilotMamaLogo.css';
 
 interface PilotMamaLogoProps {
@@ -13,13 +12,9 @@ export const PilotMamaLogo: React.FC<PilotMamaLogoProps> = ({
   size = 'md',
   className = ''
 }) => {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
 
   if (variant === 'icon') {
-    const iconSrc = isLight
-      ? '/brand/pilot-mama-icon-light.webp'
-      : '/brand/pilot-mama-icon-dark.webp';
+    const iconSrc = '/brand/pilot-mama-icon-light.webp';
 
     return (
       <img
@@ -33,16 +28,14 @@ export const PilotMamaLogo: React.FC<PilotMamaLogoProps> = ({
     );
   }
 
-  const logoSrc = isLight
-    ? '/brand/pilot-mama-logo-light.webp'
-    : '/brand/pilot-mama-logo-dark.webp';
+  const logoSrc = '/brand/pilot-mama-logo-light.webp';
 
   return (
     <div className={`pilot-mama-logo-wrap size-${size} ${className}`}>
       <img
         src={logoSrc}
         alt="Pilot Mama — AI Job Application Copilot"
-        className={`pilot-mama-logo-img ${isLight ? 'logo-light-mode' : 'logo-dark-mode'}`}
+        className="pilot-mama-logo-img logo-light-mode"
         width={1024}
         height={239}
         loading="eager"

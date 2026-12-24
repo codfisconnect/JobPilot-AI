@@ -30,9 +30,9 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: rgba(239, 68, 68, 0.1);
+  background: #fef2f2;
   border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #ef4444;
+  color: #dc2626;
   font-size: 0.875rem;
   margin-bottom: 16px;
 }
@@ -44,13 +44,13 @@
   text-align: center;
   cursor: pointer;
   background: var(--bg-surface-soft);
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 
 .resume-drop-zone:hover,
 .resume-drop-zone.dragging {
   border-color: var(--color-primary);
-  background: rgba(99, 102, 241, 0.05);
+  background: #eef2ff;
 }
 
 .drop-zone-content {
@@ -167,8 +167,7 @@
 .review-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
+  background: rgba(23, 23, 23, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,7 +249,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-primary);
   font-size: 0.82rem;
-  transition: all 0.15s ease-in-out;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
 }
 
 .metric-chip.clickable {
@@ -266,17 +265,17 @@
 
 .metric-confidence-high {
   border-color: rgba(16, 185, 129, 0.4);
-  color: #10b981;
+  color: #15803d;
 }
 
 .metric-confidence-med {
   border-color: rgba(245, 158, 11, 0.4);
-  color: #f59e0b;
+  color: #b45309;
 }
 
 .metric-confidence-low {
   border-color: rgba(239, 68, 68, 0.4);
-  color: #ef4444;
+  color: #dc2626;
 }
 
 .metric-chip-label {
@@ -301,9 +300,9 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, 0.12);
+  background: #fffbeb;
   border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #f59e0b;
+  color: #b45309;
   font-size: 0.82rem;
 }
 
@@ -376,7 +375,7 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, 0.08);
+  background: #fffbeb;
   border: 1px dashed rgba(245, 158, 11, 0.35);
 }
 
@@ -419,11 +418,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 23, 23, 0.08);
   color: var(--text-primary);
 }
 
@@ -499,7 +498,7 @@
 }
 
 .skill-remove-btn:hover {
-  color: #ef4444;
+  color: #dc2626;
 }
 
 /* Sticky Modal Footer */
@@ -549,11 +548,11 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease-in-out;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
 }
 
 .wizard-step-btn:hover {
-  background: rgba(99, 102, 241, 0.05);
+  background: #eef2ff;
   color: var(--text-primary);
 }
 
@@ -566,7 +565,7 @@
 }
 
 .wizard-step-btn.verified .step-num {
-  background: #10b981;
+  background: #16a34a;
   color: white;
 }
 
@@ -588,7 +587,7 @@
 }
 
 .step-check {
-  color: #10b981;
+  color: #15803d;
   font-size: 0.75rem;
   font-weight: bold;
 }
@@ -631,7 +630,7 @@
 .final-review-warnings {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(245, 158, 11, 0.08);
+  background: #fffbeb;
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 

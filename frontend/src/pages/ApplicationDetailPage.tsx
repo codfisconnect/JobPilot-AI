@@ -235,7 +235,7 @@ export const ApplicationDetailPage: React.FC<ApplicationDetailPageProps> = ({
                 </div>
               )}
               <div className="timestamp-item" style={{ gridColumn: 'span 2' }}>
-                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Application ID: <code>{application.id}</code></span>
+                <span style={{ fontSize: '0.8rem', color: '#737373' }}>Application ID: <code>{application.id}</code></span>
               </div>
             </div>
           </div>

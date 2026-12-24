@@ -34,9 +34,9 @@
   gap: 10px;
 }
 
-.icon-indigo { color: #818cf8; }
-.icon-emerald { color: #34d399; }
-.icon-blue { color: #38bdf8; }
+.icon-indigo { color: #4f46e5; }
+.icon-emerald { color: #15803d; }
+.icon-blue { color: #0369a1; }
 
 .settings-desc {
   font-size: 0.8125rem;
@@ -48,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(0, 0, 0, 0.2);
+  background: #f7f7f5;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 12px 14px;
@@ -61,7 +61,7 @@
 }
 
 .api-key-instructions {
-  background: rgba(0, 0, 0, 0.2);
+  background: #f7f7f5;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 14px;
@@ -84,7 +84,7 @@
 }
 
 .inst-list a {
-  color: #818cf8;
+  color: #4f46e5;
   text-decoration: underline;
   display: inline-flex;
   align-items: center;
@@ -93,10 +93,10 @@
 
 .inst-list code {
   font-family: var(--font-mono);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 23, 23, 0.08);
   padding: 2px 6px;
   border-radius: 4px;
-  color: #a5b4fc;
+  color: #4f46e5;
 }
 
 .db-stats-list {
@@ -109,7 +109,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(0, 0, 0, 0.2);
+  background: #f7f7f5;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
@@ -123,7 +123,7 @@
 
 .db-stat-item code {
   font-family: var(--font-mono);
-  color: #34d399;
+  color: #15803d;
 }
 
 .extension-instructions {
@@ -133,7 +133,7 @@
 }
 
 .ext-step {
-  background: rgba(0, 0, 0, 0.2);
+  background: #f7f7f5;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 16px;
@@ -146,8 +146,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(14, 165, 233, 0.2);
-  color: #38bdf8;
+  background: #eff6ff;
+  color: #0369a1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -170,10 +170,10 @@
 
 .ext-step code {
   font-family: var(--font-mono);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 23, 23, 0.08);
   padding: 1px 4px;
   border-radius: 3px;
-  color: #818cf8;
+  color: #4f46e5;
 }
 
 /* ==========================================================================

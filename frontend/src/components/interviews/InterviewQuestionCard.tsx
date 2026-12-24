@@ -51,8 +51,8 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
     <Card
       className={`interview-question-card ${isActive ? 'active' : ''}`}
       style={{
-        background: isActive ? 'rgba(99, 102, 241, 0.08)' : 'rgba(30, 41, 59, 0.6)',
-        border: isActive ? '1px solid rgba(99, 102, 241, 0.5)' : '1px solid rgba(255, 255, 255, 0.08)',
+        background: isActive ? '#eef2ff' : 'rgba(30, 41, 59, 0.6)',
+        border: isActive ? '1px solid #eef2ff' : '1px solid rgba(23, 23, 23, 0.04)',
         borderRadius: '12px',
         padding: '18px',
         marginBottom: '14px',
@@ -67,13 +67,13 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
             width: '24px',
             height: '24px',
             borderRadius: '50%',
-            background: 'rgba(255, 255, 255, 0.1)',
+            background: '#efefec',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '0.75rem',
             fontWeight: 700,
-            color: '#f8fafc'
+            color: '#171717'
           }}>
             {question.displayOrder}
           </span>
@@ -84,7 +84,7 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
             {question.difficulty}
           </Badge>
           {question.sourceSkill && (
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '0.75rem', color: '#737373', background: 'rgba(23, 23, 23, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
               Skill: {question.sourceSkill}
             </span>
           )}
@@ -97,7 +97,7 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
         )}
       </div>
 
-      <h4 style={{ fontSize: '1rem', fontWeight: 600, color: '#f1f5f9', margin: '0 0 8px 0', lineHeight: 1.4 }}>
+      <h4 style={{ fontSize: '1rem', fontWeight: 600, color: '#44403c', margin: '0 0 8px 0', lineHeight: 1.4 }}>
         {question.question}
       </h4>
 
@@ -106,14 +106,14 @@ export const InterviewQuestionCard: React.FC<InterviewQuestionCardProps> = ({
           display: 'flex',
           alignItems: 'flex-start',
           gap: '6px',
-          background: 'rgba(0, 0, 0, 0.2)',
+          background: '#f7f7f5',
           padding: '8px 12px',
           borderRadius: '6px',
           fontSize: '0.8rem',
-          color: '#94a3b8',
+          color: '#737373',
           marginTop: '8px'
         }}>
-          <HelpCircle size={14} style={{ marginTop: '2px', flexShrink: 0, color: '#818cf8' }} />
+          <HelpCircle size={14} style={{ marginTop: '2px', flexShrink: 0, color: '#4f46e5' }} />
           <span>{question.context}</span>
         </div>
       )}

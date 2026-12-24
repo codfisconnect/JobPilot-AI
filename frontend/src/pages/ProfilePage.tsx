@@ -197,7 +197,7 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-page" style={{ padding: '40px 0' }}>
         <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '24px', textAlign: 'center' }}>
           <AlertCircle size={36} color="#ef4444" style={{ margin: '0 auto 12px' }} />
-          <h3 style={{ color: '#ef4444', marginBottom: '8px' }}>Failed to Load Profile</h3>
+          <h3 style={{ color: '#dc2626', marginBottom: '8px' }}>Failed to Load Profile</h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>{error}</p>
           <Button variant="primary" onClick={() => loadV1Profile(true)}>Retry Loading</Button>
         </div>
@@ -365,7 +365,7 @@ export const ProfilePage: React.FC = () => {
             {profile.isDemo && <Badge variant="indigo" size="sm">Fictional Demo Candidate</Badge>}
           </div>
           <h2 className="profile-name">{profile.name}</h2>
-          <p className="profile-headline" style={{ color: '#818cf8', fontSize: '0.95rem', fontWeight: 600, margin: '4px 0' }}>
+          <p className="profile-headline" style={{ color: '#4f46e5', fontSize: '0.95rem', fontWeight: 600, margin: '4px 0' }}>
             {profile.headline || `${profile.targetRoles.join(' • ')}`}
           </p>
           <div className="profile-quick-contacts" style={{ display: 'flex', gap: '16px', fontSize: '0.85rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
@@ -625,9 +625,9 @@ export const ProfilePage: React.FC = () => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
               {(profile.projects || []).map((proj, pIdx) => (
-                <div key={proj.id} style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div key={proj.id} style={{ background: 'rgba(23, 23, 23, 0.04)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-main, #f1f5f9)' }}>{proj.name}</h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #94a3b8)', margin: '4px 0 8px' }}>{proj.description}</p>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #737373)', margin: '4px 0 8px' }}>{proj.description}</p>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     {(proj.technologies || []).map((t, tIdx) => (
                       <Badge key={tIdx} variant="indigo" size="sm">{t}</Badge>
@@ -645,7 +645,7 @@ export const ProfilePage: React.FC = () => {
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
               {(profile.education || []).map((edu, eIdx) => (
-                <div key={edu.id} style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div key={edu.id} style={{ background: 'rgba(23, 23, 23, 0.04)', padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
                   <h4 style={{ fontSize: '0.92rem', fontWeight: 600 }}>{edu.degree}</h4>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{edu.institution} {edu.year ? `• ${edu.year}` : ''}</span>
                 </div>
@@ -668,7 +668,7 @@ export const ProfilePage: React.FC = () => {
             </p>
 
             {(!profile.certifications || profile.certifications.length === 0) ? (
-              <div style={{ color: 'var(--text-muted, #94a3b8)', fontStyle: 'italic', padding: '12px 0' }}>
+              <div style={{ color: 'var(--text-muted, #737373)', fontStyle: 'italic', padding: '12px 0' }}>
                 No certifications added
               </div>
             ) : (
@@ -680,21 +680,21 @@ export const ProfilePage: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      background: 'rgba(255, 255, 255, 0.03)',
+                      background: 'rgba(23, 23, 23, 0.04)',
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      border: '1px solid rgba(255, 255, 255, 0.08)'
+                      border: '1px solid rgba(23, 23, 23, 0.04)'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <Award size={16} style={{ color: 'var(--primary, #6366f1)' }} />
+                      <Award size={16} style={{ color: 'var(--primary, #4f46e5)' }} />
                       <span style={{ fontWeight: 500, fontSize: '0.92rem' }}>{cert}</span>
                     </div>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <Button size="sm" variant="ghost" onClick={() => editCertification(cIdx)}>
                         Edit
                       </Button>
-                      <Button size="sm" variant="ghost" icon={<Trash2 size={14} style={{ color: '#ef4444' }} />} onClick={() => removeCertification(cIdx)}>
+                      <Button size="sm" variant="ghost" icon={<Trash2 size={14} style={{ color: '#dc2626' }} />} onClick={() => removeCertification(cIdx)}>
                         Delete
                       </Button>
                     </div>

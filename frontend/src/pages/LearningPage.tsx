@@ -177,7 +177,7 @@ export const LearningPage: React.FC = () => {
                     <p className="res-desc">{res.description}</p>
                     <div className="res-footer">
                       <span>Level: {res.level} • {res.approximateDuration}</span>
-                      <a href={res.url} target="_blank" rel="noreferrer" style={{ color: '#818cf8', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600 }}>
+                      <a href={res.url} target="_blank" rel="noreferrer" style={{ color: '#4f46e5', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600 }}>
                         Open Tutorial <ExternalLink size={12} />
                       </a>
                     </div>
@@ -206,7 +206,7 @@ export const LearningPage: React.FC = () => {
                   <div key={inst.id} className="inst-item-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <h4 className="inst-item-title">{inst.name}</h4>
-                      <span style={{ fontSize: '0.82rem', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '2px', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.82rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: '2px', fontWeight: 600 }}>
                         <Star size={12} fill="#fbbf24" /> {inst.rating} / 5.0
                       </span>
                     </div>
@@ -224,7 +224,7 @@ export const LearningPage: React.FC = () => {
                         {inst.contactPhone || 'Available on site'}
                       </span>
                       {inst.website && (
-                        <a href={inst.website} target="_blank" rel="noreferrer" style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600 }}>
+                        <a href={inst.website} target="_blank" rel="noreferrer" style={{ color: '#15803d', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600 }}>
                           Visit Official Website <ExternalLink size={12} />
                         </a>
                       )}

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ThemeToggle } from '../components/theme/ThemeToggle';
 import {
   Building2,
   Briefcase,
@@ -61,13 +60,13 @@ export const EmployerLayout: React.FC<EmployerLayoutProps> = ({
       <aside className={`admin-sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="admin-badge-indicator" style={{ background: 'rgba(99, 102, 241, 0.1)', color: 'var(--accent-primary)', borderColor: 'rgba(99, 102, 241, 0.2)' }}>
+            <span className="admin-badge-indicator" style={{ background: '#eef2ff', color: 'var(--accent-primary)', borderColor: '#c7d2fe' }}>
               <Building2 size={14} /> Pilot Mama Employer
             </span>
           </div>
           {mobileOpen && (
             <button
-              style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer' }}
               onClick={() => setMobileOpen(false)}
             >
               <X size={20} />
@@ -131,7 +130,6 @@ export const EmployerLayout: React.FC<EmployerLayoutProps> = ({
           </div>
 
           <div className="admin-topbar-actions">
-            <ThemeToggle />
             <div className="admin-user-profile">
               <span className="admin-user-email">{user?.email}</span>
               <button

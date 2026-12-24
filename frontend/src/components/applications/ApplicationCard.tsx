@@ -102,7 +102,7 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({
                     window.open(url, '_blank', 'noopener,noreferrer');
                   }
                 }}
-                style={{ background: '#4f46e5', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ background: '#171717', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Apply Externally
               </button>

@@ -346,9 +346,9 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
           <button
             onClick={onBackToSources}
             style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--border-subtle, #334155)',
-              color: 'var(--text-primary, #f8fafc)',
+              background: 'rgba(23, 23, 23, 0.04)',
+              border: '1px solid var(--border-subtle, #e3e3e0)',
+              color: 'var(--text-primary, #171717)',
               borderRadius: '8px',
               padding: '8px 12px',
               display: 'inline-flex',
@@ -376,7 +376,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
               padding: '8px 16px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'create' ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.05)',
+              background: activeTab === 'create' ? 'var(--accent-primary, #4f46e5)' : 'rgba(23, 23, 23, 0.04)',
               color: '#fff',
               fontWeight: 600,
               fontSize: '0.875rem',
@@ -394,7 +394,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
               padding: '8px 16px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'history' ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.05)',
+              background: activeTab === 'history' ? 'var(--accent-primary, #4f46e5)' : 'rgba(23, 23, 23, 0.04)',
               color: '#fff',
               fontWeight: 600,
               fontSize: '0.875rem',
@@ -407,14 +407,14 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
       </div>
 
       {actionError && (
-        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#f87171', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#dc2626', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <AlertTriangle size={18} />
           <span>{actionError}</span>
         </div>
       )}
 
       {actionSuccess && (
-        <div style={{ padding: '12px 16px', background: 'rgba(74, 222, 128, 0.1)', border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '8px', color: '#4ade80', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+        <div style={{ padding: '12px 16px', background: 'rgba(74, 222, 128, 0.1)', border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '8px', color: '#15803d', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <CheckCircle2 size={18} />
           <span>{actionSuccess}</span>
         </div>
@@ -429,8 +429,8 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
               onClick={loadHistory}
               disabled={loadingHistory}
               style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid var(--border-subtle, #334155)',
+                background: 'rgba(23, 23, 23, 0.04)',
+                border: '1px solid var(--border-subtle, #e3e3e0)',
                 color: 'var(--text-primary)',
                 padding: '6px 12px',
                 borderRadius: '6px',
@@ -485,16 +485,16 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                 : run.status === 'PARTIAL'
                                 ? 'rgba(250, 204, 21, 0.15)'
                                 : run.status === 'RUNNING'
-                                ? 'rgba(99, 102, 241, 0.15)'
+                                ? '#eef2ff'
                                 : 'rgba(239, 68, 68, 0.15)',
                             color:
                               run.status === 'COMPLETED'
-                                ? '#4ade80'
+                                ? '#15803d'
                                 : run.status === 'PARTIAL'
-                                ? '#facc15'
+                                ? '#a16207'
                                 : run.status === 'RUNNING'
-                                ? '#818cf8'
-                                : '#f87171'
+                                ? '#4f46e5'
+                                : '#dc2626'
                           }}
                         >
                           {run.status}
@@ -512,7 +512,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                             setActiveTab('create');
                           }}
                           style={{
-                            background: 'rgba(255,255,255,0.06)',
+                            background: 'rgba(23, 23, 23, 0.04)',
                             border: '1px solid var(--border-subtle)',
                             color: 'var(--text-primary)',
                             padding: '4px 10px',
@@ -542,8 +542,8 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
               className="admin-metric-card"
               style={{
                 padding: '24px',
-                background: 'var(--bg-surface, #1e293b)',
-                border: '1px solid var(--border-subtle, #334155)'
+                background: 'var(--bg-surface, #ffffff)',
+                border: '1px solid var(--border-subtle, #e3e3e0)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
@@ -564,16 +564,16 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                             : activeJob.status === 'PARTIAL'
                             ? 'rgba(250, 204, 21, 0.15)'
                             : activeJob.status === 'RUNNING'
-                            ? 'rgba(99, 102, 241, 0.15)'
+                            ? '#eef2ff'
                             : 'rgba(239, 68, 68, 0.15)',
                         color:
                           activeJob.status === 'COMPLETED'
-                            ? '#4ade80'
+                            ? '#15803d'
                             : activeJob.status === 'PARTIAL'
-                            ? '#facc15'
+                            ? '#a16207'
                             : activeJob.status === 'RUNNING'
-                            ? '#818cf8'
-                            : '#f87171'
+                            ? '#4f46e5'
+                            : '#dc2626'
                       }}
                     >
                       {activeJob.status}
@@ -589,9 +589,9 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                     <button
                       onClick={handleCancelPending}
                       style={{
-                        background: 'rgba(239, 68, 68, 0.15)',
+                        background: '#fef2f2',
                         border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#f87171',
+                        color: '#dc2626',
                         padding: '8px 14px',
                         borderRadius: '8px',
                         fontWeight: 600,
@@ -612,7 +612,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                       setActiveItems([]);
                     }}
                     style={{
-                      background: 'rgba(255, 255, 255, 0.05)',
+                      background: 'rgba(23, 23, 23, 0.04)',
                       border: '1px solid var(--border-subtle)',
                       color: 'var(--text-primary)',
                       padding: '8px 14px',
@@ -641,24 +641,24 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                   <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)' }}>{activeJob.totalSources}</div>
                 </div>
                 <div style={{ padding: '14px', background: 'var(--color-success-bg, rgba(74,222,128,0.1))', borderRadius: '8px', borderLeft: '3px solid #4ade80' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#4ade80' }}>✓ Completed</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#4ade80' }}>{activeJob.completedSources}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#15803d' }}>✓ Completed</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#15803d' }}>{activeJob.completedSources}</div>
                 </div>
                 <div style={{ padding: '14px', background: 'var(--color-warning-bg, rgba(250,204,21,0.1))', borderRadius: '8px', borderLeft: '3px solid #facc15' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#facc15' }}>⚡ Partial</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#facc15' }}>{activeJob.partialSources}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#a16207' }}>⚡ Partial</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#a16207' }}>{activeJob.partialSources}</div>
                 </div>
-                <div style={{ padding: '14px', background: 'rgba(99, 102, 241, 0.12)', borderRadius: '8px', borderLeft: '3px solid #818cf8' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#818cf8' }}>→ Running</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#818cf8' }}>{activeJob.runningSources}</div>
+                <div style={{ padding: '14px', background: '#eef2ff', borderRadius: '8px', borderLeft: '3px solid #818cf8' }}>
+                  <div style={{ fontSize: '0.8rem', color: '#4f46e5' }}>→ Running</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#4f46e5' }}>{activeJob.runningSources}</div>
                 </div>
                 <div style={{ padding: '14px', background: 'var(--bg-surface-hover)', borderRadius: '8px', borderLeft: '3px solid #94a3b8' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>◌ Queued</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#94a3b8' }}>{activeJob.queuedSources}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#737373' }}>◌ Queued</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#737373' }}>{activeJob.queuedSources}</div>
                 </div>
                 <div style={{ padding: '14px', background: 'var(--color-danger-bg, rgba(239,68,68,0.1))', borderRadius: '8px', borderLeft: '3px solid #f87171' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#f87171' }}>✕ Failed</div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f87171' }}>{activeJob.failedSources}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#dc2626' }}>✕ Failed</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#dc2626' }}>{activeJob.failedSources}</div>
                 </div>
               </div>
 
@@ -676,7 +676,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                   <div
                     style={{
                       height: '100%',
-                      background: 'var(--accent-primary, #6366f1)',
+                      background: '#171717',
                       width: `${Math.round(((activeJob.completedSources + activeJob.partialSources + activeJob.failedSources) / Math.max(1, activeJob.totalSources)) * 100)}%`,
                       transition: 'width 0.4s ease'
                     }}
@@ -698,7 +698,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         border: '1px solid var(--border-subtle)',
-                        background: statusFilter === st ? 'var(--accent-primary, #6366f1)' : 'rgba(255,255,255,0.05)',
+                        background: statusFilter === st ? 'var(--accent-primary, #4f46e5)' : 'rgba(23, 23, 23, 0.04)',
                         color: statusFilter === st ? '#fff' : 'var(--text-secondary)',
                         cursor: 'pointer'
                       }}
@@ -762,14 +762,14 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                 href={item.normalizedUrl || item.sourceUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                style={{ color: 'var(--accent-primary, #818cf8)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                style={{ color: 'var(--accent-primary, #4f46e5)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                               >
                                 <span>{item.sourceUrl}</span>
                                 <ExternalLink size={12} />
                               </a>
                             </td>
                             <td>
-                              <code style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }}>
+                              <code style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '4px' }}>
                                 {item.discoveryStrategy || '—'}
                               </code>
                             </td>
@@ -799,9 +799,9 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                         : 'rgba(148, 163, 184, 0.15)',
                                     color:
                                       item.completeness === 'COMPLETE'
-                                        ? '#4ade80'
+                                        ? '#15803d'
                                         : item.completeness === 'PARTIAL'
-                                        ? '#facc15'
+                                        ? '#a16207'
                                         : '#94a3b8'
                                   }}
                                 >
@@ -819,7 +819,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                     borderRadius: '4px',
                                     fontSize: '0.75rem',
                                     fontWeight: 600,
-                                    color: item.healthStatus === 'HEALTHY' ? '#4ade80' : '#facc15'
+                                    color: item.healthStatus === 'HEALTHY' ? '#15803d' : '#a16207'
                                   }}
                                 >
                                   {item.healthStatus}
@@ -844,19 +844,19 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                       : item.status === 'PARTIAL'
                                       ? 'rgba(250, 204, 21, 0.15)'
                                       : item.status === 'DISCOVERING' || item.status === 'PAGINATING'
-                                      ? 'rgba(99, 102, 241, 0.15)'
+                                      ? '#eef2ff'
                                       : item.status === 'FAILED'
                                       ? 'rgba(239, 68, 68, 0.15)'
                                       : 'rgba(148, 163, 184, 0.1)',
                                   color:
                                     item.status === 'COMPLETED'
-                                      ? '#4ade80'
+                                      ? '#15803d'
                                       : item.status === 'PARTIAL'
-                                      ? '#facc15'
+                                      ? '#a16207'
                                       : item.status === 'DISCOVERING' || item.status === 'PAGINATING'
-                                      ? '#818cf8'
+                                      ? '#4f46e5'
                                       : item.status === 'FAILED'
-                                      ? '#f87171'
+                                      ? '#dc2626'
                                       : '#94a3b8'
                                 }}
                               >
@@ -871,7 +871,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                 <button
                                   onClick={() => setSelectedItemDetail(item)}
                                   style={{
-                                    background: 'rgba(255,255,255,0.06)',
+                                    background: 'rgba(23, 23, 23, 0.04)',
                                     border: '1px solid var(--border-subtle)',
                                     color: 'var(--text-primary)',
                                     padding: '3px 8px',
@@ -886,9 +886,9 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                   <button
                                     onClick={() => handleRetryItem(item.id)}
                                     style={{
-                                      background: 'rgba(99, 102, 241, 0.15)',
-                                      border: '1px solid rgba(99, 102, 241, 0.3)',
-                                      color: '#818cf8',
+                                      background: '#eef2ff',
+                                      border: '1px solid #eef2ff',
+                                      color: '#4f46e5',
                                       padding: '3px 8px',
                                       borderRadius: '4px',
                                       fontSize: '0.75rem',
@@ -904,7 +904,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                                     style={{
                                       background: 'rgba(74, 222, 128, 0.15)',
                                       border: '1px solid rgba(74, 222, 128, 0.3)',
-                                      color: '#4ade80',
+                                      color: '#15803d',
                                       padding: '3px 8px',
                                       borderRadius: '4px',
                                       fontSize: '0.75rem',
@@ -927,15 +927,15 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
           )}
 
           {/* Form Card: ALWAYS ACTIVE & NON-BLOCKING FOR NEW INPUT */}
-          <div className="admin-metric-card" style={{ padding: '24px', background: 'var(--bg-surface, #1e293b)' }}>
+          <div className="admin-metric-card" style={{ padding: '24px', background: 'var(--bg-surface, #ffffff)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Layers size={22} style={{ color: 'var(--accent-primary, #6366f1)' }} />
+                <Layers size={22} style={{ color: 'var(--accent-primary, #4f46e5)' }} />
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
                   Add Multiple Career URLs
                 </h2>
                 {parsedUrls.length > 0 && (
-                  <span style={{ fontSize: '0.8rem', padding: '2px 8px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', borderRadius: '12px', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.8rem', padding: '2px 8px', background: '#eef2ff', color: '#4f46e5', borderRadius: '12px', fontWeight: 600 }}>
                     {parsedUrls.length} {parsedUrls.length === 1 ? 'URL' : 'URLs'} entered
                   </span>
                 )}
@@ -953,8 +953,8 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid var(--border-subtle, #334155)',
+                    background: 'rgba(23, 23, 23, 0.04)',
+                    border: '1px solid var(--border-subtle, #e3e3e0)',
                     color: 'var(--text-primary)',
                     padding: '8px 14px',
                     borderRadius: '8px',
@@ -971,7 +971,7 @@ export const BulkJobSourcesPage: React.FC<BulkJobSourcesPageProps> = ({ onBackTo
               </div>
             </div>
 
-            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary, #94a3b8)', marginBottom: '16px' }}>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary, #737373)', marginBottom: '16px' }}>
               Paste one career or jobs page URL per line. Blank lines are ignored and whitespace is trimmed automatically.
               SPA hash fragments and functional query parameters (e.g. Hexaware, SAP SuccessFactors) are safely retained.
             </p>
@@ -1001,7 +1001,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
 
             {/* Stale Validation Warning */}
             {isValidationStale && (
-              <div style={{ marginTop: '8px', fontSize: '0.8rem', color: '#facc15', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ marginTop: '8px', fontSize: '0.8rem', color: '#a16207', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <AlertTriangle size={14} />
                 <span>Input changed since last validation preview. Starting discovery will automatically validate the current input.</span>
               </div>
@@ -1036,7 +1036,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                   style={{
                     padding: '10px 20px',
                     borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.08)',
+                    background: 'rgba(23, 23, 23, 0.04)',
                     color: 'var(--text-primary)',
                     border: '1px solid var(--border-subtle)',
                     fontWeight: 600,
@@ -1058,7 +1058,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                   style={{
                     padding: '10px 24px',
                     borderRadius: '8px',
-                    background: 'var(--accent-primary, #6366f1)',
+                    background: '#171717',
                     color: '#fff',
                     border: 'none',
                     fontWeight: 600,
@@ -1082,7 +1082,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
             </div>
 
             {validationError && (
-              <div style={{ marginTop: '16px', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#f87171', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ marginTop: '16px', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#dc2626', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertTriangle size={18} />
                 <span>{validationError.message}</span>
               </div>
@@ -1091,27 +1091,27 @@ https://www.virtusa.com/careers/job-search/global/en`}
 
           {/* Validation Preview Card (Only shown if validation matches current revision) */}
           {isValidationCurrent && (
-            <div className="admin-metric-card" style={{ padding: '24px', background: 'var(--bg-surface, #1e293b)' }}>
+            <div className="admin-metric-card" style={{ padding: '24px', background: 'var(--bg-surface, #ffffff)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
                   Validation Preview ({previewResult.totalInput} total)
                 </h3>
                 <div style={{ display: 'flex', gap: '8px', fontSize: '0.85rem', flexWrap: 'wrap' }}>
-                  <span style={{ padding: '4px 8px', background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', borderRadius: '4px', fontWeight: 600 }}>
+                  <span style={{ padding: '4px 8px', background: 'rgba(74, 222, 128, 0.15)', color: '#15803d', borderRadius: '4px', fontWeight: 600 }}>
                     ✓ {previewResult.newSourcesCount} new valid
                   </span>
                   {previewResult.alreadyConnectedCount > 0 && (
-                    <span style={{ padding: '4px 8px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', borderRadius: '4px', fontWeight: 600 }}>
+                    <span style={{ padding: '4px 8px', background: '#eef2ff', color: '#4f46e5', borderRadius: '4px', fontWeight: 600 }}>
                       ↻ {previewResult.alreadyConnectedCount} already connected
                     </span>
                   )}
                   {previewResult.duplicateCount > 0 && (
-                    <span style={{ padding: '4px 8px', background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', borderRadius: '4px', fontWeight: 600 }}>
+                    <span style={{ padding: '4px 8px', background: 'rgba(250, 204, 21, 0.15)', color: '#a16207', borderRadius: '4px', fontWeight: 600 }}>
                       ⚠ {previewResult.duplicateCount} duplicate
                     </span>
                   )}
                   {previewResult.invalidCount > 0 && (
-                    <span style={{ padding: '4px 8px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', borderRadius: '4px', fontWeight: 600 }}>
+                    <span style={{ padding: '4px 8px', background: '#fef2f2', color: '#dc2626', borderRadius: '4px', fontWeight: 600 }}>
                       ✕ {previewResult.invalidCount} invalid
                     </span>
                   )}
@@ -1137,30 +1137,30 @@ https://www.virtusa.com/careers/job-search/global/en`}
                         <td>{it.domain || '—'}</td>
                         <td>
                           {it.isValid ? (
-                            <span style={{ color: '#4ade80', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem' }}>
+                            <span style={{ color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem' }}>
                               <CheckCircle2 size={16} /> Valid
                             </span>
                           ) : (
-                            <span style={{ color: '#f87171', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem' }}>
+                            <span style={{ color: '#dc2626', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem' }}>
                               <XCircle size={16} /> {it.validationError || 'Invalid'}
                             </span>
                           )}
                         </td>
                         <td>
                           {it.isAlreadyConnected ? (
-                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#eef2ff', color: '#4f46e5', fontSize: '0.75rem', fontWeight: 600 }}>
                               Already Connected ({it.existingSourceName})
                             </span>
                           ) : it.isDuplicateInBatch ? (
-                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(250, 204, 21, 0.15)', color: '#a16207', fontSize: '0.75rem', fontWeight: 600 }}>
                               Duplicate in Batch (Skipped)
                             </span>
                           ) : it.isValid ? (
-                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(74, 222, 128, 0.15)', color: '#15803d', fontSize: '0.75rem', fontWeight: 600 }}>
                               Ready to Discover
                             </span>
                           ) : (
-                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#fef2f2', color: '#dc2626', fontSize: '0.75rem', fontWeight: 600 }}>
                               Will be rejected
                             </span>
                           )}
@@ -1178,7 +1178,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    background: 'rgba(255,255,255,0.06)',
+                    background: 'rgba(23, 23, 23, 0.04)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-primary)',
                     cursor: 'pointer'
@@ -1193,7 +1193,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                   style={{
                     padding: '8px 20px',
                     borderRadius: '8px',
-                    background: 'var(--accent-primary, #6366f1)',
+                    background: '#171717',
                     color: '#fff',
                     border: 'none',
                     fontWeight: 600,
@@ -1264,7 +1264,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
               </div>
 
               {selectedItemDetail.errorMessage && (
-                <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#f87171' }}>
+                <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '8px', color: '#dc2626' }}>
                   <strong>Error ({selectedItemDetail.errorCode || 'FAILED'}):</strong>
                   <p style={{ margin: '4px 0 0' }}>{selectedItemDetail.errorMessage}</p>
                 </div>
@@ -1281,7 +1281,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    background: 'var(--accent-primary, #6366f1)',
+                    background: '#171717',
                     color: '#fff',
                     border: 'none',
                     cursor: 'pointer',
@@ -1296,7 +1296,7 @@ https://www.virtusa.com/careers/job-search/global/en`}
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  background: 'rgba(255,255,255,0.06)',
+                  background: 'rgba(23, 23, 23, 0.04)',
                   border: '1px solid var(--border-subtle)',
                   color: 'var(--text-primary)',
                   cursor: 'pointer'

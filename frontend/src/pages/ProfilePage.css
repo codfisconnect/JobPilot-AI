@@ -45,7 +45,7 @@
 }
 
 .profile-headline {
-  color: #818cf8;
+  color: #4f46e5;
   font-size: 0.95rem;
   font-weight: 600;
   margin: 4px 0;
@@ -53,7 +53,7 @@
 }
 
 .profile-roles {
-  color: #818cf8;
+  color: #4f46e5;
   font-size: 0.9375rem;
   font-weight: 600;
   margin-top: 4px;
@@ -168,9 +168,9 @@
 }
 
 .interactive-skill-tag {
-  background: rgba(79, 70, 229, 0.15);
-  border: 1px solid rgba(79, 70, 229, 0.3);
-  color: #a5b4fc;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4f46e5;
   padding: 5px 10px;
   border-radius: var(--radius-full);
   font-size: 0.8125rem;
@@ -181,7 +181,7 @@
 }
 
 .secondary-tag {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 23, 23, 0.05);
   border-color: var(--border-subtle);
   color: var(--text-secondary);
 }
@@ -196,7 +196,7 @@
 }
 
 .interactive-skill-tag button:hover {
-  color: #f87171;
+  color: #dc2626;
 }
 
 .experiences-editor-list {
@@ -206,7 +206,7 @@
 }
 
 .exp-card-block {
-  background: rgba(0, 0, 0, 0.12);
+  background: #f7f7f5;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 16px;
@@ -240,14 +240,14 @@
 }
 
 .bullet-dot {
-  color: #818cf8;
+  color: #4f46e5;
 }
 
 .highlight-bullet input {
   flex: 1;
   background: transparent;
   border: 1px solid transparent;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 0.8125rem;
   padding: 4px 6px;

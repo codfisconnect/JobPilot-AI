@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 
-type Theme = 'light' | 'dark';
+type Theme = 'light';
 
 interface ThemeContextType {
   theme: Theme;
@@ -12,53 +12,32 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const THEME_STORAGE_KEY = 'pilot-mama-theme';
 
+/**
+ * Pilot Mama uses a single white theme. The context API is kept so existing
+ * useTheme() callers keep working; any stored dark preference is migrated.
+ */
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    // 1. Check saved user preference in localStorage
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.classList.remove('theme-dark');
+    document.documentElement.classList.add('theme-light');
     try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'light' || saved === 'dark') {
-        return saved;
-      }
+      localStorage.setItem(THEME_STORAGE_KEY, 'light');
     } catch {
       // localStorage may fail in private mode
     }
+  }, []);
 
-    // 2. Check system preference for first-time visitors
-    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      return 'light';
-    }
-
-    // Default to dark
-    return 'dark';
-  });
-
-  const applyTheme = (t: Theme) => {
-    document.documentElement.setAttribute('data-theme', t);
-    // Also toggle a .dark or .light class if any styles need direct targeting
-    document.documentElement.classList.remove('theme-dark', 'theme-light');
-    document.documentElement.classList.add(`theme-${t}`);
-  };
-
-  useEffect(() => {
-    applyTheme(theme);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch (e) {
-      console.warn('Unable to persist theme to localStorage', e);
-    }
-  }, [theme]);
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
+  const setTheme = (_theme: Theme) => {
+    // Light-only theme: nothing to change.
   };
 
   const toggleTheme = () => {
-    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
+    // Light-only theme: nothing to toggle.
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme: 'light', setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

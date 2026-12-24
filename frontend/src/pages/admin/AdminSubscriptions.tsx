@@ -117,7 +117,7 @@ export const AdminSubscriptions: React.FC = () => {
                       </td>
                       <td>
                         <div style={{ fontWeight: 600 }}>{s.planName}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#818cf8' }}>{s.planCode}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#4f46e5' }}>{s.planCode}</div>
                       </td>
                       <td>{s.interval}</td>
                       <td>{s.creditBalance} cr</td>

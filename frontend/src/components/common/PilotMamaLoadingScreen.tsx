@@ -1,6 +1,5 @@
 import React from 'react';
 import { Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
-import { useTheme } from '../../context/ThemeContext';
 import './PilotMamaLoadingScreen.css';
 
 export interface PilotMamaLoadingScreenProps {
@@ -36,16 +35,12 @@ export const PilotMamaLoadingScreen: React.FC<PilotMamaLoadingScreenProps> = ({
   onRetry,
   isFadingOut = false
 }) => {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
 
   const containerClass = fullScreen
     ? `pilot-loading-fullscreen ${isFadingOut ? 'fading-out' : ''}`
     : 'pilot-loading-inline';
 
-  const iconSrc = isLight
-    ? '/brand/pilot-mama-icon-light.webp'
-    : '/brand/pilot-mama-icon-dark.webp';
+  const iconSrc = '/brand/pilot-mama-icon-light.webp';
 
   return (
     <div
@@ -91,7 +86,7 @@ export const PilotMamaLoadingScreen: React.FC<PilotMamaLoadingScreenProps> = ({
           <div className="pilot-loader-footer">
             {error ? (
               <div className="pilot-loader-error">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#ef4444' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#dc2626' }}>
                   <AlertCircle size={14} />
                   <span className="pilot-loader-error-text">{error}</span>
                 </div>

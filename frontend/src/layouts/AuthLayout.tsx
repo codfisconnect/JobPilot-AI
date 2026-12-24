@@ -1,6 +1,5 @@
 import React from 'react';
 import { PilotMamaLogo } from '../components/branding/PilotMamaLogo';
-import { ThemeToggle } from '../components/theme/ThemeToggle';
 import './AuthLayout.css';
 
 interface AuthLayoutProps {
@@ -24,7 +23,6 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, onNavigateHome
         </button>
 
         <div className="auth-layout-actions">
-          <ThemeToggle />
         </div>
       </header>
 

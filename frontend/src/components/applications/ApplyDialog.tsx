@@ -482,7 +482,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
         {view === 'redirected' && (
           <>
             <div className="apply-dialog-body apply-success-view">
-              <div className="apply-success-icon-wrap" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
+              <div className="apply-success-icon-wrap" style={{ background: '#eef2ff', color: '#4f46e5' }}>
                 <ExternalLink size={32} />
               </div>
               <h3 className="apply-success-title">Application Initiated & Tracked</h3>
@@ -507,7 +507,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                 </div>
                 <div className="apply-summary-row">
                   <span className="apply-summary-label">Status:</span>
-                  <span className="apply-summary-value" style={{ color: '#f59e0b', fontWeight: 600 }}>Ready To Apply / External</span>
+                  <span className="apply-summary-value" style={{ color: '#b45309', fontWeight: 600 }}>Ready To Apply / External</span>
                 </div>
                 {submittedApp?.employerUrl && (
                   <div className="apply-summary-row">
@@ -516,7 +516,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                       href={submittedApp.employerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: '#6366f1', textDecoration: 'underline', fontSize: '0.85rem', wordBreak: 'break-all' }}
+                      style={{ color: '#4f46e5', textDecoration: 'underline', fontSize: '0.85rem', wordBreak: 'break-all' }}
                     >
                       Visit Employer Application
                     </a>
@@ -579,7 +579,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
               </div>
 
               {!errorMessage?.includes('closed this opportunity') && !errorMessage?.includes('no longer accepting applications') && (job.applicationUrl || job.sourceUrl) && (
-                <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 4 }}>
+                <p style={{ fontSize: '0.8rem', color: '#737373', marginTop: 4 }}>
                   You can still complete this application directly on the employer site.
                 </p>
               )}

@@ -90,7 +90,7 @@
 
 .admin-table-controls {
   padding: 14px 20px;
-  border-bottom: 1px solid var(--border-subtle, #334155);
+  border-bottom: 1px solid var(--border-subtle, var(--border-primary));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -221,7 +221,7 @@
 }
 
 .admin-badge.info {
-  background: rgba(99, 102, 241, 0.15);
+  background: #eef2ff;
   color: var(--text-link);
 }
 

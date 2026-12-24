@@ -243,7 +243,7 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
                 <Briefcase size={12} style={{ display: 'inline', marginRight: '4px' }} />
                 {selectedResume.targetRole || 'Target Role'}
               </Badge>
-              <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 600, marginLeft: '6px' }}>
+              <span style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 600, marginLeft: '6px' }}>
                 • Version: {selectedResume.versionName}
               </span>
             </div>
@@ -272,9 +272,9 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
 
       {versionNotFound && resumes.length === 0 ? (
         <Card className="empty-studio-box" style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.05)' }}>
-          <AlertCircle size={44} style={{ color: '#ef4444' }} />
+          <AlertCircle size={44} style={{ color: '#dc2626' }} />
           <h3 style={{ color: 'var(--text-main, #f1f5f9)', margin: '8px 0 4px' }}>Prepared resume is no longer available.</h3>
-          <p style={{ maxWidth: '480px', color: 'var(--text-muted, #94a3b8)', marginBottom: '16px' }}>
+          <p style={{ maxWidth: '480px', color: 'var(--text-muted, #737373)', marginBottom: '16px' }}>
             The requested tailored resume version could not be found or has been archived. You can return to your application workflow or browse the opportunities catalog.
           </p>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -331,7 +331,7 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
               <Card className="validation-panel-card" style={{ border: '1px solid rgba(16, 185, 129, 0.3)', background: 'rgba(15, 23, 42, 0.7)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <ShieldCheck size={20} style={{ color: '#10b981' }} />
+                    <ShieldCheck size={20} style={{ color: '#15803d' }} />
                     <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>
                       10-Point Automated Resume Validation
                     </h3>
@@ -340,7 +340,7 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
                     <Badge variant={validation?.canExport ? 'emerald' : 'amber'} size="sm">
                       {validation?.canExport ? 'READY TO EXPORT' : 'REVIEW REQUIRED'}
                     </Badge>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#818cf8' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#4f46e5' }}>
                       Completeness: {validation?.completenessScore || 90}%
                     </span>
                   </div>
@@ -348,13 +348,13 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
 
                 <div className="validation-checks-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' }}>
                   {validation?.checks.map(chk => (
-                    <div key={chk.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255, 255, 255, 0.03)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.82rem' }}>
-                      {chk.status === 'PASS' && <CheckCircle size={15} style={{ color: '#10b981', flexShrink: 0 }} />}
-                      {chk.status === 'WARN' && <AlertTriangle size={15} style={{ color: '#f59e0b', flexShrink: 0 }} />}
-                      {chk.status === 'FAIL' && <AlertCircle size={15} style={{ color: '#ef4444', flexShrink: 0 }} />}
+                    <div key={chk.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(23, 23, 23, 0.04)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.82rem' }}>
+                      {chk.status === 'PASS' && <CheckCircle size={15} style={{ color: '#15803d', flexShrink: 0 }} />}
+                      {chk.status === 'WARN' && <AlertTriangle size={15} style={{ color: '#b45309', flexShrink: 0 }} />}
+                      {chk.status === 'FAIL' && <AlertCircle size={15} style={{ color: '#dc2626', flexShrink: 0 }} />}
                       <div>
                         <div style={{ fontWeight: 600, color: 'var(--text-main, #f1f5f9)' }}>{chk.label}</div>
-                        {chk.details && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #94a3b8)' }}>{chk.details}</div>}
+                        {chk.details && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>{chk.details}</div>}
                       </div>
                     </div>
                   ))}
@@ -423,38 +423,38 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
 
                 <div className="resume-paper" id="resume-printable-area">
                   <div className="resume-paper-header" style={{ textAlign: 'center', borderBottom: '2px solid #334155', paddingBottom: '16px', marginBottom: '20px' }}>
-                    <h2 className="paper-name" style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '0.04em', margin: '0 0 4px', color: '#0f172a' }}>
+                    <h2 className="paper-name" style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '0.04em', margin: '0 0 4px', color: '#171717' }}>
                       {activeCandidate?.name}
                     </h2>
-                    <p style={{ margin: '2px 0 6px', fontSize: '0.95rem', fontWeight: 600, color: '#334155' }}>
+                    <p style={{ margin: '2px 0 6px', fontSize: '0.95rem', fontWeight: 600, color: '#44403c' }}>
                       {activeCandidate?.headline || selectedResume.targetRole}
                     </p>
-                    <p className="paper-contact" style={{ margin: '2px 0', fontSize: '0.85rem', color: '#475569' }}>
+                    <p className="paper-contact" style={{ margin: '2px 0', fontSize: '0.85rem', color: '#737373' }}>
                       {activeCandidate?.email} • {activeCandidate?.phone} • {activeCandidate?.location}
                     </p>
                     {(activeCandidate?.linkedInUrl || activeCandidate?.gitHubUrl) && (
-                      <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#2563eb' }}>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#1d4ed8' }}>
                         {[activeCandidate.linkedInUrl, activeCandidate.gitHubUrl].filter(Boolean).join(' • ')}
                       </p>
                     )}
                   </div>
 
                   <div className="paper-section" style={{ marginBottom: '18px' }}>
-                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#1e293b' }}>
+                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#44403c' }}>
                       PROFESSIONAL SUMMARY
                     </h3>
-                    <p className="paper-summary-text" style={{ fontSize: '0.88rem', lineHeight: '1.6', color: '#334155', margin: 0 }}>
+                    <p className="paper-summary-text" style={{ fontSize: '0.88rem', lineHeight: '1.6', color: '#44403c', margin: 0 }}>
                       {selectedResume.tailoredSummary}
                     </p>
                   </div>
 
                   <div className="paper-section" style={{ marginBottom: '18px' }}>
-                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#1e293b' }}>
+                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#44403c' }}>
                       CORE TECHNICAL COMPETENCIES
                     </h3>
                     <div className="paper-skills-grid" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       {selectedResume.orderedSkills.map(s => (
-                        <span key={s} className="paper-skill-chip" style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '3px 8px', borderRadius: '4px', fontSize: '0.82rem', color: '#0f172a', fontWeight: 500 }}>
+                        <span key={s} className="paper-skill-chip" style={{ background: '#f5f5f4', border: '1px solid #cbd5e1', padding: '3px 8px', borderRadius: '4px', fontSize: '0.82rem', color: '#171717', fontWeight: 500 }}>
                           {s}
                         </span>
                       ))}
@@ -462,20 +462,20 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
                   </div>
 
                   <div className="paper-section" style={{ marginBottom: '18px' }}>
-                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#1e293b' }}>
+                    <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#44403c' }}>
                       PROFESSIONAL EXPERIENCE
                     </h3>
                     {selectedResume.experiences.map(exp => (
                       <div key={exp.id} className="paper-exp-item" style={{ marginBottom: '14px' }}>
                         <div className="paper-exp-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="paper-exp-title" style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a' }}>{exp.title}</span>
-                          <span className="paper-exp-dates" style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>{exp.startDate} – {exp.endDate}</span>
+                          <span className="paper-exp-title" style={{ fontWeight: 700, fontSize: '0.9rem', color: '#171717' }}>{exp.title}</span>
+                          <span className="paper-exp-dates" style={{ fontSize: '0.82rem', color: '#737373', fontWeight: 600 }}>{exp.startDate} – {exp.endDate}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                          <span className="paper-exp-comp" style={{ fontSize: '0.84rem', color: '#2563eb', fontWeight: 600 }}>{exp.company}</span>
-                          {exp.duration && <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{exp.duration}</span>}
+                          <span className="paper-exp-comp" style={{ fontSize: '0.84rem', color: '#1d4ed8', fontWeight: 600 }}>{exp.company}</span>
+                          {exp.duration && <span style={{ fontSize: '0.78rem', color: '#737373' }}>{exp.duration}</span>}
                         </div>
-                        <ul className="paper-exp-bullets" style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '0.84rem', color: '#334155', lineHeight: '1.5' }}>
+                        <ul className="paper-exp-bullets" style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '0.84rem', color: '#44403c', lineHeight: '1.5' }}>
                           {(exp.responsibilities || exp.highlights || []).map((h, i) => (
                             <li key={i} style={{ marginBottom: '4px' }}>{h}</li>
                           ))}
@@ -486,11 +486,11 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
 
                   {(selectedResume.education || activeCandidate?.education || []).length > 0 && (
                     <div className="paper-section" style={{ marginBottom: '18px' }}>
-                      <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#1e293b' }}>
+                      <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#44403c' }}>
                         EDUCATION
                       </h3>
                       {(selectedResume.education || activeCandidate?.education || []).map(edu => (
-                        <div key={edu.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#334155', marginBottom: '4px' }}>
+                        <div key={edu.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#44403c', marginBottom: '4px' }}>
                           <span style={{ fontWeight: 600 }}>{edu.degree}</span>
                           <span>{edu.institution} {edu.year ? `(${edu.year})` : ''}</span>
                         </div>
@@ -500,10 +500,10 @@ ${(selectedResume.certifications || activeCandidate?.certifications || []).map(c
 
                   {(selectedResume.certifications || activeCandidate?.certifications || []).length > 0 && (
                     <div className="paper-section">
-                      <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#1e293b' }}>
+                      <h3 className="paper-section-title" style={{ fontSize: '0.95rem', fontWeight: 800, borderBottom: '1px solid #cbd5e1', paddingBottom: '4px', marginBottom: '8px', color: '#44403c' }}>
                         CERTIFICATIONS & CREDENTIALS
                       </h3>
-                      <ul style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '0.84rem', color: '#334155', lineHeight: '1.5' }}>
+                      <ul style={{ margin: '4px 0 0 18px', padding: 0, fontSize: '0.84rem', color: '#44403c', lineHeight: '1.5' }}>
                         {(selectedResume.certifications || activeCandidate?.certifications || []).map((c, i) => (
                           <li key={i}>{c}</li>
                         ))}

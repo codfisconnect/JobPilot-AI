@@ -52,7 +52,7 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onExitAdmin, initialSectio
   if (!isAuthenticated || user?.role !== 'ADMIN') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '24px', background: 'var(--bg-canvas)', textAlign: 'center', gap: '16px' }}>
-        <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(239, 68, 68, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
+        <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(239, 68, 68, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626' }}>
           <ShieldAlert size={36} />
         </div>
         <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>403 - Restricted Admin Area</h1>
@@ -65,13 +65,13 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onExitAdmin, initialSectio
               window.history.pushState({}, '', '/admin/login');
               window.dispatchEvent(new PopStateEvent('popstate'));
             }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', background: '#171717', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}
           >
             Admin Sign In
           </button>
           <button
             onClick={onExitAdmin}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', background: 'rgba(255,255,255,0.08)', color: 'var(--text-primary)', border: 'none', fontWeight: 600, cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-primary)', border: 'none', fontWeight: 600, cursor: 'pointer' }}
           >
             <ArrowLeft size={16} /> Return to Main Application
           </button>

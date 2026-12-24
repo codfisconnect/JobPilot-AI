@@ -15,12 +15,12 @@
 .learning-title {
   font-size: 1.6rem;
   font-weight: 700;
-  color: var(--text-main, #f1f5f9);
+  color: var(--text-main, #44403c);
   margin-bottom: 4px;
 }
 
 .learning-sub {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #737373);
   font-size: 0.95rem;
   max-width: 720px;
 }
@@ -30,10 +30,10 @@
   gap: 16px;
   align-items: center;
   flex-wrap: wrap;
-  background: var(--card-bg, #1e293b);
+  background: var(--card-bg, #ffffff);
   padding: 14px 18px;
   border-radius: 10px;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-color, var(--border-subtle));
 }
 
 .control-item {
@@ -41,12 +41,12 @@
   align-items: center;
   gap: 8px;
   font-size: 0.88rem;
-  color: var(--text-main, #f1f5f9);
+  color: var(--text-main, #44403c);
 }
 
 .control-select {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
+  background: #f7f7f5;
+  border: 1px solid var(--border-color, var(--border-subtle));
   color: #fff;
   padding: 6px 12px;
   border-radius: 6px;
@@ -69,15 +69,15 @@
 .gap-card {
   padding: 14px 16px;
   border-radius: 8px;
-  background: var(--card-bg, #1e293b);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, var(--border-subtle));
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .gap-card:hover, .gap-card-active {
-  border-color: #6366f1;
-  background: rgba(99, 102, 241, 0.05);
+  border-color: #4f46e5;
+  background: #eef2ff;
 }
 
 .gap-top-row {
@@ -90,14 +90,14 @@
 .gap-skill-name {
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--text-main, #f1f5f9);
+  color: var(--text-main, #44403c);
 }
 
 .gap-meta-row {
   display: flex;
   gap: 12px;
   font-size: 0.8rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #737373);
 }
 
 .resources-list, .institutes-list {
@@ -109,20 +109,20 @@
 .res-item-card, .inst-item-card {
   padding: 16px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(23, 23, 23, 0.03);
+  border: 1px solid var(--border-subtle);
 }
 
 .res-item-title, .inst-item-title {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--text-main, #f1f5f9);
+  color: var(--text-main, #44403c);
   margin-bottom: 4px;
 }
 
 .res-desc, .inst-desc {
   font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #737373);
   line-height: 1.5;
   margin: 6px 0 10px 0;
 }
@@ -132,7 +132,7 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.82rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #737373);
 }
 
 @media (max-width: 900px) {
@@ -180,7 +180,7 @@
 .career-page-title {
   font-size: 1.75rem;
   font-weight: 800;
-  color: var(--text-primary, #f8fafc);
+  color: var(--text-primary, #171717);
   margin: 0 0 6px 0;
   display: flex;
   align-items: center;
@@ -190,7 +190,7 @@
 .career-page-subtitle {
   margin: 0;
   font-size: 0.9rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #737373);
 }
 
 .career-header-actions {

@@ -65,7 +65,7 @@ export const AdminCandidates: React.FC<AdminCandidatesProps> = ({ onSelectCandid
       <div className="admin-page-container">
         <button
           onClick={() => setSelectedCandidate(null)}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, padding: 0 }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, padding: 0 }}
         >
           <ArrowLeft size={16} /> Back to Candidates List
         </button>
@@ -75,7 +75,7 @@ export const AdminCandidates: React.FC<AdminCandidatesProps> = ({ onSelectCandid
             <div>
               <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>{cp?.fullName || selectedCandidate.email}</h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{selectedCandidate.email} • ID: {selectedCandidate.id}</p>
-              {cp?.headline && <p style={{ color: '#818cf8', fontWeight: 600, marginTop: '4px' }}>{cp.headline}</p>}
+              {cp?.headline && <p style={{ color: '#4f46e5', fontWeight: 600, marginTop: '4px' }}>{cp.headline}</p>}
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
               <span className={`admin-badge ${selectedCandidate.isActive ? 'success' : 'danger'}`}>
@@ -96,7 +96,7 @@ export const AdminCandidates: React.FC<AdminCandidatesProps> = ({ onSelectCandid
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {cp?.resumes?.map((r: any) => (
-                    <div key={r.id} style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px' }}>
+                    <div key={r.id} style={{ padding: '8px 12px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '6px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{r.title || r.originalFileName}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Status: {r.status} • {r.versions?.length || 0} versions</div>
                     </div>
@@ -113,7 +113,7 @@ export const AdminCandidates: React.FC<AdminCandidatesProps> = ({ onSelectCandid
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {selectedCandidate.applications?.map((a: any) => (
-                    <div key={a.id} style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px' }}>
+                    <div key={a.id} style={{ padding: '8px 12px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '6px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{a.job?.title} at {a.job?.company?.name}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Stage: {a.status} • Applied {new Date(a.createdAt).toLocaleDateString()}</div>
                     </div>

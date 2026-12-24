@@ -125,7 +125,7 @@ export const AdminEmployers: React.FC = () => {
                               style={{
                                 padding: '4px 10px',
                                 background: 'rgba(34, 197, 94, 0.1)',
-                                color: '#16a34a',
+                                color: '#15803d',
                                 border: '1px solid rgba(34, 197, 94, 0.3)',
                                 borderRadius: '4px',
                                 fontSize: '0.75rem',
@@ -144,7 +144,7 @@ export const AdminEmployers: React.FC = () => {
                               style={{
                                 padding: '4px 10px',
                                 background: 'rgba(239, 68, 68, 0.1)',
-                                color: '#ef4444',
+                                color: '#dc2626',
                                 border: '1px solid rgba(239, 68, 68, 0.3)',
                                 borderRadius: '4px',
                                 fontSize: '0.75rem',

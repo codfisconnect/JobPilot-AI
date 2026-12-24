@@ -144,7 +144,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           name: user.candidateProfile?.fullName || ''
         },
         theme: {
-          color: '#6366f1'
+          color: '#4f46e5'
         }
       };
 
@@ -193,7 +193,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
       </div>
 
       {verificationInProgress && (
-        <div className="pricing-banner-active" style={{ borderColor: '#6366f1', background: 'rgba(99, 102, 241, 0.1)' }}>
+        <div className="pricing-banner-active" style={{ borderColor: '#4f46e5', background: '#eef2ff' }}>
           <div className="pricing-banner-title">
             <RefreshCw size={18} className="spin-icon" style={{ animation: 'spin 1s linear infinite' }} />
             Payment verification in progress. Contacting server authority...
@@ -212,7 +212,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.875rem' }}>
-              <Coins size={16} color="#fbbf24" />
+              <Coins size={16} color="#b45309" />
               <span>Available AI Credits: <strong>{billingState.wallet.balance}</strong></span>
             </div>
             {billingState.subscription && !billingState.subscription.cancelAtPeriodEnd && (
@@ -294,7 +294,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                 <button
                   className="plan-action-btn"
                   style={{
-                    background: current ? 'var(--bg-surface-hover)' : isPopular ? 'linear-gradient(135deg, #6366f1, #4f46e5)' : 'var(--accent-primary)',
+                    background: current ? 'var(--bg-surface-hover)' : isPopular ? '#171717' : 'var(--accent-primary)',
                     color: current ? 'var(--text-primary)' : '#ffffff',
                     border: current ? '1px solid var(--border-primary)' : 'none'
                   }}
@@ -361,7 +361,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                           {entry.type}
                         </Badge>
                       </td>
-                      <td style={{ fontWeight: 600, color: entry.amount > 0 ? '#10b981' : '#f87171' }}>
+                      <td style={{ fontWeight: 600, color: entry.amount > 0 ? '#15803d' : '#dc2626' }}>
                         {entry.amount > 0 ? `+${entry.amount}` : entry.amount}
                       </td>
                       <td>{entry.balanceAfter}</td>

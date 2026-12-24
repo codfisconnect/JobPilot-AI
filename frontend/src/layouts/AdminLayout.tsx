@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ThemeToggle } from '../components/theme/ThemeToggle';
 import {
   ShieldAlert,
   LayoutDashboard,
@@ -72,7 +71,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           </div>
           {mobileOpen && (
             <button
-              style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer' }}
               onClick={() => setMobileOpen(false)}
             >
               <X size={20} />
@@ -124,7 +123,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 display: 'none',
                 background: 'none',
                 border: 'none',
-                color: '#94a3b8',
+                color: '#737373',
                 cursor: 'pointer'
               }}
               onClick={() => setMobileOpen(true)}
@@ -137,7 +136,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           </div>
 
           <div className="admin-topbar-actions">
-            <ThemeToggle />
             <button
               onClick={() => logout()}
               title="Sign Out"
@@ -147,7 +145,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 gap: '6px',
                 background: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.2)',
-                color: '#f87171',
+                color: '#dc2626',
                 padding: '6px 12px',
                 borderRadius: '6px',
                 fontSize: '0.8rem',

@@ -32,9 +32,9 @@ export const SkillReadiness: React.FC<SkillReadinessProps> = ({ skillsData }) =>
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'VERIFIED': return <CheckCircle2 size={16} style={{ color: '#34d399' }} />;
-      case 'PARTIAL': return <AlertTriangle size={16} style={{ color: '#fbbf24' }} />;
-      case 'MISSING': return <AlertCircle size={16} style={{ color: '#fb7185' }} />;
+      case 'VERIFIED': return <CheckCircle2 size={16} style={{ color: '#15803d' }} />;
+      case 'PARTIAL': return <AlertTriangle size={16} style={{ color: '#b45309' }} />;
+      case 'MISSING': return <AlertCircle size={16} style={{ color: '#be123c' }} />;
       default: return null;
     }
   };

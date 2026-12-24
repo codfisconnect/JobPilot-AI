@@ -173,13 +173,13 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
         </div>
         <button
           onClick={openOnBehalf}
-          style={{ padding: '10px 16px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}
+          style={{ padding: '10px 16px', borderRadius: '8px', background: '#171717', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}
         >
           + Create job on behalf of employer
         </button>
       </div>
       {obSuccess && (
-        <div style={{ padding: '0.75rem 1rem', background: 'rgba(34,197,94,0.12)', color: '#4ade80', borderRadius: '8px', marginBottom: '1rem' }}>
+        <div style={{ padding: '0.75rem 1rem', background: 'rgba(34,197,94,0.12)', color: '#15803d', borderRadius: '8px', marginBottom: '1rem' }}>
           {obSuccess}
         </div>
       )}
@@ -217,9 +217,9 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
               style={{
                 padding: '8px 12px',
                 borderRadius: '8px',
-                border: '1px solid var(--border-subtle, #334155)',
-                background: '#0f172a',
-                color: 'var(--text-primary, #f8fafc)',
+                border: '1px solid var(--border-primary)',
+                background: '#ffffff',
+                color: 'var(--text-primary, #171717)',
                 fontSize: '0.85rem',
                 minWidth: '150px'
               }}
@@ -233,9 +233,9 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
               style={{
                 padding: '8px 12px',
                 borderRadius: '8px',
-                border: '1px solid var(--border-subtle, #334155)',
-                background: '#0f172a',
-                color: 'var(--text-primary, #f8fafc)',
+                border: '1px solid var(--border-primary)',
+                background: '#ffffff',
+                color: 'var(--text-primary, #171717)',
                 fontSize: '0.85rem',
                 minWidth: '140px'
               }}
@@ -253,7 +253,7 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
             <span>Loading canonical jobs...</span>
           </div>
         ) : jobs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary, #94a3b8)' }}>
+          <div style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary, #737373)' }}>
             <Briefcase size={36} style={{ opacity: 0.4, marginBottom: '8px' }} />
             <p style={{ margin: 0 }}>No canonical jobs matching the current filters.</p>
           </div>
@@ -278,36 +278,36 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
                 {jobs.map(job => (
                   <tr key={job.id} style={{ cursor: 'pointer' }} onClick={() => handleViewJobDetail(job.id)}>
                     <td>
-                      <div style={{ fontWeight: 600, color: 'var(--text-primary, #f8fafc)' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary, #171717)' }}>
                         {job.title}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>
                         {job.externalJobId || 'ID: ' + job.id.slice(0, 8)}
                       </div>
                     </td>
 
                     <td>
-                      <span style={{ fontWeight: 500, color: '#e2e8f0' }}>{job.companyName}</span>
+                      <span style={{ fontWeight: 500, color: '#737373' }}>{job.companyName}</span>
                     </td>
 
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.85rem', color: 'var(--text-secondary, #737373)' }}>
                         <MapPin size={12} />
                         <span>{job.location || 'Not specified'}</span>
                       </div>
-                      <span style={{ fontSize: '0.72rem', color: '#818cf8', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.72rem', color: '#4f46e5', fontWeight: 600 }}>
                         {job.remoteType || 'ONSITE'}
                       </span>
                     </td>
 
                     <td>
-                      <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 600 }}>
+                      <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(23, 23, 23, 0.04)', fontSize: '0.75rem', fontWeight: 600 }}>
                         {job.createdVia === 'STAFF_ON_BEHALF' ? 'STAFF (on behalf)' : job.createdVia === 'EMPLOYER' ? 'EMPLOYER' : job.sourceType}
                       </span>
                     </td>
 
                     <td>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)' }}>
                         {job.experienceMin !== null && job.experienceMin !== undefined
                           ? `${job.experienceMin}${job.experienceMax ? `-${job.experienceMax}` : '+'} yrs`
                           : 'Not specified'}
@@ -315,7 +315,7 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
                     </td>
 
                     <td>
-                      <span style={{ fontSize: '0.85rem', color: '#4ade80' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#15803d' }}>
                         {job.salaryMin
                           ? `${job.salaryCurrency || '₹'} ${job.salaryMin.toLocaleString()}${job.salaryMax ? ` - ${job.salaryMax.toLocaleString()}` : ''}`
                           : 'Confidential'}
@@ -329,20 +329,20 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         background: job.status === 'ACTIVE' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                        color: job.status === 'ACTIVE' ? '#4ade80' : '#f87171'
+                        color: job.status === 'ACTIVE' ? '#15803d' : '#dc2626'
                       }}>
                         {job.status}
                       </span>
                     </td>
 
                     <td>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)' }}>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #737373)' }}>
                         {formatRelativeTime(job.postedAt || job.createdAt)}
                       </span>
                     </td>
 
                     <td>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)' }}>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #737373)' }}>
                         {formatRelativeTime(job.lastSeenAt)}
                       </span>
                     </td>
@@ -353,20 +353,20 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
                           e.stopPropagation();
                           handleViewJobDetail(job.id);
                         }}
-                        style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-subtle, #334155)', color: '#fff', fontSize: '0.78rem', cursor: 'pointer' }}
+                        style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(23, 23, 23, 0.04)', border: '1px solid var(--border-subtle, #e3e3e0)', color: '#fff', fontSize: '0.78rem', cursor: 'pointer' }}
                       >
                         <Eye size={12} />
                       </button>
                       {job.createdVia === 'STAFF_ON_BEHALF' && (
                         <span style={{ display: 'inline-flex', gap: '4px', marginLeft: '6px' }}>
                           {job.organizationJobStatus !== 'PUBLISHED' && (
-                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'publish'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(34,197,94,0.15)', color: '#4ade80', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Publish</button>
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'publish'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(34,197,94,0.15)', color: '#15803d', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Publish</button>
                           )}
                           {job.organizationJobStatus === 'PUBLISHED' && (
-                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'pause'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Pause</button>
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'pause'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(23, 23, 23, 0.04)', color: '#fff', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Pause</button>
                           )}
                           {job.organizationJobStatus !== 'CLOSED' && (
-                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'close'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: '#f87171', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Close</button>
+                            <button onClick={(e) => { e.stopPropagation(); handleStaffLifecycle(job.id, 'close'); }} style={{ padding: '4px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: '#dc2626', border: 'none', fontSize: '0.72rem', cursor: 'pointer' }}>Close</button>
                           )}
                         </span>
                       )}
@@ -379,20 +379,20 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
         )}
 
         {/* Pagination Controls */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderTop: '1px solid var(--border-subtle, #334155)', fontSize: '0.85rem' }}>
-          <span style={{ color: 'var(--text-secondary, #94a3b8)' }}>Page {page} of {totalPages}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderTop: '1px solid var(--border-subtle, #e3e3e0)', fontSize: '0.85rem' }}>
+          <span style={{ color: 'var(--text-secondary, #737373)' }}>Page {page} of {totalPages}</span>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
               disabled={page <= 1}
               onClick={() => loadJobs(page - 1)}
-              style={{ padding: '6px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-subtle, #334155)', color: '#fff', cursor: page <= 1 ? 'not-allowed' : 'pointer', opacity: page <= 1 ? 0.5 : 1 }}
+              style={{ padding: '6px 12px', borderRadius: '6px', background: 'rgba(23, 23, 23, 0.04)', border: '1px solid var(--border-subtle, #e3e3e0)', color: '#fff', cursor: page <= 1 ? 'not-allowed' : 'pointer', opacity: page <= 1 ? 0.5 : 1 }}
             >
               Previous
             </button>
             <button
               disabled={page >= totalPages}
               onClick={() => loadJobs(page + 1)}
-              style={{ padding: '6px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-subtle, #334155)', color: '#fff', cursor: page >= totalPages ? 'not-allowed' : 'pointer', opacity: page >= totalPages ? 0.5 : 1 }}
+              style={{ padding: '6px 12px', borderRadius: '6px', background: 'rgba(23, 23, 23, 0.04)', border: '1px solid var(--border-subtle, #e3e3e0)', color: '#fff', cursor: page >= totalPages ? 'not-allowed' : 'pointer', opacity: page >= totalPages ? 0.5 : 1 }}
             >
               Next
             </button>
@@ -403,12 +403,12 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
       {/* Create job on behalf of employer (Source 3) */}
       {showOnBehalf && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: 'var(--bg-surface, #1e293b)', borderRadius: '12px', padding: '24px', maxWidth: '640px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div style={{ background: 'var(--bg-surface, #ffffff)', borderRadius: '12px', padding: '24px', maxWidth: '640px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
             <h2 style={{ marginTop: 0 }}>Create job on behalf of employer</h2>
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+            <p style={{ color: '#737373', fontSize: '0.85rem' }}>
               Candidates will see the employer's branding and apply inside Pilot Mama. The posting is attributed to you as Pilot Mama staff.
             </p>
-            {obError && <div style={{ color: '#f87171', marginBottom: '12px' }}>{obError}</div>}
+            {obError && <div style={{ color: '#dc2626', marginBottom: '12px' }}>{obError}</div>}
             <form onSubmit={handleCreateOnBehalf} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <label>Employer organisation
                 <select required value={obOrgId} onChange={e => setObOrgId(e.target.value)} style={{ display: 'block', width: '100%', padding: '10px', marginTop: '4px', borderRadius: '8px' }}>
@@ -439,7 +439,7 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 <button type="button" onClick={() => setShowOnBehalf(false)} style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer' }}>Cancel</button>
-                <button type="submit" disabled={obSubmitting || !obOrgId} style={{ padding: '10px 16px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+                <button type="submit" disabled={obSubmitting || !obOrgId} style={{ padding: '10px 16px', borderRadius: '8px', background: '#171717', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
                   {obSubmitting ? 'Creating…' : 'Create job'}
                 </button>
               </div>
@@ -451,27 +451,27 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
       {/* Complete Normalized Job Detail Modal */}
       {selectedJob && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: 'var(--bg-surface, #1e293b)', border: '1px solid var(--border-subtle, #334155)', borderRadius: '12px', padding: '24px', maxWidth: '750px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
+          <div style={{ background: 'var(--bg-surface, #ffffff)', border: '1px solid var(--border-subtle, #e3e3e0)', borderRadius: '12px', padding: '24px', maxWidth: '750px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid rgba(23, 23, 23, 0.04)', paddingBottom: '12px' }}>
               <div>
-                <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', fontSize: '0.75rem', fontWeight: 700 }}>
+                <span style={{ padding: '2px 8px', borderRadius: '4px', background: '#eef2ff', color: '#4f46e5', fontSize: '0.75rem', fontWeight: 700 }}>
                   {selectedJob.externalJobId || 'ID: ' + selectedJob.id}
                 </span>
-                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '6px 0 2px', color: 'var(--text-primary, #f8fafc)' }}>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '6px 0 2px', color: 'var(--text-primary, #171717)' }}>
                   {selectedJob.title}
                 </h2>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)' }}>
                   {selectedJob.company?.name} • {selectedJob.location || 'Remote/Hybrid'} • {selectedJob.employmentType}
                 </div>
               </div>
-              <button onClick={() => setSelectedJob(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+              <button onClick={() => setSelectedJob(null)} style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer' }}>
                 <X size={20} />
               </button>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '20px', fontSize: '0.85rem' }}>
               <div><strong>Source Type:</strong> {selectedJob.sourceType}</div>
-              <div><strong>Application URL:</strong> <a href={selectedJob.applicationUrl || selectedJob.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#818cf8' }}>Link <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
+              <div><strong>Application URL:</strong> <a href={selectedJob.applicationUrl || selectedJob.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#4f46e5' }}>Link <ExternalLink size={12} style={{ display: 'inline' }} /></a></div>
               <div><strong>Experience:</strong> {selectedJob.experienceMin ?? 0} to {selectedJob.experienceMax ?? 'N/A'} yrs</div>
               <div><strong>Salary:</strong> {selectedJob.salaryMin ? `${selectedJob.salaryCurrency || '₹'} ${selectedJob.salaryMin}` : 'Confidential'}</div>
               <div><strong>Work Mode:</strong> {selectedJob.remoteType}</div>
@@ -480,8 +480,8 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
 
             {selectedJob.description && (
               <div style={{ marginBottom: '16px' }}>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)', marginBottom: '6px' }}>Role Description</h4>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.5, background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '8px' }}>
+                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #171717)', marginBottom: '6px' }}>Role Description</h4>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)', lineHeight: 1.5, background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '8px' }}>
                   {selectedJob.description}
                 </p>
               </div>
@@ -489,8 +489,8 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
 
             {selectedJob.responsibilities && selectedJob.responsibilities.length > 0 && (
               <div style={{ marginBottom: '16px' }}>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)', marginBottom: '6px' }}>Responsibilities</h4>
-                <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #94a3b8)', paddingLeft: '20px', lineHeight: 1.5 }}>
+                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #171717)', marginBottom: '6px' }}>Responsibilities</h4>
+                <ul style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #737373)', paddingLeft: '20px', lineHeight: 1.5 }}>
                   {selectedJob.responsibilities.map((r: string, idx: number) => (
                     <li key={idx}>{r}</li>
                   ))}
@@ -500,10 +500,10 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
 
             {selectedJob.skills && selectedJob.skills.length > 0 && (
               <div style={{ marginBottom: '20px' }}>
-                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)', marginBottom: '8px' }}>Normalized Skills</h4>
+                <h4 style={{ fontSize: '0.9rem', color: 'var(--text-primary, #171717)', marginBottom: '8px' }}>Normalized Skills</h4>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   {selectedJob.skills.map((s: any, idx: number) => (
-                    <span key={idx} style={{ padding: '3px 8px', borderRadius: '6px', background: s.skillType === 'REQUIRED' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(16, 185, 129, 0.15)', color: s.skillType === 'REQUIRED' ? '#818cf8' : '#34d399', fontSize: '0.78rem', fontWeight: 600 }}>
+                    <span key={idx} style={{ padding: '3px 8px', borderRadius: '6px', background: s.skillType === 'REQUIRED' ? '#eef2ff' : 'rgba(16, 185, 129, 0.15)', color: s.skillType === 'REQUIRED' ? '#4f46e5' : '#15803d', fontSize: '0.78rem', fontWeight: 600 }}>
                       {s.skill?.name || s.name || 'Skill'} ({s.skillType})
                     </span>
                   ))}
@@ -512,7 +512,7 @@ export const AdminJobs: React.FC<AdminJobsProps> = ({ initialCompanyFilter }) =>
             )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={() => setSelectedJob(null)} style={{ padding: '8px 16px', borderRadius: '8px', background: 'var(--accent-primary, #6366f1)', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}>
+              <button onClick={() => setSelectedJob(null)} style={{ padding: '8px 16px', borderRadius: '8px', background: '#171717', color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer' }}>
                 Close
               </button>
             </div>

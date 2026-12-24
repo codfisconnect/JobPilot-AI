@@ -164,7 +164,7 @@ export const SettingsPage: React.FC = () => {
           gap: '10px',
           background: message.type === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
           border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-          color: message.type === 'success' ? '#34d399' : '#f87171',
+          color: message.type === 'success' ? '#15803d' : '#dc2626',
           fontSize: '0.9rem'
         }}>
           {message.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
@@ -184,7 +184,7 @@ export const SettingsPage: React.FC = () => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'account' ? 'var(--accent-primary, #6366f1)' : 'transparent',
+              background: activeTab === 'account' ? 'var(--accent-primary, #4f46e5)' : 'transparent',
               color: activeTab === 'account' ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
@@ -204,7 +204,7 @@ export const SettingsPage: React.FC = () => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'password' ? 'var(--accent-primary, #6366f1)' : 'transparent',
+              background: activeTab === 'password' ? 'var(--accent-primary, #4f46e5)' : 'transparent',
               color: activeTab === 'password' ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
@@ -224,7 +224,7 @@ export const SettingsPage: React.FC = () => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'notifications' ? 'var(--accent-primary, #6366f1)' : 'transparent',
+              background: activeTab === 'notifications' ? 'var(--accent-primary, #4f46e5)' : 'transparent',
               color: activeTab === 'notifications' ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
@@ -244,7 +244,7 @@ export const SettingsPage: React.FC = () => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'privacy' ? 'var(--accent-primary, #6366f1)' : 'transparent',
+              background: activeTab === 'privacy' ? 'var(--accent-primary, #4f46e5)' : 'transparent',
               color: activeTab === 'privacy' ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
@@ -264,7 +264,7 @@ export const SettingsPage: React.FC = () => {
               padding: '10px 14px',
               borderRadius: '8px',
               border: 'none',
-              background: activeTab === 'billing' ? 'var(--accent-primary, #6366f1)' : 'transparent',
+              background: activeTab === 'billing' ? 'var(--accent-primary, #4f46e5)' : 'transparent',
               color: activeTab === 'billing' ? '#fff' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: 600,
@@ -275,7 +275,7 @@ export const SettingsPage: React.FC = () => {
             <CreditCard size={16} /> Billing
           </button>
 
-          <div style={{ height: '1px', background: 'var(--border-primary, rgba(255,255,255,0.08))', margin: '12px 0' }} />
+          <div style={{ height: '1px', background: 'var(--border-primary, rgba(23, 23, 23, 0.04))', margin: '12px 0' }} />
 
           <button
             onClick={() => logout()}
@@ -287,7 +287,7 @@ export const SettingsPage: React.FC = () => {
               borderRadius: '8px',
               border: 'none',
               background: 'rgba(239, 68, 68, 0.1)',
-              color: '#f87171',
+              color: '#dc2626',
               cursor: 'pointer',
               fontWeight: 600,
               fontSize: '0.9rem',
@@ -313,7 +313,7 @@ export const SettingsPage: React.FC = () => {
                     type="email"
                     value={email}
                     disabled
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-muted)' }}
                   />
                 </div>
 
@@ -326,7 +326,7 @@ export const SettingsPage: React.FC = () => {
                     value={fullName}
                     onChange={e => setFullName(e.target.value)}
                     placeholder="e.g. Alex Morgan"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-primary)' }}
                   />
                 </div>
 
@@ -353,7 +353,7 @@ export const SettingsPage: React.FC = () => {
                     value={currentPassword}
                     onChange={e => setCurrentPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-primary)' }}
                   />
                 </div>
 
@@ -366,7 +366,7 @@ export const SettingsPage: React.FC = () => {
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-primary)' }}
                   />
                 </div>
 
@@ -379,7 +379,7 @@ export const SettingsPage: React.FC = () => {
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-primary)', background: 'rgba(23, 23, 23, 0.04)', color: 'var(--text-primary)' }}
                   />
                 </div>
 
@@ -397,7 +397,7 @@ export const SettingsPage: React.FC = () => {
             <Card style={{ padding: '24px' }}>
               <h3 style={{ margin: '0 0 16px', fontSize: '1.15rem', fontWeight: 700 }}>Notification Preferences</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', cursor: 'pointer' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>High-Match Job Alerts</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Notify me when new jobs matching over 85% of my skills are discovered</div>
@@ -410,7 +410,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', cursor: 'pointer' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Application Pipeline Updates</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Notify me when an application status moves forward or requires review</div>
@@ -423,7 +423,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', cursor: 'pointer' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Weekly Career Digest</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Summary of high-demand skills and career recommendations</div>
@@ -444,7 +444,7 @@ export const SettingsPage: React.FC = () => {
             <Card style={{ padding: '24px' }}>
               <h3 style={{ margin: '0 0 16px', fontSize: '1.15rem', fontWeight: 700 }}>Data Privacy & Security</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', cursor: 'pointer' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Private Master Resume Vault</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Enforces strict candidate-only ownership and encrypted storage</div>
@@ -457,7 +457,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', cursor: 'pointer' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Zero-Fabrication Guarantee</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Pilot Mama will never create fictional employment history or false skills</div>
@@ -470,7 +470,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </label>
 
-                <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                <div style={{ padding: '12px 14px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px' }}>
                   <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Browser Extension</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '4px 0 10px' }}>
                     Create a 7-day token that can only save job pages privately to your workspace,
@@ -515,7 +515,7 @@ export const SettingsPage: React.FC = () => {
                 </Badge>
               </div>
 
-              <div style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', marginBottom: '16px' }}>
+              <div style={{ padding: '16px', background: 'rgba(23, 23, 23, 0.04)', borderRadius: '8px', marginBottom: '16px' }}>
                 <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>Pilot Mama V1 Standard</div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                   Unlimited resume parsing, verified job discoveries, tailoring engine, and interview preparation.

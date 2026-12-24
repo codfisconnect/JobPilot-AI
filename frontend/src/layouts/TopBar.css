@@ -1,7 +1,7 @@
 .app-topbar {
-  height: 64px;
+  height: var(--topbar-height);
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -41,19 +41,19 @@
   gap: 5px;
   width: 40px;
   height: 40px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 23, 23, 0.05);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-primary);
   cursor: pointer;
   padding: 8px;
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .mobile-menu-toggle-btn:hover,
 .mobile-menu-toggle-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(23, 23, 23, 0.1);
   border-color: var(--accent-primary);
 }
 
@@ -62,7 +62,7 @@
   height: 2px;
   background: var(--text-primary);
   border-radius: 2px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .topbar-title-wrap {
@@ -72,8 +72,8 @@
 }
 
 .topbar-title {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -89,7 +89,7 @@
 }
 
 .highlight-name {
-  color: #818cf8;
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -129,7 +129,7 @@
 
   .topbar-title {
     font-size: 0.95rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 

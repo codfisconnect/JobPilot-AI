@@ -172,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 background: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.3)',
                 borderRadius: 'var(--radius-sm)',
-                color: '#f87171',
+                color: '#dc2626',
                 cursor: 'pointer'
               }}
             >

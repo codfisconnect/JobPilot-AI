@@ -238,7 +238,7 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
       <div className="analysis-error-state" style={{ padding: '40px 20px', textAlign: 'center', maxWidth: '600px', margin: '40px auto' }}>
         <AlertCircle size={40} className="text-red" style={{ margin: '0 auto 16px auto' }} />
         <h3>Unable to Calculate Job Match</h3>
-        <p style={{ color: '#94a3b8', marginBottom: '24px' }}>
+        <p style={{ color: '#737373', marginBottom: '24px' }}>
           {loadError || 'The match analysis could not be calculated for this job opening.'}
         </p>
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
@@ -266,7 +266,7 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
           <ApplicationModeBadge mode={job.applicationMode} isCodewalla={job.company.toLowerCase().includes('codewalla') || (job.source || '').toLowerCase().includes('codewalla')} size="md" />
           <span style={{ fontWeight: 600 }}>Source: {job.source || job.sourceType.toUpperCase()}</span>
           {job.applicationMethod && (
-            <span style={{ fontSize: '0.8rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
+            <span style={{ fontSize: '0.8rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.1)', color: '#0369a1', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
               Method: {job.applicationMethod}
             </span>
           )}
@@ -371,7 +371,7 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
             <Card className="analysis-block">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <h3 className="block-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Sparkles size={18} color="#818cf8" /> Smart Resume Strategy
+                  <Sparkles size={18} color="#4f46e5" /> Smart Resume Strategy
                 </h3>
                 <Badge variant={strategy.mode === 'TARGETED' ? 'emerald' : 'blue'} size="sm">
                   {strategy.mode} MODE
@@ -383,14 +383,14 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
                 <div style={{ background: 'rgba(16, 185, 129, 0.08)', padding: '10px 14px', borderRadius: '6px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                  <strong style={{ color: '#34d399' }}>What to Emphasize:</strong>
+                  <strong style={{ color: '#15803d' }}>What to Emphasize:</strong>
                   <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
                     {strategy.whatToEmphasize.map((item: string, i: number) => <li key={i}>{item}</li>)}
                   </ul>
                 </div>
 
                 <div style={{ background: 'rgba(239, 68, 68, 0.06)', padding: '10px 14px', borderRadius: '6px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-                  <strong style={{ color: '#f87171' }}>Strict Truth Warnings:</strong>
+                  <strong style={{ color: '#dc2626' }}>Strict Truth Warnings:</strong>
                   <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
                     {strategy.truthWarnings.map((item: string, i: number) => <li key={i}>{item}</li>)}
                   </ul>
@@ -449,12 +449,12 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
               background: 'rgba(0, 0, 0, 0.25)',
               padding: '14px',
               borderRadius: '8px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(23, 23, 23, 0.04)',
               maxHeight: '260px',
               overflowY: 'auto',
               whiteSpace: 'pre-wrap',
               fontSize: '0.82rem',
-              color: 'var(--text-muted, #94a3b8)',
+              color: 'var(--text-muted, #737373)',
               fontFamily: 'monospace',
               lineHeight: '1.5'
             }}>
@@ -574,10 +574,10 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
 
           {/* ATS Recheck (Original vs Tailored) */}
           {tailoredResume && (
-            <Card className="analysis-block" style={{ border: '1px solid rgba(99, 102, 241, 0.4)', background: 'rgba(99, 102, 241, 0.04)' }}>
+            <Card className="analysis-block" style={{ border: '1px solid #eef2ff', background: '#eef2ff' }}>
               <div className="ats-header">
                 <div>
-                  <h3 className="block-title" style={{ color: '#818cf8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 className="block-title" style={{ color: '#4f46e5', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Sparkles size={18} /> ATS Recheck: Original vs Tailored
                   </h3>
                   <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
@@ -588,7 +588,7 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', margin: '16px 0' }}>
-                <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ background: 'rgba(23, 23, 23, 0.04)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Original Master Resume</div>
                   <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-main, #f1f5f9)' }}>
                     {atsAnalysis.estimatedScore}%
@@ -599,11 +599,11 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
                 </div>
 
                 <div style={{ background: 'rgba(16, 185, 129, 0.08)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                  <div style={{ fontSize: '0.85rem', color: '#34d399', marginBottom: '4px' }}>Tailored Resume (v1)</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#10b981' }}>
+                  <div style={{ fontSize: '0.85rem', color: '#15803d', marginBottom: '4px' }}>Tailored Resume (v1)</div>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#15803d' }}>
                     {tailoredResume?.atsScore !== undefined ? `${tailoredResume.atsScore}%` : `${atsAnalysis.estimatedScore}%`}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: '#34d399', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: '4px' }}>
                     Keyword Match: {atsAnalysis.breakdown.keywordMatch}% • Readability: 96%
                   </div>
                 </div>
@@ -612,15 +612,15 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
 
               <div style={{ fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div>
-                  <strong style={{ color: '#34d399' }}>Added / Promoted Verified Keywords: </strong>
+                  <strong style={{ color: '#15803d' }}>Added / Promoted Verified Keywords: </strong>
                   <span>{atsAnalysis.keywords.green.slice(0, 5).join(', ') || 'Core competency focus'}</span>
                 </div>
                 <div>
-                  <strong style={{ color: '#94a3b8' }}>Remaining Missing Keywords (Not Fabricated): </strong>
+                  <strong style={{ color: '#737373' }}>Remaining Missing Keywords (Not Fabricated): </strong>
                   <span>{atsAnalysis.keywords.red.join(', ') || 'None'}</span>
                 </div>
                 <div>
-                  <strong style={{ color: '#818cf8' }}>Role Alignment Changes: </strong>
+                  <strong style={{ color: '#4f46e5' }}>Role Alignment Changes: </strong>
                   <span>Tailored summary emphasizes {job.role} targeting while preserving verified career progression.</span>
                 </div>
               </div>
@@ -682,7 +682,7 @@ export const JobAnalysisPage: React.FC<JobAnalysisPageProps> = ({
                   variant="outline"
                   icon={<Sparkles size={16} />}
                   onClick={() => onNavigate('interview', job.id)}
-                  style={{ fontWeight: 600, padding: '10px 16px', fontSize: '0.9rem', color: '#818cf8', borderColor: 'rgba(99, 102, 241, 0.4)' }}
+                  style={{ fontWeight: 600, padding: '10px 16px', fontSize: '0.9rem', color: '#4f46e5', borderColor: '#eef2ff' }}
                 >
                   Prepare for Interview
                 </Button>

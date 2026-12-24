@@ -141,11 +141,11 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Sparkles style={{ color: '#818cf8' }} size={24} />
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#171717', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Sparkles style={{ color: '#4f46e5' }} size={24} />
             Interview Preparation Intelligence
           </h1>
-          <p style={{ margin: 0, fontSize: '0.9rem', color: '#94a3b8' }}>
+          <p style={{ margin: 0, fontSize: '0.9rem', color: '#737373' }}>
             Practice questions strictly grounded in your verified experience, target job requirements, and skill gaps.
           </p>
         </div>
@@ -162,7 +162,7 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
       </div>
 
       {error && (
-        <div style={{ background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: '8px', padding: '12px 16px', color: '#fb7185', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: '8px', padding: '12px 16px', color: '#be123c', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <AlertCircle size={18} />
           <span>{error}</span>
         </div>
@@ -173,19 +173,19 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
         <div className="active-session-grid" style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '24px' }}>
           {/* Left Column: Questions List & Session Summary */}
           <div>
-            <Card style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '18px', marginBottom: '16px' }}>
+            <Card style={{ background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(23, 23, 23, 0.04)', borderRadius: '12px', padding: '18px', marginBottom: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#818cf8', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4f46e5', textTransform: 'uppercase' }}>
                   Target Opening
                 </span>
                 <Badge variant="blue" size="sm">
                   {activeSession.questions?.length || 0} Questions
                 </Badge>
               </div>
-              <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem', fontWeight: 700, color: '#f8fafc' }}>
+              <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem', fontWeight: 700, color: '#171717' }}>
                 {activeSession.job?.title || 'Job Opening'}
               </h3>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: '#94a3b8' }}>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: '#737373' }}>
                 {activeSession.job?.company?.name || 'Company'}
               </p>
 
@@ -254,13 +254,13 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
                     </div>
                   </div>
 
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#f8fafc', margin: '0 0 12px 0', lineHeight: 1.4 }}>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#171717', margin: '0 0 12px 0', lineHeight: 1.4 }}>
                     {currentQuestion.question}
                   </h2>
 
                   {currentQuestion.context && (
-                    <div style={{ background: 'rgba(0, 0, 0, 0.25)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)', fontSize: '0.85rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <HelpCircle size={16} style={{ color: '#818cf8', flexShrink: 0 }} />
+                    <div style={{ background: 'rgba(0, 0, 0, 0.25)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(23, 23, 23, 0.04)', fontSize: '0.85rem', color: '#737373', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <HelpCircle size={16} style={{ color: '#4f46e5', flexShrink: 0 }} />
                       <span>{currentQuestion.context}</span>
                     </div>
                   )}
@@ -284,7 +284,7 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
                 )}
               </div>
             ) : (
-              <Card style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+              <Card style={{ padding: '40px', textAlign: 'center', color: '#737373' }}>
                 <p>No questions generated yet for this session.</p>
                 <Button variant="primary" onClick={handleGenerateMoreQuestions}>
                   Generate Grounded Questions
@@ -297,7 +297,7 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
         /* Session List View */
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#171717', margin: 0 }}>
               Your Practice Sessions ({sessions.length})
             </h3>
             <Button
@@ -310,17 +310,17 @@ export const InterviewPrepPage: React.FC<InterviewPrepPageProps> = ({
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: '#94a3b8' }}>
+            <div style={{ textAlign: 'center', padding: '60px 0', color: '#737373' }}>
               <RefreshCw className="spin" size={28} />
               <p style={{ marginTop: '12px' }}>Loading interview prep sessions...</p>
             </div>
           ) : sessions.length === 0 ? (
-            <Card style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(30, 41, 59, 0.5)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <Sparkles size={40} style={{ color: '#818cf8', marginBottom: '16px' }} />
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f8fafc', marginBottom: '8px' }}>
+            <Card style={{ padding: '60px 20px', textAlign: 'center', background: 'rgba(30, 41, 59, 0.5)', borderRadius: '12px', border: '1px solid rgba(23, 23, 23, 0.04)' }}>
+              <Sparkles size={40} style={{ color: '#4f46e5', marginBottom: '16px' }} />
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#171717', marginBottom: '8px' }}>
                 No Interview Sessions Yet
               </h3>
-              <p style={{ maxWidth: '480px', margin: '0 auto 20px auto', fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              <p style={{ maxWidth: '480px', margin: '0 auto 20px auto', fontSize: '0.88rem', color: '#737373', lineHeight: 1.5 }}>
                 Analyze any target job and click "Prepare for Interview" to generate realistic technical, behavioral, and skill-gap questions grounded in your verified experience.
               </p>
               <Button variant="primary" onClick={() => onNavigate('jobs')}>

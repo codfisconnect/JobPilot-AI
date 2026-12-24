@@ -11,7 +11,7 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  background: var(--bg-surface-active, rgba(255, 255, 255, 0.04));
+  background: var(--bg-surface-active, rgba(23, 23, 23, 0.04));
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   margin-bottom: 1.5rem;
@@ -21,7 +21,7 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md, 8px);
-  background: var(--accent-primary, #6366f1);
+  background: #171717;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -50,15 +50,15 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.12);
-  color: var(--accent-primary, #6366f1);
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: #eef2ff;
+  color: var(--accent-primary, #4f46e5);
+  border: 1px solid #c7d2fe;
 }
 
 .apply-section {
   margin-bottom: 1.5rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border-secondary, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--border-secondary, var(--border-subtle));
 }
 
 .apply-section-header {
@@ -69,7 +69,7 @@
 }
 
 .apply-sec-icon {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #4f46e5);
 }
 
 .apply-sec-title {
@@ -100,7 +100,7 @@
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 8px);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .resume-option-card:hover {
@@ -108,8 +108,8 @@
 }
 
 .resume-option-card.selected {
-  border-color: var(--accent-primary, #6366f1);
-  background: rgba(99, 102, 241, 0.05);
+  border-color: var(--accent-primary, #4f46e5);
+  background: #eef2ff;
 }
 
 .resume-option-info {
@@ -182,7 +182,7 @@
 .apply-input-wrap input:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Screening Questions */
@@ -205,7 +205,7 @@
 }
 
 .screening-q-label .q-num {
-  color: var(--accent-primary, #6366f1);
+  color: var(--accent-primary, #4f46e5);
 }
 
 .screening-q-input {
@@ -224,7 +224,7 @@
 .screening-q-input:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 .apply-footer-bar {
@@ -240,10 +240,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: rgba(239, 68, 68, 0.1);
+  background: #fef2f2;
   border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: var(--radius-md, 8px);
-  color: #ef4444;
+  color: #dc2626;
   font-size: 0.875rem;
   margin-bottom: 1.25rem;
 }
@@ -261,8 +261,8 @@
   height: 72px;
   margin: 0 auto 1.25rem auto;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: #f0fdf4;
+  color: #15803d;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -284,7 +284,7 @@
 .success-details-card {
   max-width: 440px;
   margin: 0 auto 1.5rem auto;
-  background: var(--bg-surface-active, rgba(255, 255, 255, 0.03));
+  background: var(--bg-surface-active, rgba(23, 23, 23, 0.03));
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   padding: 1rem 1.25rem;
@@ -311,8 +311,8 @@
 }
 
 .status-badge.status-submitted {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  background: #f0fdf4;
+  color: #15803d;
   border: 1px solid rgba(16, 185, 129, 0.3);
   padding: 2px 8px;
   border-radius: 999px;
@@ -344,16 +344,16 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: rgba(99, 102, 241, 0.1);
-  color: var(--accent-primary, #6366f1);
+  background: #eef2ff;
+  color: var(--accent-primary, #4f46e5);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .ext-icon-circle.waiting {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
+  background: #fffbeb;
+  color: #b45309;
 }
 
 .ext-main-title {
@@ -374,7 +374,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  background: rgba(245, 158, 11, 0.08);
+  background: #fffbeb;
   border: 1px solid rgba(245, 158, 11, 0.25);
   border-radius: var(--radius-md, 8px);
   padding: 0.875rem 1rem;
@@ -383,7 +383,7 @@
 }
 
 .disclaimer-icon {
-  color: #f59e0b;
+  color: #b45309;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -395,7 +395,7 @@
 }
 
 .ext-options-card {
-  background: var(--bg-surface-active, rgba(255, 255, 255, 0.03));
+  background: var(--bg-surface-active, rgba(23, 23, 23, 0.03));
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 8px);
   padding: 0.75rem 1rem;
@@ -414,7 +414,7 @@
 .ext-checkbox-label input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: var(--accent-primary, #6366f1);
+  accent-color: var(--accent-primary, #4f46e5);
   cursor: pointer;
 }
 

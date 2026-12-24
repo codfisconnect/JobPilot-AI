@@ -97,7 +97,7 @@ export const AdminCredits: React.FC = () => {
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{w.userEmail}</div>
                           </td>
                           <td>
-                            <span style={{ fontWeight: 700, color: '#fbbf24', fontSize: '1rem' }}>
+                            <span style={{ fontWeight: 700, color: '#b45309', fontSize: '1rem' }}>
                               {w.balance} cr
                             </span>
                           </td>
@@ -142,7 +142,7 @@ export const AdminCredits: React.FC = () => {
                               {l.type}
                             </span>
                           </td>
-                          <td style={{ fontWeight: 700, color: l.amount > 0 ? '#34d399' : '#f87171' }}>
+                          <td style={{ fontWeight: 700, color: l.amount > 0 ? '#15803d' : '#dc2626' }}>
                             {l.amount > 0 ? `+${l.amount}` : l.amount}
                           </td>
                           <td>{l.balanceAfter}</td>

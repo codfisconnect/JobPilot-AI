@@ -35,7 +35,7 @@ export const ResumesPage: React.FC<ResumesPageProps> = ({ onNavigate }) => {
       {/* Highlights Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
         <Card style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ padding: '10px', background: 'rgba(99, 102, 241, 0.15)', borderRadius: '8px', color: '#818cf8' }}>
+          <div style={{ padding: '10px', background: '#eef2ff', borderRadius: '8px', color: '#4f46e5' }}>
             <FileText size={22} />
           </div>
           <div>
@@ -45,7 +45,7 @@ export const ResumesPage: React.FC<ResumesPageProps> = ({ onNavigate }) => {
         </Card>
 
         <Card style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ padding: '10px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '8px', color: '#34d399' }}>
+          <div style={{ padding: '10px', background: '#f0fdf4', borderRadius: '8px', color: '#15803d' }}>
             <ShieldCheck size={22} />
           </div>
           <div>
@@ -55,7 +55,7 @@ export const ResumesPage: React.FC<ResumesPageProps> = ({ onNavigate }) => {
         </Card>
 
         <Card style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ padding: '10px', background: 'rgba(245, 158, 11, 0.15)', borderRadius: '8px', color: '#fbbf24' }}>
+          <div style={{ padding: '10px', background: 'rgba(245, 158, 11, 0.15)', borderRadius: '8px', color: '#b45309' }}>
             <Layers size={22} />
           </div>
           <div>

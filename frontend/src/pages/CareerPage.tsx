@@ -112,7 +112,7 @@ export const CareerPage: React.FC<CareerPageProps> = ({ onNavigate }) => {
       <div className="career-page-header">
         <div>
           <h1 className="career-page-title">
-            <Compass style={{ color: '#818cf8' }} size={24} />
+            <Compass style={{ color: '#4f46e5' }} size={24} />
             <span>Career Intelligence</span>
           </h1>
           <p className="career-page-subtitle">
@@ -160,7 +160,7 @@ export const CareerPage: React.FC<CareerPageProps> = ({ onNavigate }) => {
             width: '56px',
             height: '56px',
             borderRadius: '50%',
-            background: 'rgba(99, 102, 241, 0.12)',
+            background: '#eef2ff',
             color: 'var(--accent-primary)',
             display: 'flex',
             alignItems: 'center',

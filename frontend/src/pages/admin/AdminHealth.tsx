@@ -45,7 +45,7 @@ export const AdminHealth: React.FC = () => {
           <div className="admin-metric-card">
             <div className="admin-metric-top">
               <span className="admin-metric-lbl">Overall Service Status</span>
-              <div className="admin-metric-icon" style={{ background: health?.status === 'healthy' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', color: health?.status === 'healthy' ? '#34d399' : '#f87171' }}>
+              <div className="admin-metric-icon" style={{ background: health?.status === 'healthy' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', color: health?.status === 'healthy' ? '#15803d' : '#dc2626' }}>
                 {health?.status === 'healthy' ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
               </div>
             </div>
@@ -60,7 +60,7 @@ export const AdminHealth: React.FC = () => {
           <div className="admin-metric-card">
             <div className="admin-metric-top">
               <span className="admin-metric-lbl">PostgreSQL Database</span>
-              <div className="admin-metric-icon" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa' }}>
+              <div className="admin-metric-icon" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#1d4ed8' }}>
                 <Database size={20} />
               </div>
             </div>
@@ -75,7 +75,7 @@ export const AdminHealth: React.FC = () => {
           <div className="admin-metric-card">
             <div className="admin-metric-top">
               <span className="admin-metric-lbl">Process Uptime</span>
-              <div className="admin-metric-icon" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc' }}>
+              <div className="admin-metric-icon" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#7e22ce' }}>
                 <Clock size={20} />
               </div>
             </div>
@@ -90,7 +90,7 @@ export const AdminHealth: React.FC = () => {
           <div className="admin-metric-card">
             <div className="admin-metric-top">
               <span className="admin-metric-lbl">Node.js Runtime</span>
-              <div className="admin-metric-icon" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24' }}>
+              <div className="admin-metric-icon" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#b45309' }}>
                 <Server size={20} />
               </div>
             </div>

@@ -548,7 +548,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         <span className="results-count-text">
           Showing <strong>{jobs.length}</strong> of <strong>{Math.max(jobs.length, totalCount)}</strong> opportunities
           {error && jobs.length > 0 && (
-            <span className="cached-results-badge" style={{ marginLeft: 8, fontSize: '0.75rem', color: '#f59e0b', fontWeight: 500 }}>
+            <span className="cached-results-badge" style={{ marginLeft: 8, fontSize: '0.75rem', color: '#b45309', fontWeight: 500 }}>
               (Cached results)
             </span>
           )}

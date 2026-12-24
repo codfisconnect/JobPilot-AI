@@ -30,16 +30,16 @@ export const AnswerEditor: React.FC<AnswerEditorProps> = ({
   return (
     <Card className="answer-editor-card" style={{
       background: 'rgba(30, 41, 59, 0.7)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
+      border: '1px solid rgba(23, 23, 23, 0.04)',
       borderRadius: '12px',
       padding: '20px',
       marginTop: '16px'
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-        <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#f8fafc', margin: 0 }}>
+        <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#171717', margin: 0 }}>
           Your Prepared Answer
         </h4>
-        <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+        <span style={{ fontSize: '0.78rem', color: '#737373' }}>
           {answer.length} characters (minimum 10)
         </span>
       </div>
@@ -56,7 +56,7 @@ export const AnswerEditor: React.FC<AnswerEditorProps> = ({
             border: '1px solid rgba(255, 255, 255, 0.12)',
             borderRadius: '8px',
             padding: '12px',
-            color: '#f8fafc',
+            color: '#171717',
             fontSize: '0.9rem',
             lineHeight: 1.5,
             resize: 'vertical',
@@ -67,7 +67,7 @@ export const AnswerEditor: React.FC<AnswerEditorProps> = ({
         />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-          <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>
+          <p style={{ margin: 0, fontSize: '0.78rem', color: '#737373' }}>
             Answer evaluation adheres to strict truth guidelines and evaluates clarity, relevance, and evidence.
           </p>
 

@@ -4,28 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/brand/pilot-mama-icon.png" />
+    <link rel="apple-touch-icon" href="/brand/pilot-mama-icon-light.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
     <title>Pilot Mama — Your AI Agent for Smarter Job Applications</title>
     <meta name="description" content="Pilot Mama: AI-powered master resume matching, tailored ATS optimization, and personalized interview preparation." />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:title" content="Pilot Mama — AI Job Application Copilot" />
     <meta property="og:description" content="Transform your job search with Pilot Mama: truth-checked tailored resumes, ATS optimization, and smart job matching." />
-    <meta property="og:image" content="/brand/pilot-mama-logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"></noscript>
+    <meta property="og:image" content="/brand/pilot-mama-logo-light.webp" />
     <script>
-      /* Prevent theme flicker on page load */
+      /* White theme only; migrate any stored dark preference */
       try {
-        var t = localStorage.getItem('pilot-mama-theme');
-        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-          t = 'light';
-        }
-        document.documentElement.setAttribute('data-theme', t || 'dark');
+        localStorage.setItem('pilot-mama-theme', 'light');
       } catch (e) {}
+      document.documentElement.setAttribute('data-theme', 'light');
     </script>
   </head>
   <body>

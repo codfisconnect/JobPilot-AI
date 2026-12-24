@@ -69,7 +69,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onSelect, onApply, onOpen
           <Building size={16} className="company-icon" />
           <span className="job-company-name">{job.company?.name || 'Company'}</span>
           {job.rating && (
-            <span className="job-card-rating" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.75rem', fontWeight: 700, color: '#f59e0b', marginLeft: '6px' }}>
+            <span className="job-card-rating" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.75rem', fontWeight: 700, color: '#b45309', marginLeft: '6px' }}>
               ★ {job.rating}
             </span>
           )}

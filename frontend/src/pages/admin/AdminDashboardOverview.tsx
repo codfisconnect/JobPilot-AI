@@ -57,7 +57,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
   if (error) {
     return (
       <div className="admin-page-container">
-        <div style={{ padding: '20px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: '#f87171', display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <div style={{ padding: '20px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', color: '#dc2626', display: 'flex', gap: '12px', alignItems: 'center' }}>
           <AlertCircle size={20} />
           <span>{error}</span>
         </div>
@@ -94,9 +94,9 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
             gap: '8px',
             padding: '8px 16px',
             borderRadius: '8px',
-            background: 'rgba(255, 255, 255, 0.06)',
-            color: 'var(--text-primary, #f8fafc)',
-            border: '1px solid var(--border-subtle, #334155)',
+            background: 'rgba(23, 23, 23, 0.04)',
+            color: 'var(--text-primary, #171717)',
+            border: '1px solid var(--border-subtle, #e3e3e0)',
             fontSize: '0.85rem',
             cursor: 'pointer'
           }}
@@ -112,13 +112,13 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('candidates')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Total Candidates</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8' }}>
+            <div className="admin-metric-icon" style={{ background: '#eef2ff', color: '#4f46e5' }}>
               <Users size={20} />
             </div>
           </div>
           <div className="admin-metric-val">{data?.totalCandidates ?? 0}</div>
           <div className="admin-metric-sub">
-            <TrendingUp size={14} style={{ color: '#34d399' }} />
+            <TrendingUp size={14} style={{ color: '#15803d' }} />
             <span>+{data?.candidatesToday ?? 0} today • +{data?.candidatesThisWeek ?? 0} this week</span>
           </div>
         </div>
@@ -127,7 +127,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('jobs')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Active Jobs</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24' }}>
+            <div className="admin-metric-icon" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#b45309' }}>
               <Briefcase size={20} />
             </div>
           </div>
@@ -141,14 +141,14 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('job-sources')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Connected Job Sources</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
+            <div className="admin-metric-icon" style={{ background: '#f0fdf4', color: '#15803d' }}>
               <Layers size={20} />
             </div>
           </div>
           <div className="admin-metric-val">{data?.connectedJobSources ?? 0}</div>
           <div className="admin-metric-sub">
-            <span style={{ color: '#4ade80' }}>{data?.healthyJobSources ?? 0} healthy</span>
-            {data?.failingJobSources ? <span style={{ color: '#f87171', marginLeft: '6px' }}>• {data.failingJobSources} issues</span> : null}
+            <span style={{ color: '#15803d' }}>{data?.healthyJobSources ?? 0} healthy</span>
+            {data?.failingJobSources ? <span style={{ color: '#dc2626', marginLeft: '6px' }}>• {data.failingJobSources} issues</span> : null}
           </div>
         </div>
 
@@ -156,7 +156,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('jobs')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Sync Activity Today</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8' }}>
+            <div className="admin-metric-icon" style={{ background: '#eef2ff', color: '#4f46e5' }}>
               <RefreshCw size={20} />
             </div>
           </div>
@@ -170,7 +170,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('job-sources')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Automated Schedule</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#facc15' }}>
+            <div className="admin-metric-icon" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#a16207' }}>
               <Clock size={20} />
             </div>
           </div>
@@ -186,7 +186,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('applications')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Applications</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc' }}>
+            <div className="admin-metric-icon" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#7e22ce' }}>
               <Send size={20} />
             </div>
           </div>
@@ -200,7 +200,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('employers')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Employers</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa' }}>
+            <div className="admin-metric-icon" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#1d4ed8' }}>
               <Building2 size={20} />
             </div>
           </div>
@@ -214,7 +214,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
         <div className="admin-metric-card" style={{ cursor: 'pointer' }} onClick={() => onNavigateSection?.('payments')}>
           <div className="admin-metric-top">
             <span className="admin-metric-lbl">Revenue / Payments</span>
-            <div className="admin-metric-icon" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
+            <div className="admin-metric-icon" style={{ background: '#f0fdf4', color: '#15803d' }}>
               <CreditCard size={20} />
             </div>
           </div>
@@ -234,12 +234,12 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           <div className="admin-table-controls">
             <div>
               <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>Recent Job Source Syncs</h2>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)' }}>Automated ingestions</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #737373)' }}>Automated ingestions</span>
             </div>
             {onNavigateSection && (
               <button
                 onClick={() => onNavigateSection('job-sources')}
-                style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
               >
                 <span>View all</span>
                 <ArrowRight size={14} />
@@ -248,14 +248,14 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           </div>
           <div style={{ padding: '8px 16px' }}>
             {(!data?.recentActivity?.recentSyncs || data.recentActivity.recentSyncs.length === 0) ? (
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', padding: '16px 0' }}>No source sync activity recorded yet.</p>
+              <p style={{ color: 'var(--text-secondary, #737373)', fontSize: '0.85rem', padding: '16px 0' }}>No source sync activity recorded yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '8px 0' }}>
                 {data.recentActivity.recentSyncs.map((sync: any) => (
-                  <div key={sync.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div key={sync.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(23, 23, 23, 0.04)' }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)' }}>{sync.company?.name || 'Company Source'}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #171717)' }}>{sync.company?.name || 'Company Source'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #737373)' }}>
                         {sync.jobsFound || 0} jobs found • {sync.sourceType}
                       </div>
                     </div>
@@ -266,11 +266,11 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
                         fontSize: '0.72rem',
                         fontWeight: 600,
                         background: sync.healthStatus === 'HEALTHY' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                        color: sync.healthStatus === 'HEALTHY' ? '#4ade80' : '#f87171'
+                        color: sync.healthStatus === 'HEALTHY' ? '#15803d' : '#dc2626'
                       }}>
                         {sync.healthStatus}
                       </span>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', marginTop: '4px' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)', marginTop: '4px' }}>
                         {formatRelativeTime(sync.lastSyncAt)}
                       </div>
                     </div>
@@ -286,12 +286,12 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           <div className="admin-table-controls">
             <div>
               <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>Recent Applications</h2>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)' }}>Candidate submissions</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #737373)' }}>Candidate submissions</span>
             </div>
             {onNavigateSection && (
               <button
                 onClick={() => onNavigateSection('applications')}
-                style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
               >
                 <span>View all</span>
                 <ArrowRight size={14} />
@@ -300,18 +300,18 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           </div>
           <div style={{ padding: '8px 16px' }}>
             {(!data?.recentActivity?.recentApplications || data.recentActivity.recentApplications.length === 0) ? (
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', padding: '16px 0' }}>No applications submitted yet.</p>
+              <p style={{ color: 'var(--text-secondary, #737373)', fontSize: '0.85rem', padding: '16px 0' }}>No applications submitted yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '8px 0' }}>
                 {data.recentActivity.recentApplications.map((app: any) => (
-                  <div key={app.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div key={app.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(23, 23, 23, 0.04)' }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)' }}>{app.candidate?.fullName || 'Candidate'}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #171717)' }}>{app.candidate?.fullName || 'Candidate'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #737373)' }}>
                         Applied to {app.job?.title || 'Job'} at {app.job?.company?.name || 'Company'}
                       </div>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>
                       {formatRelativeTime(app.createdAt)}
                     </div>
                   </div>
@@ -326,12 +326,12 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           <div className="admin-table-controls">
             <div>
               <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>Recent Registrations</h2>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)' }}>New candidate signups</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #737373)' }}>New candidate signups</span>
             </div>
             {onNavigateSection && (
               <button
                 onClick={() => onNavigateSection('candidates')}
-                style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
               >
                 <span>View all</span>
                 <ArrowRight size={14} />
@@ -340,20 +340,20 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({ 
           </div>
           <div style={{ padding: '8px 16px' }}>
             {(!data?.recentActivity?.recentRegistrations || data.recentActivity.recentRegistrations.length === 0) ? (
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', padding: '16px 0' }}>No candidate registrations recorded yet.</p>
+              <p style={{ color: 'var(--text-secondary, #737373)', fontSize: '0.85rem', padding: '16px 0' }}>No candidate registrations recorded yet.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '8px 0' }}>
                 {data.recentActivity.recentRegistrations.map((user: any) => (
-                  <div key={user.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div key={user.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(23, 23, 23, 0.04)' }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary, #171717)' }}>
                         {user.candidateProfile?.fullName || 'Incomplete Profile'}
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #737373)' }}>
                         {user.email}
                       </div>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #737373)' }}>
                       {formatRelativeTime(user.createdAt)}
                     </div>
                   </div>

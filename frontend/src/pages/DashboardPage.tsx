@@ -264,7 +264,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('resumes')}>
           <span className="metric-pill-label">Resume Status</span>
-          <span className="metric-pill-value" style={{ fontSize: '1rem', color: masterResume ? '#10b981' : '#f59e0b' }}>
+          <span className="metric-pill-value" style={{ fontSize: '1rem', color: masterResume ? '#15803d' : '#f59e0b' }}>
             {masterResume ? 'Active & Ready' : 'Needs Upload'}
           </span>
           <span className="metric-pill-sub">{resumes.length} versions tracked</span>
@@ -290,19 +290,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
           <span className="metric-pill-label">Internal Apps</span>
-          <span className="metric-pill-value" style={{ color: '#10b981' }}>{internalAppsCount}</span>
+          <span className="metric-pill-value" style={{ color: '#15803d' }}>{internalAppsCount}</span>
           <span className="metric-pill-sub">Direct submissions</span>
         </div>
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
           <span className="metric-pill-label">External Apps</span>
-          <span className="metric-pill-value" style={{ color: '#3b82f6' }}>{externalAppsCount}</span>
+          <span className="metric-pill-value" style={{ color: '#1d4ed8' }}>{externalAppsCount}</span>
           <span className="metric-pill-sub">Company portals</span>
         </div>
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('applications')}>
           <span className="metric-pill-label">Shortlisted</span>
-          <span className="metric-pill-value" style={{ color: '#8b5cf6' }}>{shortlistedCount}</span>
+          <span className="metric-pill-value" style={{ color: '#6d28d9' }}>{shortlistedCount}</span>
           <span className="metric-pill-sub">Under review / interview</span>
         </div>
       </div>
@@ -368,7 +368,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       <div className="skeleton-shimmer" style={{ height: '14px', width: '24%' }} />
                     </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid rgba(23, 23, 23, 0.04)' }}>
                     <div className="skeleton-shimmer" style={{ height: '28px', width: '60px', borderRadius: '6px' }} />
                     <div className="skeleton-shimmer" style={{ height: '28px', width: '110px', borderRadius: '6px' }} />
                   </div>
