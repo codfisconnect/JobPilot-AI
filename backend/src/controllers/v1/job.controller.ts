@@ -13,7 +13,7 @@ export class JobControllerV1 {
    */
   public static async getSuggestions(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const q = String(req.query.q || req.query.query || '').trim();
+      const q = String(req.query.q || req.query.query || req.query.search || '').trim();
       const rawCats = req.query.categories || req.query['categories[]'];
       let categories: string[] | undefined = undefined;
       if (Array.isArray(rawCats)) {
@@ -37,6 +37,8 @@ export class JobControllerV1 {
       const {
         query,
         q,
+        search,
+        limit,
         title,
         companyId,
         companyName,
@@ -76,7 +78,7 @@ export class JobControllerV1 {
       const technologies = parseArrayParam(req.query.technologies || req.query['technologies[]']);
 
       const parsedPage = Math.max(1, Math.min(10000, Number(page) || 1));
-      const parsedPageSize = Math.max(1, Math.min(100, Number(pageSize) || 20));
+      const parsedPageSize = Math.max(1, Math.min(100, Number(pageSize || limit) || 20));
       const isLightweight = lightweight === 'true' || lightweight === '1' || parsedPageSize <= 6;
 
       let computedPostedAfter: Date | undefined = undefined;
@@ -93,8 +95,8 @@ export class JobControllerV1 {
         : 'latest';
 
       const result = await JobQueryService.searchJobs({
-        query: (query || q) ? String(query || q).slice(0, 200) : undefined,
-        q: (q || query) ? String(q || query).slice(0, 200) : undefined,
+        query: (query || q || search) ? String(query || q || search).slice(0, 200) : undefined,
+        q: (q || query || search) ? String(q || query || search).slice(0, 200) : undefined,
         skills: skills.length > 0 ? skills : (skill ? [String(skill)] : undefined),
         roles: roles.length > 0 ? roles : undefined,
         locations: locations.length > 0 ? locations : undefined,

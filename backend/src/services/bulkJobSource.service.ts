@@ -37,7 +37,9 @@ export interface StartBulkImportInput {
 }
 
 export class BulkJobSourceService {
-  public static readonly DEFAULT_MAX_CONCURRENCY = 4;
+  // 2, not 4: each item paginates ATS boards itself; 4-wide bulk on the
+  // small Cloud Run instance starved concurrent Workday discovery in prod.
+  public static readonly DEFAULT_MAX_CONCURRENCY = 2;
   public static readonly MAX_URLS_PER_BATCH = 100;
 
   /**

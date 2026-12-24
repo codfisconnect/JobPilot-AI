@@ -8,7 +8,7 @@ export class CompanyControllerV1 {
   public static async listCompanies(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       // Backward compatible: ?limit=100 returns data array; pagination sibling always present.
-      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || req.query.limit) || 24));
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || req.query.limit) || 100));
       const result = await JobQueryService.searchCompanies({
         q: String(req.query.q || req.query.search || '').trim() || undefined,
         page: Math.max(1, Number(req.query.page) || 1),

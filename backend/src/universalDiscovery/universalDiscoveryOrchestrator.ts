@@ -28,13 +28,20 @@ export class UniversalDiscoveryOrchestrator {
     let initialHtml = '';
     let initialHeaders: Record<string, string> = {};
     let finalUrl = normalized.normalizedUrl;
+    // Diagnostics surfaced in the thrown error so admin bulk import shows
+    // the real cause (HTTP status / timeout) instead of a generic message.
+    const diagnostics: string[] = [];
 
     try {
       const initialRes = await safeFetchUrl(normalized.normalizedUrl, { timeoutMs: 12000 });
       initialHtml = initialRes.text;
       initialHeaders = initialRes.headers;
       finalUrl = initialRes.finalUrl;
+      if (initialRes.status !== 200) {
+        diagnostics.push(`initial page HTTP ${initialRes.status}`);
+      }
     } catch (fetchErr: any) {
+      diagnostics.push(`initial fetch: ${fetchErr.message}`);
       logger.warn(`[UniversalDiscoveryOrchestrator] Initial fetch error: ${fetchErr.message}`);
     }
 
@@ -60,6 +67,7 @@ export class UniversalDiscoveryOrchestrator {
 
         logger.info(`[UniversalDiscoveryOrchestrator] Executing strategy: ${strat.name} (Priority: ${strat.priority})`);
         const result = await strat.execute(context);
+        if (result?.error) diagnostics.push(`${strat.name}: ${result.error}`);
         if (result && result.matched) {
           if (result.jobs.length > 0) {
             logger.info(`[UniversalDiscoveryOrchestrator] Strategy ${strat.name} succeeded with ${result.jobs.length} jobs`);
@@ -71,22 +79,27 @@ export class UniversalDiscoveryOrchestrator {
           }
         }
       } catch (stratErr: any) {
+        diagnostics.push(`${strat.name}: ${stratErr.message}`);
         logger.warn(`[UniversalDiscoveryOrchestrator] Strategy ${strat.name} encountered error: ${stratErr.message}`);
       }
     }
 
     if (!bestResult) {
-      // Diagnostic message based on fingerprint and content presence
+      // Diagnostic message based on fingerprint and content presence,
+      // with the underlying adapter/fetch causes appended (capped).
+      const detail = diagnostics.length
+        ? ` [${[...new Set(diagnostics)].slice(0, 4).join(' | ').slice(0, 500)}]`
+        : '';
       if (fingerprint.atsVendor) {
-        throw new Error(`${fingerprint.atsVendor} careers portal detected, but its public job data endpoint could not be resolved.`);
+        throw new Error(`${fingerprint.atsVendor} careers portal detected, but its public job data endpoint could not be resolved.${detail}`);
       }
       if (fingerprint.isSinglePageApp) {
-        throw new Error('Jobs are rendered dynamically, but public network discovery did not expose a readable job source.');
+        throw new Error(`Jobs are rendered dynamically, but public network discovery did not expose a readable job source.${detail}`);
       }
       if (initialHtml && initialHtml.length > 500) {
-        throw new Error('Page content detected, but no reliable job records or application links could be identified.');
+        throw new Error(`Page content detected, but no reliable job records or application links could be identified.${detail}`);
       }
-      throw new Error('No public job source was discoverable from this page.');
+      throw new Error(`No public job source was discoverable from this page.${detail}`);
     }
 
     // 5. Deduplication

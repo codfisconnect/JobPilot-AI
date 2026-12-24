@@ -87,16 +87,34 @@ export class WorkdayAdapter implements IJobSourceStrategy {
 
     const pageSize = 20; // Workday CXS hard cap per request
     const maxJobs = 3000;
-    const fetchPage = async (offset: number): Promise<{ total: number | null; postings: any[] }> => {
+    // Production (Cloud Run egress) bulk import failed every
+    // *.myworkdayjobs.com board while the same code succeeded from a dev
+    // VM and Wells Fargo (myworkdaysite.com) succeeded in prod — the
+    // signature of WAF/rate-limit responses (403/429) or slow first
+    // answers under bulk concurrency, not a parsing bug. Retry transient
+    // statuses/timeouts with backoff and send browser-like headers.
+    const fetchPageOnce = async (offset: number): Promise<{ total: number | null; postings: any[] }> => {
       const res = await safeFetchUrl(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Referer: normalizedUrl.normalizedUrl,
+          Origin: normalizedUrl.baseUrl
+        },
         body: JSON.stringify({ appliedFacets: {}, limit: pageSize, offset, searchText: '' }),
         // Batch-1 boards routinely took >8s (the old timeout) to answer.
         timeoutMs: 30000
       });
       if (res.status !== 200 || !res.text) {
-        throw new Error(`Workday CXS returned status ${res.status}`);
+        const err: any = new Error(
+          `Workday CXS returned HTTP ${res.status} for ${tenant}/${site} offset=${offset}` +
+            (res.text ? `: ${res.text.slice(0, 160).replace(/\s+/g, ' ')}` : '')
+        );
+        err.httpStatus = res.status;
+        throw err;
       }
       const jsonResult = safeParseJson(res.text, res.contentType || res.headers?.['content-type']);
       if (!jsonResult.success || !jsonResult.data) throw new Error('Workday CXS returned non-JSON');
@@ -105,12 +123,35 @@ export class WorkdayAdapter implements IJobSourceStrategy {
         postings: jsonResult.data.jobPostings || []
       };
     };
+    const fetchPage = async (offset: number): Promise<{ total: number | null; postings: any[] }> => {
+      let lastErr: any;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await fetchPageOnce(offset);
+        } catch (err: any) {
+          lastErr = err;
+          const status = err?.httpStatus;
+          const retryable =
+            status === 403 || status === 429 || (status >= 500 && status < 600) ||
+            /timed out|fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i.test(err?.message || '');
+          if (!retryable || attempt === 2) throw err;
+          const backoffBase = Number(process.env.DISCOVERY_RETRY_BACKOFF_MS) || 2000;
+          const backoffMs = attempt === 0 ? backoffBase : backoffBase * 3;
+          logger.warn(
+            `[WorkdayAdapter] ${tenant}/${site} offset=${offset} attempt ${attempt + 1} failed (${err.message}); retrying in ${backoffMs}ms`
+          );
+          await new Promise(r => setTimeout(r, backoffMs));
+        }
+      }
+      throw lastErr;
+    };
 
     const allJobs: DiscoveredJobRaw[] = [];
     const seen = new Set<string>();
     let expectedCount: number | null = null;
     let pagesFetched = 0;
     let pagesFailed = 0;
+    let probeError: string | undefined;
 
     const addPostings = (postings: any[]) => {
       for (const item of postings) {
@@ -174,7 +215,9 @@ export class WorkdayAdapter implements IJobSourceStrategy {
       const target = Math.min(expectedCount ?? allJobs.length, maxJobs);
       const offsets: number[] = [];
       for (let o = pageSize; o < target; o += pageSize) offsets.push(o);
-      const concurrency = 6;
+      // 6 parallel CXS pages x bulk-import concurrency hammered boards
+      // (and the small Cloud Run instance) in production; 3 is gentler.
+      const concurrency = 3;
       for (let i = 0; i < offsets.length; i += concurrency) {
         const batch = offsets.slice(i, i + concurrency);
         const results = await Promise.allSettled(batch.map(fetchPage));
@@ -189,6 +232,9 @@ export class WorkdayAdapter implements IJobSourceStrategy {
         }
       }
     } catch (err: any) {
+      // Keep the real cause: previously this was swallowed, so admin only
+      // saw a generic DISCOVERY_FAILED with no HTTP status to act on.
+      probeError = err.message;
       logger.warn(`[WorkdayAdapter] Workday CXS probe returned error: ${err.message}`);
     }
 
@@ -213,6 +259,7 @@ export class WorkdayAdapter implements IJobSourceStrategy {
         pageSize,
         lastPageReached: expectedCount !== null && allJobs.length >= Math.min(expectedCount, maxJobs)
       },
+      error: probeError,
       mappingConfig: {
         externalJobIdField: 'bulletFields.0',
         titleField: 'title',

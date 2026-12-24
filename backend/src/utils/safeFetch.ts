@@ -262,6 +262,14 @@ export async function safeFetchUrl(
       if (timedOut || controller.signal.aborted || err.name === 'AbortError' || err.cause?.name === 'AbortError') {
         throw new Error(`Fetch timed out after ${timeoutMs}ms for ${currentUrl}`);
       }
+      // Undici surfaces network failures as bare "fetch failed"; keep the
+      // cause code (ECONNRESET, UND_ERR_*, ...) for admin diagnostics.
+      const cause = err.cause;
+      if (cause && (cause.code || cause.message)) {
+        throw new Error(
+          `Fetch failed for ${currentUrl}: ${cause.code ? `${cause.code} ` : ''}${cause.message || err.message}`
+        );
+      }
       throw err;
     }
   }
