@@ -39,7 +39,7 @@ jobs:
       DIRECT_URL: postgresql://postgres:password@localhost:5432/pilot_mama_test?schema=public
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js 24.x
         uses: actions/setup-node@v4
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js 24.x
         uses: actions/setup-node@v4
@@ -100,7 +100,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js 24.x
         uses: actions/setup-node@v4
