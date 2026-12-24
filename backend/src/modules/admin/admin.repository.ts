@@ -1,5 +1,6 @@
 import { prisma } from '../../database/prisma.js';
 import { UserRole } from '@prisma/client';
+import { LATEST_JOBS_ORDER_BY } from '../../services/jobOrdering.js';
 
 export class AdminRepository {
   // 1. Metrics & Aggregates
@@ -479,7 +480,7 @@ export class AdminRepository {
         where,
         skip,
         take: pageSize,
-        orderBy: { createdAt: 'desc' },
+        orderBy: LATEST_JOBS_ORDER_BY,
         select: {
           id: true,
           title: true,

@@ -3,6 +3,7 @@ import { CandidateProfileRepository } from '../repositories/candidateProfile.rep
 import { calculateWorkHistoryExperienceYears } from '../utils/readiness.js';
 import { ProductionMatchingService } from './matching.service.js';
 import { withApplicationType } from '../utils/applicationType.js';
+import { LATEST_JOBS_ORDER_BY, compareJobsLatestFirst } from './jobOrdering.js';
 
 export interface RecommendationExplanation {
   headline: string;
@@ -234,13 +235,7 @@ export class JobRecommendationService {
     const jobs = await prisma.job.findMany({
       where,
       take: 250, // pool for relevance ranking
-      orderBy: [
-        { sourcePublishedAt: { sort: 'desc', nulls: 'last' } },
-        { firstDiscoveredAt: 'desc' },
-        { postedAt: { sort: 'desc', nulls: 'last' } },
-        { createdAt: 'desc' },
-        { id: 'desc' }
-      ],
+      orderBy: LATEST_JOBS_ORDER_BY,
       include: {
         company: {
           select: {
@@ -308,8 +303,11 @@ export class JobRecommendationService {
       }
     }
 
-    // Rank jobs strictly by recommendation relevance score descending
-    scoredJobs.sort((a, b) => b.recommendationScore - a.recommendationScore);
+    // Relevance threshold above decides which jobs are eligible; display
+    // order is latest posted first, older at the back (Salman, 24 Dec 2026)
+    // so the home "Latest Opportunities" feed never shows a 26d-old job
+    // above a 6d-old one. Match score stays on each item for display.
+    scoredJobs.sort((a, b) => compareJobsLatestFirst(a.job, b.job));
 
     // Apply pagination
     const total = scoredJobs.length;

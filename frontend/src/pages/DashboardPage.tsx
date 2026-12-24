@@ -62,29 +62,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [skillGaps, setSkillGaps] = useState<any[]>([]);
   const [secondaryLoading, setSecondaryLoading] = useState<boolean>(true);
 
-  // 1. HIGH-PRIORITY: Load Recommended Jobs (or Fallback to Latest if New)
+  // 1. HIGH-PRIORITY: Load Latest Jobs (newest posted first, older at back)
   const loadLatestJobs = useCallback(async () => {
     try {
       setJobsLoading(true);
       setJobsError(null);
-      // Attempt to load personalized recommendations first
-      const recRes = await apiClient.getRecommendedJobs({ pageSize: 6 });
-      const recItems = Array.isArray(recRes?.data) ? recRes.data : (Array.isArray(recRes?.items) ? recRes.items : []);
-      if (recItems.length > 0) {
-        setLatestJobs(recItems);
-      } else {
-        // Fallback to latest canonical jobs
-        const res = await apiClient.getCanonicalJobs({ pageSize: 6, sortBy: 'latest' });
-        setLatestJobs(res?.data || []);
-      }
+      // "Latest Opportunities" must be the newest posted jobs in order.
+      // Personalised recommendations live on the Jobs page "Recommended
+      // for You" tab; they are relevance-filtered, not a latest feed.
+      const res = await apiClient.getCanonicalJobs({ pageSize: 6, sortBy: 'latest' });
+      setLatestJobs(res?.data || []);
     } catch (err: any) {
-      console.warn('Could not load recommended jobs directly, falling back:', err);
-      try {
-        const res = await apiClient.getCanonicalJobs({ pageSize: 6, sortBy: 'latest' });
-        setLatestJobs(res?.data || []);
-      } catch (fallbackErr: any) {
-        setJobsError(fallbackErr?.message || 'Unable to load opportunities');
-      }
+      console.warn('Could not load latest jobs:', err);
+      setJobsError(err?.message || 'Unable to load opportunities');
     } finally {
       setJobsLoading(false);
     }
@@ -271,9 +261,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('jobs')}>
-          <span className="metric-pill-label">Recommended Jobs</span>
+          <span className="metric-pill-label">Latest Jobs</span>
           <span className="metric-pill-value">{latestJobs.length}</span>
-          <span className="metric-pill-sub">Tailored to profile</span>
+          <span className="metric-pill-sub">Newest posted first</span>
         </div>
 
         <div className="dash-metric-pill-card" onClick={() => onNavigate('saved-jobs')}>

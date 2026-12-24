@@ -4,6 +4,7 @@ import { NormalizedJobData } from '../services/jobNormalization.service.js';
 import { logger } from '../utils/logger.js';
 import { withApplicationType } from '../utils/applicationType.js';
 import { env } from '../config/env.js';
+import { jobOrderByForSort } from '../services/jobOrdering.js';
 
 export interface JobSuggestionItem {
   label: string;
@@ -662,46 +663,10 @@ export class JobRepositoryV1 {
       };
     }
 
-    // Determine sorting: Default is Authoritative Newest-First
-    // Order by sourcePublishedAt / postedAt (newest first, with jobs having verified publication timestamps first),
-    // falling back to firstDiscoveredAt, then createdAt and id for deterministic tie-breaking.
-    let orderBy: Prisma.JobOrderByWithRelationInput[] = [
-      { sourcePublishedAt: { sort: 'desc', nulls: 'last' } },
-      { firstDiscoveredAt: 'desc' },
-      { postedAt: { sort: 'desc', nulls: 'last' } },
-      { createdAt: 'desc' },
-      { id: 'desc' }
-    ];
-    if (params.sortBy === 'oldest') {
-      orderBy = [
-        { sourcePublishedAt: { sort: 'asc', nulls: 'last' } },
-        { firstDiscoveredAt: 'asc' },
-        { postedAt: { sort: 'asc', nulls: 'last' } },
-        { createdAt: 'asc' },
-        { id: 'asc' }
-      ];
-    } else if (params.sortBy === 'salary') {
-      orderBy = [
-        { salaryMax: { sort: 'desc', nulls: 'last' } },
-        { sourcePublishedAt: { sort: 'desc', nulls: 'last' } },
-        { firstDiscoveredAt: 'desc' },
-        { id: 'desc' }
-      ];
-    } else if (params.sortBy === 'company') {
-      orderBy = [
-        { company: { name: 'asc' } },
-        { sourcePublishedAt: { sort: 'desc', nulls: 'last' } },
-        { firstDiscoveredAt: 'desc' },
-        { id: 'desc' }
-      ];
-    } else if (params.sortBy === 'location') {
-      orderBy = [
-        { location: { sort: 'asc', nulls: 'last' } },
-        { sourcePublishedAt: { sort: 'desc', nulls: 'last' } },
-        { firstDiscoveredAt: 'desc' },
-        { id: 'desc' }
-      ];
-    }
+    // Latest posted job first, older at the back (postedAt desc, nulls
+    // last, createdAt desc tie-break). Explicit sort options keep working
+    // with latest-posted as tie-break. See services/jobOrdering.ts.
+    const orderBy = jobOrderByForSort(params.sortBy);
 
     const [total, rawItems] = await Promise.all([
       prisma.job.count({ where }),

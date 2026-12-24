@@ -4,6 +4,7 @@ import {
   AgentActionStatus,
   AgentActionType
 } from '@prisma/client';
+import { LATEST_JOBS_ORDER_BY } from '../../services/jobOrdering.js';
 
 export class AgentRepository {
   async findCandidateProfileByUserId(userId: string) {
@@ -141,7 +142,7 @@ export class AgentRepository {
       include: {
         company: { select: { name: true, logoUrl: true } }
       },
-      orderBy: { postedAt: 'desc' }
+      orderBy: LATEST_JOBS_ORDER_BY
     });
   }
 }
