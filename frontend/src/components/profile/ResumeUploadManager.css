@@ -1,25 +1,25 @@
 .resume-manager-card {
-  margin-bottom: 24px;
+  margin-bottom: 0;
 }
 
 .resume-manager-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .resume-manager-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.15rem;
+  gap: 6px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .resume-manager-subtitle {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -34,13 +34,13 @@
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: #dc2626;
   font-size: 0.875rem;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .resume-drop-zone {
   border: 2px dashed var(--border-primary);
   border-radius: var(--radius-lg);
-  padding: 32px 20px;
+  padding: 16px 12px;
   text-align: center;
   cursor: pointer;
   background: var(--bg-surface-soft);
@@ -57,7 +57,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .browse-link {
@@ -66,14 +66,14 @@
 }
 
 .resumes-list-section {
-  margin-top: 24px;
+  margin-top: 14px;
 }
 
 .resumes-list-heading {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .resumes-empty-note {
@@ -85,39 +85,51 @@
 .resumes-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .resume-item-card {
-  padding: 16px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
   background: var(--bg-surface);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .resume-item-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .resume-file-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 180px;
 }
+.resume-file-text { min-width: 0; flex: 1; }
 
 .resume-item-filename {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .resume-item-meta {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
 }
 
@@ -139,22 +151,30 @@
 
 .resume-item-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
   align-items: center;
+}
+.resume-item-actions > button {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .version-creation-box {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface-soft);
 }
 
 .version-creation-box input {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-primary);
@@ -189,7 +209,7 @@
 }
 
 .review-modal-header {
-  padding: 16px 24px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border-primary);
   display: flex;
   justify-content: space-between;
@@ -210,15 +230,14 @@
 }
 
 .review-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: none;
   color: var(--color-primary);
 }
 
 .review-modal-title {
-  font-size: 1.18rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -232,8 +251,8 @@
 .review-metrics-summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 24px;
+  gap: 6px;
+  padding: 8px 16px;
   background: var(--bg-surface-soft);
   border-bottom: 1px solid var(--border-primary);
   overflow-x: auto;
@@ -244,11 +263,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 4px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   border: 1px solid var(--border-primary);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out;
 }
 
@@ -287,11 +306,11 @@
 }
 
 .review-modal-body {
-  padding: 20px 24px;
+  padding: 12px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
 .review-warning-banner {
@@ -319,11 +338,10 @@
 }
 
 .review-section-title {
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-transform: none;
 }
 
 .form-grid-two {
@@ -357,8 +375,10 @@
   border: 1px solid var(--border-primary);
   background: var(--bg-surface-soft);
   color: var(--text-primary);
-  padding: 8px 12px;
-  font-size: 0.88rem;
+  padding: 7px 10px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
@@ -387,7 +407,7 @@
 }
 
 .review-entity-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
   background: var(--bg-surface-soft);
@@ -444,7 +464,7 @@
 
 /* Inline Edit Card Box */
 .review-card-edit-box {
-  padding: 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-primary);
   background: var(--bg-surface);
@@ -503,7 +523,7 @@
 
 /* Sticky Modal Footer */
 .review-modal-footer {
-  padding: 14px 24px;
+  padding: 10px 16px;
   border-top: 1px solid var(--border-primary);
   display: flex;
   justify-content: space-between;
@@ -528,8 +548,8 @@
 .wizard-nav-container {
   display: flex;
   overflow-x: auto;
-  gap: 6px;
-  padding: 8px 24px;
+  gap: 4px;
+  padding: 6px 12px;
   background: var(--bg-surface-soft);
   border-bottom: 1px solid var(--border-primary);
   scrollbar-width: thin;
@@ -596,9 +616,9 @@
 .final-review-summary-box {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   background: var(--bg-surface-soft);
-  padding: 16px;
+  padding: 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
 }
@@ -616,9 +636,8 @@
 }
 
 .final-review-label {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+  text-transform: none;
   color: var(--text-muted);
 }
 
@@ -669,3 +688,10 @@
   }
 }
 
+.project-description { white-space: pre-line; overflow-wrap: anywhere; }
+.review-bullets-list li { overflow-wrap: anywhere; white-space: pre-line; }
+@media (max-width: 580px) {
+  .resume-drop-zone { padding: 14px 10px; }
+  .resume-item-card { padding: 10px; }
+  .resume-item-actions > button { flex: 1 1 auto; justify-content: center; }
+}

@@ -86,7 +86,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       // Proactively trigger parse review
       await handleParse(uploaded.id);
     } catch (err: any) {
-      setError(err.message || 'Failed to upload resume file');
+      setError(err.message || 'Could not upload this resume. Try again.');
     } finally {
       setUploading(false);
     }
@@ -104,7 +104,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       // Automatically proceed to parse the fresh replacement
       await handleParse(currentTargetId);
     } catch (err: any) {
-      setError(err.message || 'Failed to upload replacement resume');
+      setError(err.message || 'Could not upload this resume. Try again.');
     } finally {
       setUploading(false);
     }
@@ -121,10 +121,10 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       await loadResumes();
     } catch (err: any) {
       if (err.code === 'RESUME_FILE_MISSING' || (err.message && err.message.toLowerCase().includes('storage file not found'))) {
-        setError('Resume file is unavailable. Please upload a replacement below to continue.');
+        setError('Resume file is missing. Upload it again below.');
         await loadResumes();
       } else {
-        setError(err.message || 'Failed to parse resume document');
+        setError(err.message || 'Could not read this resume. Try again.');
       }
     } finally {
       setParsingId(null);
@@ -139,14 +139,14 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
     if (parsed.projects && parsed.projects.length > 0) {
       const invalidProjects = parsed.projects.filter((p: any) => !p.name || p.name.trim().length === 0);
       if (invalidProjects.length > 0) {
-        setError('All projects must have a valid project name before saving.');
+        setError('Every project needs a name before saving.');
         return;
       }
     }
     if (parsed.education && parsed.education.length > 0) {
       const invalidEdu = parsed.education.filter((e: any) => !e.degree || !e.institution);
       if (invalidEdu.length > 0) {
-        setError('Education entries must have both degree and institution specified.');
+        setError('Education needs both degree and school/college name.');
         return;
       }
     }
@@ -162,7 +162,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       await loadResumes();
       if (onProfileUpdated) onProfileUpdated();
     } catch (err: any) {
-      setError(err.message || 'Failed to confirm and apply resume data');
+      setError(err.message || 'Could not save. Try again.');
     } finally {
       setLoading(false);
     }
@@ -171,40 +171,40 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
   const handleCreateVersion = async (resumeId: string) => {
     try {
       setLoading(true);
-      await apiClient.createResumeVersion(resumeId, versionTitle || 'Canonical Snapshot');
+      await apiClient.createResumeVersion(resumeId, versionTitle || 'Saved copy');
       setVersionTitle('');
       setCreatingVersionForId(null);
       await loadResumes();
     } catch (err: any) {
-      setError(err.message || 'Failed to create resume version snapshot');
+      setError(err.message || 'Could not save a copy. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleArchiveResume = async (resumeId: string) => {
-    if (!confirm('Are you sure you want to archive this resume? Historical versions will remain safe.')) return;
+    if (!confirm('Archive this resume? Saved copies stay safe.')) return;
     try {
       setLoading(true);
       await apiClient.deleteResume(resumeId, false);
       await loadResumes();
       if (onProfileUpdated) onProfileUpdated();
     } catch (err: any) {
-      setError(err.message || 'Failed to archive resume');
+      setError(err.message || 'Could not archive. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const handlePermanentDeleteResume = async (resumeId: string) => {
-    if (!confirm('Permanently delete this resume and its stored file? This action cannot be undone.')) return;
+    if (!confirm('Delete this resume and its file? This cannot be undone.')) return;
     try {
       setLoading(true);
       await apiClient.deleteResume(resumeId, true);
       await loadResumes();
       if (onProfileUpdated) onProfileUpdated();
     } catch (err: any) {
-      setError(err.message || 'Failed to permanently delete resume');
+      setError(err.message || 'Could not delete. Try again.');
     } finally {
       setLoading(false);
     }
@@ -217,7 +217,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       await loadResumes();
       if (onProfileUpdated) onProfileUpdated();
     } catch (err: any) {
-      setError(err.message || 'Failed to set Preferred Resume');
+      setError(err.message || 'Could not set main resume. Try again.');
     } finally {
       setLoading(false);
     }
@@ -339,10 +339,10 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       <div className="resume-manager-header">
         <div>
           <h3 className="resume-manager-title">
-            <UploadCloud size={20} /> Master Resume & Document Vault
+            <UploadCloud size={18} /> Resume
           </h3>
           <p className="resume-manager-subtitle">
-            Upload your existing PDF or DOCX resume. All extracted text is reviewed by you before becoming canonical truth.
+            Upload a PDF or DOCX. Check the details before saving.
           </p>
         </div>
       </div>
@@ -393,14 +393,14 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
         {uploading ? (
           <div className="drop-zone-content">
             <Loader2 size={32} className="animate-spin text-primary" />
-            <p className="font-semibold">Securing and uploading resume...</p>
-            <span className="text-xs text-muted">Checking file signature & magic numbers</span>
+            <p className="font-semibold">Uploading resume...</p>
+            <span className="text-xs text-muted">Please wait</span>
           </div>
         ) : (
           <div className="drop-zone-content">
-            <UploadCloud size={36} className="text-primary" />
+            <UploadCloud size={28} className="text-primary" />
             <p className="font-semibold">Drag & drop your resume here, or <span className="browse-link">browse</span></p>
-            <span className="text-xs text-muted">Supports PDF, DOCX (Max 10MB). Stored privately.</span>
+            <span className="text-xs text-muted">PDF or DOCX, max 10 MB.</span>
           </div>
         )}
       </div>
@@ -408,20 +408,20 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
       {/* Resumes List */}
       <div className="resumes-list-section">
         <h4 className="resumes-list-heading">
-          Uploaded Documents ({resumes.filter(r => r.status !== 'FILE_MISSING' && r.status !== 'STORAGE_FAILED').length} available
+          Your resumes ({resumes.filter(r => r.status !== 'FILE_MISSING' && r.status !== 'STORAGE_FAILED').length}
           {resumes.some(r => r.status === 'FILE_MISSING' || r.status === 'STORAGE_FAILED') ? `, ${resumes.filter(r => r.status === 'FILE_MISSING' || r.status === 'STORAGE_FAILED').length} needs re-upload` : ''})
         </h4>
         {resumes.length === 0 ? (
-          <p className="resumes-empty-note">No documents uploaded yet. Upload your PDF/DOCX resume above to parse your profile automatically.</p>
+          <p className="resumes-empty-note">No resume yet. Upload one above.</p>
         ) : (
           <div className="resumes-grid">
             {resumes.map(r => (
               <div key={r.id} className="resume-item-card">
                 <div className="resume-item-top">
                   <div className="resume-file-info">
-                    <FileText size={20} className="text-primary" />
-                    <div>
-                      <div className="resume-item-filename">{r.title || r.originalFileName || 'Resume Document'}</div>
+                    <FileText size={18} className="text-primary" style={{ flexShrink: 0 }} />
+                    <div className="resume-file-text">
+                      <div className="resume-item-filename" title={r.title || r.originalFileName || 'Resume'}>{r.title || r.originalFileName || 'Resume'}</div>
                       <div className="resume-item-meta">
                         {r.fileSize ? `${Math.round(r.fileSize / 1024)} KB` : ''} • Uploaded {new Date(r.uploadedAt).toLocaleDateString()}
                       </div>
@@ -430,7 +430,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {r.isMaster && (
                       <Badge variant="emerald" size="sm">
-                        ★ Preferred Resume
+                        ★ Main resume
                       </Badge>
                     )}
                     <Badge
@@ -445,7 +445,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                       }
                       size="sm"
                     >
-                      {r.status === 'FILE_MISSING' ? 'File unavailable' : r.status === 'STORAGE_FAILED' ? 'Storage failed' : r.status}
+                      {r.status === 'FILE_MISSING' ? 'File missing' : r.status === 'STORAGE_FAILED' ? 'Upload failed' : r.status === 'PARSED' ? 'Ready' : r.status === 'PARSE_REVIEW_REQUIRED' ? 'Check details' : r.status === 'UPLOADED' ? 'Uploaded' : r.status}
                     </Badge>
                   </div>
                 </div>
@@ -468,7 +468,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <AlertCircle size={16} className="text-red" />
-                      <span>Resume file unavailable. We still have your record, but the original file needs to be uploaded again.</span>
+                      <span>File missing. Please upload it again.</span>
                     </div>
                     <Button
                       size="sm"
@@ -479,7 +479,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                         replaceFileInputRef.current?.click();
                       }}
                     >
-                      Upload Replacement
+                      Upload again
                     </Button>
                   </div>
                 )}
@@ -487,7 +487,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                 {/* Resume Version Badges */}
                 {r.versions && r.versions.length > 0 && (
                   <div className="resume-versions-row">
-                    <span className="versions-label">Immutable Versions:</span>
+                    <span className="versions-label">Saved copies:</span>
                     {r.versions.map((v: any) => (
                       <Badge key={v.id} variant="neutral" size="sm">
                         v{v.versionNumber}: {v.title}
@@ -503,7 +503,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                       variant="outline"
                       onClick={() => handleSetPreferred(r.id)}
                     >
-                      Set as Preferred
+                      Make main resume
                     </Button>
                   )}
 
@@ -527,7 +527,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                         replaceFileInputRef.current?.click();
                       }}
                     >
-                      Upload Replacement
+                      Upload again
                     </Button>
                   ) : (
                     <Button
@@ -537,7 +537,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                       disabled={parsingId === r.id}
                       onClick={() => handleParse(r.id)}
                     >
-                      {r.status === 'PARSED' ? 'Re-review Parse' : 'Parse & Review'}
+                      {r.status === 'PARSED' ? 'Check parsed details' : 'Check details'}
                     </Button>
                   )}
 
@@ -547,7 +547,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     icon={<Plus size={14} />}
                     onClick={() => setCreatingVersionForId(r.id)}
                   >
-                    Snapshot
+                    Save a copy
                   </Button>
 
                   <Button
@@ -573,13 +573,13 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   <div className="version-creation-box">
                     <input
                       type="text"
-                      placeholder="Snapshot Title (e.g. Full Stack v1.0)"
+                      placeholder="Name for this copy (e.g. Full Stack v1)"
                       value={versionTitle}
                       onChange={e => setVersionTitle(e.target.value)}
                     />
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <Button size="sm" variant="primary" onClick={() => handleCreateVersion(r.id)}>
-                        Save Version
+                        Save copy
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setCreatingVersionForId(null)}>
                         Cancel
@@ -601,14 +601,14 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
             <div className="review-modal-header">
               <div className="review-header-title-wrap">
                 <div className="review-header-badge-row">
-                  <span className="review-tag">Candidate Verification Workspace</span>
+                  <span className="review-tag">Check your resume</span>
                   <Badge variant={reviewModalData.parsed.needsReview ? 'amber' : 'emerald'} size="sm">
-                    {reviewModalData.parsed.needsReview ? 'Review Required' : 'Verified'}
+                    {reviewModalData.parsed.needsReview ? 'Please check' : 'Checked'}
                   </Badge>
                 </div>
-                <h3 className="review-modal-title">Review Extracted Information</h3>
+                <h3 className="review-modal-title">Check resume details</h3>
                 <p className="review-modal-subtitle">
-                  Review and confirm the information Pilot Mama found in your resume before saving it to your Master Profile.
+                  Check these details, fix anything wrong, then save.
                 </p>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setReviewModalData(null)}>✕</Button>
@@ -617,13 +617,13 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
             {/* Compact 7-Section Wizard Navigator */}
             <div className="wizard-nav-container">
               {[
-                { id: 0, label: 'Personal Info', key: 'personal' },
+                { id: 0, label: 'Contact', key: 'personal' },
                 { id: 1, label: 'Summary', key: 'summary' },
                 { id: 2, label: `Experience (${reviewModalData.parsed.experience?.length || 0})`, key: 'experience' },
                 { id: 3, label: `Projects (${reviewModalData.parsed.projects?.length || 0})`, key: 'projects' },
                 { id: 4, label: `Education (${reviewModalData.parsed.education?.length || 0})`, key: 'education' },
                 { id: 5, label: `Skills (${reviewModalData.parsed.skills?.length || 0})`, key: 'skills' },
-                { id: 6, label: 'Final Review', key: 'review' }
+                { id: 6, label: 'Finish', key: 'review' }
               ].map(step => (
                 <button
                   key={step.id}
@@ -684,10 +684,10 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     ? 'metric-confidence-med'
                     : 'metric-confidence-low'
                 }`}
-                title="Quality & Completeness Score"
+                title="How well we could read this resume"
               >
                 <CheckCircle size={14} />
-                <span className="metric-chip-label">Confidence:</span>
+                <span className="metric-chip-label">Score:</span>
                 <span className="metric-chip-value font-bold">{reviewModalData.parsed.parseConfidence || 85}%</span>
               </div>
             </div>
@@ -696,7 +696,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
               {reviewModalData.parsed.needsReview && (
                 <div className="review-warning-banner">
                   <AlertCircle size={16} />
-                  <span>{reviewModalData.parsed.reviewReasons?.join(', ') || 'Please verify detected entries'}</span>
+                  <span>{reviewModalData.parsed.reviewReasons?.join(', ') || 'Please check these details'}</span>
                 </div>
               )}
 
@@ -704,18 +704,18 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
               {activeReviewStep === 0 && (
               <div className="review-section" id="section-personal">
                 <div className="review-section-header-row">
-                  <h4 className="review-section-title">Personal Information</h4>
+                  <h4 className="review-section-title">Contact details</h4>
                   {hasUserEdited['personal'] ? (
-                    <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                    <Badge variant="emerald" size="sm">✓ Checked</Badge>
                   ) : (!reviewModalData.parsed.personalInfo.fullName || !reviewModalData.parsed.personalInfo.location || !reviewModalData.parsed.personalInfo.email) ? (
-                    <Badge variant="amber" size="sm">⚠ Needs Review</Badge>
+                    <Badge variant="amber" size="sm">⚠ Please check</Badge>
                   ) : (
-                    <Badge variant="blue" size="sm">Detected</Badge>
+                    <Badge variant="blue" size="sm">Found</Badge>
                   )}
                 </div>
                 <div className="form-grid-two">
                   <div className="form-group">
-                    <label className="field-label">Candidate Full Name</label>
+                    <label className="field-label">Full name</label>
                     <input
                       type="text"
                       className="text-input"
@@ -733,7 +733,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     />
                   </div>
                   <div className="form-group">
-                    <label className="field-label">Email Address</label>
+                    <label className="field-label">Email</label>
                     <input
                       type="email"
                       className="text-input"
@@ -751,7 +751,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     />
                   </div>
                   <div className="form-group">
-                    <label className="field-label">Phone Number</label>
+                    <label className="field-label">Phone</label>
                     <input
                       type="tel"
                       className="text-input"
@@ -770,7 +770,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     />
                   </div>
                   <div className="form-group">
-                    <label className="field-label">Location / City</label>
+                    <label className="field-label">Location</label>
                     <LocationInput
                       placeholder="e.g. Chennai, Tamil Nadu, India"
                       inputClassName="text-input"
@@ -795,11 +795,11 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
               {activeReviewStep === 1 && (
               <div className="review-section" id="section-summary">
                 <div className="review-section-header-row">
-                  <h4 className="review-section-title">Professional Summary</h4>
+                  <h4 className="review-section-title">Summary</h4>
                   {hasUserEdited['summary'] ? (
-                    <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                    <Badge variant="emerald" size="sm">✓ Checked</Badge>
                   ) : reviewModalData.parsed.summary ? (
-                    <Badge variant="blue" size="sm">Detected</Badge>
+                    <Badge variant="blue" size="sm">Found</Badge>
                   ) : (
                     <Badge variant="neutral" size="sm">Optional</Badge>
                   )}
@@ -831,17 +831,17 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   </div>
                   <div className="flex-row items-center gap-2">
                     {hasUserEdited['experience'] ? (
-                      <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                      <Badge variant="emerald" size="sm">✓ Checked</Badge>
                     ) : (!reviewModalData.parsed.experience || reviewModalData.parsed.experience.length === 0) ? (
-                      <Badge variant="amber" size="sm">⚠ Review Required</Badge>
+                      <Badge variant="amber" size="sm">⚠ Please check</Badge>
                     ) : (
-                      <Badge variant="blue" size="sm">Detected</Badge>
+                      <Badge variant="blue" size="sm">Found</Badge>
                     )}
                     <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={() => {
                       setHasUserEdited(prev => ({ ...prev, experience: true }));
                       handleAddExperience();
                     }}>
-                      Add Experience
+                      Add job
                     </Button>
                   </div>
                 </div>
@@ -850,8 +850,8 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   <div className="review-empty-state">
                     <AlertCircle size={20} className="text-amber" />
                     <div>
-                      <p className="font-semibold text-sm">Experience detected — review required</p>
-                      <p className="text-xs text-muted">Click "+ Add Experience" to insert your professional role.</p>
+                      <p className="font-semibold text-sm">No job found in this resume</p>
+                      <p className="text-xs text-muted">Tap "Add job" to add one.</p>
                     </div>
                   </div>
                 ) : (
@@ -964,21 +964,21 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                             <div className="review-card-controls">
                               <button
                                 className="icon-btn"
-                                title="Expand Responsibilities"
+                                title="Show details"
                                 onClick={() => setExpandedExpIndex(isExpanded ? null : idx)}
                               >
                                 {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                               </button>
                               <button
                                 className="icon-btn"
-                                title="Edit Experience"
+                                title="Edit job"
                                 onClick={() => setEditingExpIndex(idx)}
                               >
                                 <Edit2 size={14} />
                               </button>
                               <button
                                 className="icon-btn text-red"
-                                title="Remove Experience"
+                                title="Remove job"
                                 onClick={() => {
                                   setHasUserEdited(prev => ({ ...prev, experience: true }));
                                   handleRemoveExperience(idx);
@@ -992,7 +992,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                           {/* Expandable Key Responsibilities */}
                           {isExpanded && exp.responsibilities && exp.responsibilities.length > 0 && (
                             <div className="review-card-details">
-                              <div className="text-xs font-bold uppercase tracking-wider mb-1 text-muted">Key Responsibilities</div>
+                              <div className="text-xs font-bold uppercase tracking-wider mb-1 text-muted">What you did</div>
                               <ul className="review-bullets-list">
                                 {exp.responsibilities.map((bullet: string, bIdx: number) => (
                                   <li key={bIdx} className="text-xs">{bullet}</li>
@@ -1020,9 +1020,9 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   </div>
                   <div className="flex-row items-center gap-2">
                     {hasUserEdited['projects'] ? (
-                      <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                      <Badge variant="emerald" size="sm">✓ Checked</Badge>
                     ) : (reviewModalData.parsed.projects?.length > 0) ? (
-                      <Badge variant="blue" size="sm">Detected</Badge>
+                      <Badge variant="blue" size="sm">Found</Badge>
                     ) : (
                       <Badge variant="neutral" size="sm">Optional</Badge>
                     )}
@@ -1060,7 +1060,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                             />
                           </div>
                           <div className="form-group mb-2">
-                            <label className="field-label">Description / Achievements</label>
+                            <label className="field-label">Description</label>
                             <textarea
                               rows={2}
                               className="textarea-input"
@@ -1096,7 +1096,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                         <div className="review-card-top-row">
                           <div>
                             <div className="font-bold text-sm">{proj.name}</div>
-                            <div className="text-xs text-muted">{proj.description}</div>
+                            <div className="text-xs text-muted project-description">{proj.description}</div>
                           </div>
                           <div className="review-card-controls">
                             <button
@@ -1137,11 +1137,11 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                   </div>
                   <div className="flex-row items-center gap-2">
                     {hasUserEdited['education'] ? (
-                      <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                      <Badge variant="emerald" size="sm">✓ Checked</Badge>
                     ) : (reviewModalData.parsed.education?.length > 0) ? (
-                      <Badge variant="blue" size="sm">Detected</Badge>
+                      <Badge variant="blue" size="sm">Found</Badge>
                     ) : (
-                      <Badge variant="amber" size="sm">⚠ Review Required</Badge>
+                      <Badge variant="amber" size="sm">⚠ Please check</Badge>
                     )}
                     <Button size="sm" variant="outline" icon={<Plus size={14} />} onClick={() => {
                       setHasUserEdited(prev => ({ ...prev, education: true }));
@@ -1255,11 +1255,11 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     </h4>
                   </div>
                   {hasUserEdited['skills'] ? (
-                    <Badge variant="emerald" size="sm">✓ Verified</Badge>
+                    <Badge variant="emerald" size="sm">✓ Checked</Badge>
                   ) : (reviewModalData.parsed.skills?.length > 0) ? (
-                    <Badge variant="blue" size="sm">Detected</Badge>
+                    <Badge variant="blue" size="sm">Found</Badge>
                   ) : (
-                    <Badge variant="amber" size="sm">⚠ Review Required</Badge>
+                    <Badge variant="amber" size="sm">⚠ Please check</Badge>
                   )}
                 </div>
 
@@ -1312,17 +1312,17 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                 <div className="review-section-header-row">
                   <div className="flex-row items-center gap-2">
                     <CheckCircle size={16} className="text-primary" />
-                    <h4 className="review-section-title">Final Verification & Summary</h4>
+                    <h4 className="review-section-title">Check and save</h4>
                   </div>
                   <Badge variant={reviewModalData.parsed.parseConfidence >= 80 ? 'emerald' : 'amber'} size="sm">
-                    {reviewModalData.parsed.parseConfidence || 85}% Quality Score
+                    {reviewModalData.parsed.parseConfidence || 85}% score
                   </Badge>
                 </div>
 
                 <div className="final-review-summary-box">
                   <div className="final-review-grid">
                     <div className="final-review-item">
-                      <span className="final-review-label">Candidate Name:</span>
+                      <span className="final-review-label">Name:</span>
                       <span className="final-review-val font-bold">{reviewModalData.parsed.personalInfo.fullName || 'Not specified'}</span>
                     </div>
                     <div className="final-review-item">
@@ -1338,26 +1338,26 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                       <span className="final-review-val">{reviewModalData.parsed.personalInfo.location || 'Not specified'}</span>
                     </div>
                     <div className="final-review-item">
-                      <span className="final-review-label">Experience Count:</span>
-                      <span className="final-review-val">{reviewModalData.parsed.experience?.length || 0} position(s)</span>
+                      <span className="final-review-label">Jobs:</span>
+                      <span className="final-review-val">{reviewModalData.parsed.experience?.length || 0} job(s)</span>
                     </div>
                     <div className="final-review-item">
-                      <span className="final-review-label">Projects Count:</span>
+                      <span className="final-review-label">Projects:</span>
                       <span className="final-review-val">{reviewModalData.parsed.projects?.length || 0} project(s)</span>
                     </div>
                     <div className="final-review-item">
-                      <span className="final-review-label">Education Count:</span>
-                      <span className="final-review-val">{reviewModalData.parsed.education?.length || 0} institution(s)</span>
+                      <span className="final-review-label">Education:</span>
+                      <span className="final-review-val">{reviewModalData.parsed.education?.length || 0} item(s)</span>
                     </div>
                     <div className="final-review-item">
-                      <span className="final-review-label">Skills Count:</span>
-                      <span className="final-review-val">{reviewModalData.parsed.skills?.length || 0} verified skill(s)</span>
+                      <span className="final-review-label">Skills:</span>
+                      <span className="final-review-val">{reviewModalData.parsed.skills?.length || 0} skill(s)</span>
                     </div>
                   </div>
 
                   {reviewModalData.parsed.reviewReasons && reviewModalData.parsed.reviewReasons.length > 0 && (
                     <div className="final-review-warnings">
-                      <div className="font-semibold text-xs text-amber mb-1">Extraction Warnings to Review:</div>
+                      <div className="font-semibold text-xs text-amber mb-1">Please check:</div>
                       <ul className="text-xs text-muted" style={{ paddingLeft: 16 }}>
                         {reviewModalData.parsed.reviewReasons.map((reason: string, rIdx: number) => (
                           <li key={rIdx}>{reason}</li>
@@ -1368,7 +1368,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
 
                   <div className="final-review-notice">
                     <p className="text-xs text-muted">
-                      Saving will update your canonical Master Profile. All future applications will draw from these verified credentials.
+                      Saving updates your profile with these details.
                     </p>
                   </div>
                 </div>
@@ -1380,7 +1380,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
             <div className="review-modal-footer">
               <div className="review-footer-status">
                 <span className="text-xs text-muted">
-                  Section {activeReviewStep + 1} of 7 • {reviewModalData.parsed.experience?.length || 0} exp, {reviewModalData.parsed.projects?.length || 0} proj, {reviewModalData.parsed.education?.length || 0} edu
+                  Step {activeReviewStep + 1} of 7 • {reviewModalData.parsed.experience?.length || 0} jobs, {reviewModalData.parsed.projects?.length || 0} projects, {reviewModalData.parsed.education?.length || 0} education
                 </span>
               </div>
               <div className="review-footer-buttons">
@@ -1390,7 +1390,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     size="sm"
                     onClick={() => setActiveReviewStep(prev => Math.max(0, prev - 1))}
                   >
-                    Previous Section
+                    Back
                   </Button>
                 )}
                 {activeReviewStep < 6 ? (
@@ -1399,7 +1399,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     size="sm"
                     onClick={() => setActiveReviewStep(prev => Math.min(6, prev + 1))}
                   >
-                    Next Section →
+                    Next →
                   </Button>
                 ) : (
                   <Button
@@ -1408,7 +1408,7 @@ export const ResumeUploadManager: React.FC<ResumeUploadManagerProps> = ({ onProf
                     loading={loading}
                     onClick={handleConfirmReview}
                   >
-                    Confirm & Save to Master Profile
+                    Save to my profile
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => setReviewModalData(null)}>
