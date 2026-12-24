@@ -55,6 +55,69 @@ export interface SyncOutcome {
   filteredOut?: number;
 }
 
+/**
+ * Source types produced by a universal-discovery ATS adapter. Their stored
+ * jobsEndpoint is NOT a plain fetchable job list: it needs the adapter's
+ * headers, pagination and payload unwrapping (Infosys gateway, Oracle
+ * requisitionList, Workday CXS, SuccessFactors RMK, ...). A sync that
+ * rebuilds DiscoveryResult from the stored config therefore has to re-run
+ * discovery instead of fetching jobsEndpoint directly — the naive fetch
+ * returned the 1-item Oracle `items` wrapper for EXL/DP World and, with the
+ * stale pre-fix mappingConfig stored at onboarding, skipped every one of
+ * Infosys' 1,003 jobs (no titleField -> mapRecord null -> skipped).
+ */
+export const ADAPTER_BACKED_SOURCE_TYPES = new Set([
+  'SPECIALIZED_ATS',
+  'ATS_JOB_BOARD',
+  'ORACLE_RECRUITING',
+  'WORKDAY',
+  'SAP_SUCCESSFACTORS',
+  'SMARTRECRUITERS',
+  'GREENHOUSE',
+  'LEVER',
+  'ASHBY',
+  'ICIMS'
+]);
+
+export function needsAdapterRediscovery(discovery: DiscoveryResult): boolean {
+  if (discovery.allDiscoveredJobs && discovery.allDiscoveredJobs.length > 0) return false;
+  return (
+    ADAPTER_BACKED_SOURCE_TYPES.has(discovery.detectedType) ||
+    (!!discovery.sourceType && ADAPTER_BACKED_SOURCE_TYPES.has(discovery.sourceType))
+  );
+}
+
+/**
+ * Folds a fresh adapter discovery into the stored-config DiscoveryResult
+ * used for sync. Jobs, completeness and the (possibly stale) mappingConfig
+ * are refreshed; company identity and detectedType stay as stored so a
+ * re-sync never creates a duplicate company under a new adapter name.
+ * Returns the discovered jobs, or [] when rediscovery found nothing.
+ */
+export function mergeRediscoveryIntoDiscovery(
+  discovery: DiscoveryResult,
+  universal: {
+    allDiscoveredJobs?: any[];
+    expectedJobCount?: number | null;
+    completeness?: CompletenessStatus;
+    mappingConfig?: DiscoveredFieldMapping;
+    jobsEndpoint?: string;
+  } | null | undefined
+): any[] {
+  if (!universal || !universal.allDiscoveredJobs || universal.allDiscoveredJobs.length === 0) {
+    return [];
+  }
+  discovery.expectedJobCount = universal.expectedJobCount;
+  discovery.completeness = universal.completeness;
+  if (universal.mappingConfig?.titleField) {
+    discovery.mappingConfig = universal.mappingConfig;
+  }
+  if (universal.jobsEndpoint) {
+    discovery.jobsEndpoint = universal.jobsEndpoint;
+  }
+  return universal.allDiscoveredJobs;
+}
+
 export interface FullOnboardResult {
   success: boolean;
   sourceConfigurationId: string;
@@ -274,21 +337,25 @@ export class JobSourceDiscoveryService {
     const outcome: SyncOutcome = { created: 0, updated: 0, skipped: 0, failed: 0, filteredOut: 0 };
 
     let rawRecords: any[] = [];
+    let rediscoveredViaAdapter = false;
     if (discovery.allDiscoveredJobs && discovery.allDiscoveredJobs.length > 0) {
       // Use jobs discovered through universal orchestrator / adapters (e.g. RippleHire, Workday, etc.)
       rawRecords = discovery.allDiscoveredJobs;
-    } else if (discovery.detectedType === 'SPECIALIZED_ATS' || discovery.sourceType === 'SPECIALIZED_ATS') {
-      try {
-        const universalRes = await UniversalDiscoveryOrchestrator.discover(discovery.sourceUrl);
-        if (universalRes && universalRes.allDiscoveredJobs && universalRes.allDiscoveredJobs.length > 0) {
-          rawRecords = universalRes.allDiscoveredJobs;
-          discovery.expectedJobCount = universalRes.expectedJobCount;
-          discovery.completeness = universalRes.completeness;
-        }
-      } catch (atsErr: any) {
-        logger.warn(`[JobSourceDiscoveryService] Universal orchestrator for SPECIALIZED_ATS warning: ${atsErr.message}`);
-      }
     } else {
+      if (needsAdapterRediscovery(discovery)) {
+        // Stored-config sync (manual/scheduler) has no adapter jobs and
+        // possibly a stale mappingConfig. Re-run the adapter discovery
+        // that onboarded this source; fetching jobsEndpoint directly
+        // cannot reproduce its pagination/headers/payload shape.
+        try {
+          const universalRes = await UniversalDiscoveryOrchestrator.discover(discovery.sourceUrl);
+          rawRecords = mergeRediscoveryIntoDiscovery(discovery, universalRes);
+          rediscoveredViaAdapter = rawRecords.length > 0;
+        } catch (atsErr: any) {
+          logger.warn(`[JobSourceDiscoveryService] Adapter rediscovery for ${discovery.detectedType} warning: ${atsErr.message}`);
+        }
+      }
+      if (rawRecords.length === 0) {
       // 1. Fetch live jobs payload with pagination support
       let endpointToFetch = discovery.jobsEndpoint;
       try {
@@ -401,6 +468,7 @@ export class JobSourceDiscoveryService {
             logger.warn(`[JobSourceDiscoveryService] Failed to parse endpoint response safely: ${jsonResult.error}`);
           }
         }
+      }
       }
     }
 
@@ -629,6 +697,15 @@ export class JobSourceDiscoveryService {
       data: {
         companyId: company.id,
         companySourceId: companySource.id,
+        // Heal stale stored mapping/endpoint (e.g. Infosys onboarded
+        // before its adapter declared a mappingConfig) so the config
+        // reflects what the adapter actually uses.
+        ...(rediscoveredViaAdapter
+          ? {
+              mappingConfig: discovery.mappingConfig as any,
+              jobsEndpoint: discovery.jobsEndpoint
+            }
+          : {}),
         healthStatus: isPartial ? SourceHealth.DEGRADED : SourceHealth.HEALTHY,
         lastSyncAt: new Date(),
         lastSuccessfulSyncAt: new Date(),

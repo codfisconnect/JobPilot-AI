@@ -65,6 +65,17 @@ export class FieldMapperService {
       return { jobs: [], rootPath: '' };
     }
 
+    // Oracle Recruiting CE: { items: [{ TotalJobsCount, requisitionList: [...] }] }
+    // The jobs live inside the single search-result wrapper; returning
+    // `items` itself yields 1 bogus record (EXL/DP World sync bug).
+    if (
+      Array.isArray(jsonPayload.items) &&
+      jsonPayload.items[0] &&
+      Array.isArray(jsonPayload.items[0].requisitionList)
+    ) {
+      return { jobs: jsonPayload.items[0].requisitionList, rootPath: 'items[0].requisitionList' };
+    }
+
     const priorityWrapperKeys = ['data', 'jobs', 'results', 'jobList', 'openings', 'items', 'postings', 'vacancies', 'docs', 'content', 'records', 'opportunities', 'jobPostings'];
 
     for (const key of priorityWrapperKeys) {
