@@ -209,18 +209,105 @@ a {
 }
 
 .spinning,
-.spin {
+.spin,
+.animate-spin {
   animation: spin 1s linear infinite;
   display: inline-block;
+  flex-shrink: 0;
 }
 
-/* Reduced Motion Preference */
+/* Border spinner (plain div, no icon needed) */
+.spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+  border: 3px solid var(--border-subtle, #e7e5e4);
+  border-top-color: var(--accent-primary, #4f46e5);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Loading row/block: rotating spinner + simple text */
+.loading-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loading-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* Skeleton shimmer: moving light band so loading is visible */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-line,
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f0efed 25%, #e2e0dc 50%, #f0efed 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+.skeleton-line.sm {
+  height: 12px;
+  width: 45%;
+  margin-bottom: 10px;
+}
+
+.skeleton-line.lg {
+  height: 22px;
+  width: 30%;
+}
+
+/* Reduced Motion Preference: no rotation, but loading must still
+   visibly pulse so users can tell the page is working. */
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .spinning,
+  .spin,
+  .animate-spin,
+  .spinner,
+  .btn-spinner,
+  .apply-progress-spinner,
+  .welcome-spinner,
+  .spin-icon,
+  .pilot-loader-dot {
+    animation: loading-pulse 1.2s ease-in-out infinite !important;
+  }
+
+  .skeleton-line,
+  .skeleton-shimmer {
+    animation: loading-pulse 1.6s ease-in-out infinite !important;
   }
 }
 

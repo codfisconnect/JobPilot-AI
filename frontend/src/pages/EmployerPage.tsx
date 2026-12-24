@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import './EmployerPage.css';
 import { LocationInput } from '../components/common/LocationInput';
+import { Spinner } from '../components/common/Spinner';
 
 interface EmployerPageProps {
   onNavigate?: (tab: string, id?: string) => void;
@@ -374,10 +375,7 @@ export const EmployerPage: React.FC<EmployerPageProps> = ({ activeSection, onSel
 
       <div className="employer-page">
         <div style={{ textAlign: 'center', padding: '4rem' }}>
-          <div className="spinner" />
-          <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>
-            Loading employer workspace...
-          </p>
+          <Spinner size={32} label="Loading your workspace..." />
         </div>
       </div>
     );

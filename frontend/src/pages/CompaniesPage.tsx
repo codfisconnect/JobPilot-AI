@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Building2, Search, MapPin, Briefcase, ExternalLink, ArrowLeft, AlertCircle } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { normalizeApiError } from '../utils/errorUtils';
+import { Spinner } from '../components/common/Spinner';
 import './CompaniesPage.css';
 
 interface CompanyItem {
@@ -120,7 +121,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({ onNavigate, initia
         {selected.description && <p className="companies-description">{selected.description}</p>}
         <h2 className="companies-section-title">Open roles</h2>
         {jobsLoading ? (
-          <p className="companies-empty">Loading jobs…</p>
+          <p className="companies-empty"><Spinner label="Loading jobs..." /></p>
         ) : companyJobs.length === 0 ? (
           <p className="companies-empty">No candidate-visible jobs right now.</p>
         ) : (
@@ -179,7 +180,7 @@ export const CompaniesPage: React.FC<CompaniesPageProps> = ({ onNavigate, initia
       )}
 
       {loading ? (
-        <p className="companies-empty">Loading companies…</p>
+        <p className="companies-empty"><Spinner label="Loading companies..." /></p>
       ) : companies.length === 0 ? (
         <p className="companies-empty">No companies match your search.</p>
       ) : (

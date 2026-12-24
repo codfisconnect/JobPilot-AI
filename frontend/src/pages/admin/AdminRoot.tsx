@@ -1,6 +1,7 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AdminLayout } from '../../layouts/AdminLayout';
+import { Spinner } from '../../components/common/Spinner';
 const AdminDashboardOverview = lazy(() => import('./AdminDashboardOverview').then(m => ({ default: m.AdminDashboardOverview })));
 const AdminCandidates = lazy(() => import('./AdminCandidates').then(m => ({ default: m.AdminCandidates })));
 const AdminJobs = lazy(() => import('./AdminJobs').then(m => ({ default: m.AdminJobs })));
@@ -86,7 +87,7 @@ export const AdminRoot: React.FC<AdminRootProps> = ({ onExitAdmin, initialSectio
       onSelectSection={section => navigateToSection(section)}
       onExitAdmin={onExitAdmin}
     >
-      <Suspense fallback={<p style={{ color: 'var(--text-secondary)', padding: '24px' }}>Loading section…</p>}>
+      <Suspense fallback={<div className="loading-block"><Spinner size={28} label="Loading..." /></div>}>
       {activeSection === 'dashboard' && (
         <AdminDashboardOverview onNavigateSection={sec => navigateToSection(sec)} />
       )}
