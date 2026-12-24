@@ -27,11 +27,16 @@ const envSchema = z.object({
   OTP_RATE_LIMIT_MAX: z.string().optional().default('10').transform(v => parseInt(v, 10) || 10),
   // Days an ingested job may be missing from its source before expiry.
   JOB_EXPIRY_GRACE_DAYS: z.string().optional().default('14').transform(v => Math.min(90, Math.max(1, parseInt(v, 10) || 14))),
-  // Career-link ingestion location filter. 'chennai' (default) keeps only
-  // Chennai / Tamil Nadu / Remote-India jobs so national/global career
-  // boards do not flood the site; 'off' ingests every location. A source
-  // can override via discoveryMetadata.locationFilter.
-  INGESTION_LOCATION_FILTER: z.string().optional().default('chennai').transform(v => (v.trim().toLowerCase() === 'off' ? 'off' : 'chennai')),
+  // Career-link ingestion location filter. 'india' keeps every job
+  // located in India (all states/cities, generic India, Remote-India)
+  // and drops outside-India; 'chennai' (default) keeps only Chennai /
+  // Tamil Nadu / Remote-India; 'off' ingests every location. Env mode
+  // wins over the baked-in discoveryMetadata.locationFilter; a source
+  // overrides only with locationFilterOverride: true in its metadata.
+  INGESTION_LOCATION_FILTER: z.string().optional().default('chennai').transform(v => {
+    const mode = v.trim().toLowerCase();
+    return mode === 'off' || mode === 'india' ? mode : 'chennai';
+  }),
   // Sources created before this instant pre-date the Chennai filter and are
   // grandfathered (filter OFF): their existing world jobs must not be
   // deleted/aged out for being non-Chennai (Salman, 24 Dec 2026). Sources

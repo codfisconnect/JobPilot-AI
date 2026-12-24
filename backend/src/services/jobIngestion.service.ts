@@ -88,7 +88,7 @@ export class JobIngestionService {
           // 3. Normalize incoming job
           const normalized = JobNormalizationService.normalize(raw);
 
-          // 3b. Chennai-focus location filter (see LocationFilterService)
+          // 3b. Ingestion location filter, env mode (see LocationFilterService)
           if (!LocationFilterService.evaluate(normalized).keep) {
             metrics.jobsFilteredOut++;
             continue;

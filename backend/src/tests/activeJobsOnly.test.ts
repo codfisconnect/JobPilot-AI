@@ -52,10 +52,31 @@ describe('Active-jobs-only: grandfathered world sources', () => {
   it('explicit off override on a new source is honoured', () => {
     const r = LocationFilterService.resolveModeForSource({
       override: 'off',
+      overrideExplicit: true,
       sourceCreatedAt: new Date('2026-12-25T00:00:00.000Z')
     });
     assert.strictEqual(r.mode, 'off');
     assert.strictEqual(r.grandfathered, false);
+  });
+
+  it('baked-in mode without explicit flag does not pin a new source (env wins)', () => {
+    // Sources connected under chennai have locationFilter:'chennai' baked
+    // in by sync; switching env to india must widen them on re-sync.
+    const r = LocationFilterService.resolveModeForSource({
+      override: 'chennai',
+      sourceCreatedAt: new Date('2026-12-24T14:00:00.000Z'),
+      globalMode: 'india'
+    });
+    assert.strictEqual(r.mode, 'india');
+    assert.strictEqual(r.grandfathered, false);
+    assert.strictEqual(
+      LocationFilterService.evaluate({ location: 'Pune, Maharashtra, India' }, r.mode).keep,
+      true
+    );
+    assert.strictEqual(
+      LocationFilterService.evaluate({ location: 'Pittsburgh, PA, United States' }, r.mode).keep,
+      false
+    );
   });
 });
 

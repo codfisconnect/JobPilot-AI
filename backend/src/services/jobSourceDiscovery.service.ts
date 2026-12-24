@@ -437,9 +437,13 @@ export class JobSourceDiscoveryService {
     const seenJobIds: string[] = [];
 
     // Ingestion location filter: grandfathered pre-filter sources are OFF
-    // (existing world jobs let be); newer sources use per-source override
-    // in discoveryMetadata.locationFilter, else global env (chennai).
+    // (existing world jobs let be). For newer sources the env mode wins
+    // over the baked-in discoveryMetadata.locationFilter (written back by
+    // every sync), so switching INGESTION_LOCATION_FILTER chennai->india
+    // widens already-connected sources on re-sync. A per-source mode
+    // applies only when deliberately set with locationFilterOverride.
     let sourceLocationFilterOverride: unknown;
+    let sourceLocationFilterOverrideExplicit = false;
     let sourceCreatedAt: Date | null = null;
     let existingDiscoveryMetadata: Record<string, unknown> = {};
     try {
@@ -449,11 +453,14 @@ export class JobSourceDiscoveryService {
       });
       existingDiscoveryMetadata = (existingConfig?.discoveryMetadata as any) || {};
       sourceLocationFilterOverride = existingDiscoveryMetadata.locationFilter;
+      sourceLocationFilterOverrideExplicit =
+        existingDiscoveryMetadata.locationFilterOverride === true;
       sourceCreatedAt = existingConfig?.createdAt ?? null;
     } catch { /* fall back to global mode */ }
     const { mode: locationFilterMode, grandfathered: locationFilterGrandfathered } =
       LocationFilterService.resolveModeForSource({
         override: sourceLocationFilterOverride,
+        overrideExplicit: sourceLocationFilterOverrideExplicit,
         sourceCreatedAt
       });
     // Inventory before this sync, for reconciliation sanity checks.
@@ -558,10 +565,12 @@ export class JobSourceDiscoveryService {
 
         const normalized = JobNormalizationService.normalize(mapped);
 
-        // Chennai-focus location filter (new sources only; grandfathered
-        // sources resolve to 'off' above): drop non-Chennai/TN/Remote-India
-        // jobs before they are stored. Filtered jobs are not in seenJobIds,
-        // so previously ingested copies expire via source reconciliation.
+        // Location filter (new sources only; grandfathered sources
+        // resolve to 'off' above): drop out-of-scope jobs before they are
+        // stored. Filtered jobs are not in seenJobIds, so previously
+        // ingested copies expire via source reconciliation. Widening
+        // chennai->india keeps every previously kept job (subset), so a
+        // re-sync after the switch cannot expire Chennai jobs.
         const locationDecision = LocationFilterService.evaluate(normalized, locationFilterMode);
         if (!locationDecision.keep) {
           outcome.filteredOut = (outcome.filteredOut || 0) + 1;
@@ -640,6 +649,9 @@ export class JobSourceDiscoveryService {
           atsType: discovery.atsType ?? null,
           strategy: discovery.strategy ?? null,
           locationFilter: locationFilterMode,
+          // Preserve a deliberate per-source override; the baked
+          // locationFilter value alone never pins the mode (env wins).
+          locationFilterOverride: sourceLocationFilterOverrideExplicit,
           locationFilterGrandfathered,
           filteredOutByLocation: outcome.filteredOut || 0,
           reconciliation: reconciliation.reason,
@@ -689,6 +701,9 @@ export class JobSourceDiscoveryService {
             sourceType: discovery.detectedType,
             mappingConfig: discovery.mappingConfig as any,
             discoveryMetadata: {
+              // Keep prior metadata (incl. a deliberate
+              // locationFilterOverride) across re-discovery.
+              ...((config.discoveryMetadata as any) || {}),
               discoveredAt: new Date().toISOString(),
               jobCount: discovery.jobCount,
               expectedJobCount: discovery.expectedJobCount ?? null,
