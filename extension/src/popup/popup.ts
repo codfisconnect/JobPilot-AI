@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const pageTitleEl = document.getElementById('page-title')!;
   const pageUrlEl = document.getElementById('page-url')!;
   const btnAnalyze = document.getElementById('btn-analyze') as HTMLButtonElement;
+  const btnFill = document.getElementById('btn-fill') as HTMLButtonElement | null;
   const statusDisplay = document.getElementById('status-display')!;
   const tokenInput = document.getElementById('access-token') as HTMLInputElement | null;
 
@@ -101,6 +102,48 @@ document.addEventListener('DOMContentLoaded', async () => {
       showError(err?.message || 'Something went wrong. Try the Paste JD fallback in Pilot Mama.');
       btnAnalyze.disabled = false;
       btnAnalyze.textContent = 'Try Again';
+    }
+  });
+
+  btnFill?.addEventListener('click', async () => {
+    btnFill.disabled = true;
+    btnFill.textContent = 'Getting your details...';
+    statusDisplay.innerHTML = '';
+    try {
+      if (!tab?.id) throw new Error('No active tab identified');
+      let token = stored.pilotMamaAccessToken as string | undefined;
+      const typed = tokenInput?.value.trim();
+      if (typed && !typed.startsWith('•')) {
+        token = typed;
+        await chrome.storage.local.set({ pilotMamaAccessToken: token });
+      }
+      if (!token) {
+        throw new Error('Create a fresh extension token at pilotmama.in (Settings → Privacy → Browser Extension), then paste it above.');
+      }
+      const apiBase = ((stored.pilotMamaApiBase as string) || DEFAULT_API_BASE).replace(/\/$/, '');
+      const res = await fetch(`${apiBase}/v1/candidates/me/apply-packet`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        if (res.status === 401 || res.status === 403) {
+          await chrome.storage.local.remove('pilotMamaAccessToken');
+          throw new Error('Token expired or old token without fill permission. Create a fresh token at pilotmama.in (Settings → Privacy) and paste it above.');
+        }
+        throw new Error(result.error?.message || result.error || `Pilot Mama API error (${res.status})`);
+      }
+      // One-time packet in session storage; content script clears it after use.
+      await chrome.storage.session.set({
+        pilotMamaApplyPacket: { packet: result.data, apiBase: `${apiBase}/v1`, token, savedAt: Date.now() }
+      });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+      statusDisplay.innerHTML = '<div class="status-msg">✓ Details filled on the page. Please check and submit yourself.</div>';
+      btnFill.textContent = 'Fill again';
+    } catch (err: any) {
+      showError(err?.message || 'Something went wrong. Please fill manually.');
+      btnFill.textContent = 'Try Again';
+    } finally {
+      btnFill.disabled = false;
     }
   });
 });

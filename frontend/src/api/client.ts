@@ -867,6 +867,29 @@ export class ApiClient {
     });
   }
 
+  /** Assisted apply: candidate's own details packet for company forms. */
+  async getApplyPacket(): Promise<any> {
+    return this.request<any>('/candidates/me/apply-packet');
+  }
+
+  /** Download own resume file (mobile fallback before company page). */
+  async downloadResumeFile(resumeId: string, fileName: string): Promise<void> {
+    const headers = new Headers();
+    if (this.accessToken) headers.set('Authorization', `Bearer ${this.accessToken}`);
+    const res = await fetch(`${API_V1_BASE}/resumes/${resumeId}/download`, {
+      headers,
+      credentials: 'include'
+    });
+    if (!res.ok) throw new Error('Could not download resume');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'resume.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   // P1 three-flows
   async trackExternal(data: { jobId: string; action: 'VIEWED' | 'CLICKED_LINK' | 'CONFIRMED_APPLIED' | 'APPLY_LATER' | 'REQUEST_EMAIL'; resumeVersionId?: string }): Promise<any> {
     return this.request<any>('/applications/track-external', {

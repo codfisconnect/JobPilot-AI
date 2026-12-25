@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Chrome Extension for JobPilot AI",
   "scripts": {
-    "build": "tsc && vite build && node copy-manifest.cjs"
+    "build": "tsc && vite build && node copy-manifest.cjs",
+    "test": "tsc src/apply/fieldMapping.ts src/apply/fieldMapping.test.ts --module nodenext --target es2022 --outDir /tmp/pm-ext-test && node --test /tmp/pm-ext-test/fieldMapping.test.js"
   },
   "dependencies": {},
   "devDependencies": {

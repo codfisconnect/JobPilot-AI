@@ -1,10 +1,14 @@
 import { Router } from 'express';
-import { authenticateJwt } from '../../middleware/auth.middleware.js';
+import { authenticateJwt, authenticateJwtOrScope } from '../../middleware/auth.middleware.js';
+import { EXTENSION_APPLY_SCOPE } from '../../utils/jwt.js';
 import { CandidateProfileController } from '../../controllers/v1/candidateProfile.controller.js';
 
 export const candidateRouter = Router();
 
-// All candidate routes strictly require JWT authentication
+// Assisted-apply packet: web session OR scoped extension token (own data only).
+candidateRouter.get('/me/apply-packet', authenticateJwtOrScope(EXTENSION_APPLY_SCOPE), CandidateProfileController.getApplyPacket);
+
+// All other candidate routes strictly require JWT authentication
 candidateRouter.use(authenticateJwt);
 
 // Candidate Profile: /api/v1/candidates/me

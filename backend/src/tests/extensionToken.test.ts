@@ -8,7 +8,9 @@ import {
   signAccessToken,
   signExtensionToken,
   verifyAccessToken,
-  EXTENSION_TOKEN_SCOPE
+  EXTENSION_TOKEN_SCOPE,
+  EXTENSION_APPLY_SCOPE,
+  EXTENSION_TOKEN_SCOPES
 } from '../utils/jwt.js';
 import { authenticateJwt, authenticateJwtOrScope } from '../middleware/auth.middleware.js';
 
@@ -30,10 +32,10 @@ function runMiddleware(mw: any, token?: string) {
 }
 
 describe('P3: extension scoped token', () => {
-  it('signs a 7-day token carrying only the parse scope', () => {
+  it('signs a 7-day token carrying parse + apply-packet scopes', () => {
     const token = signExtensionToken(user);
     const payload: any = verifyAccessToken(token);
-    assert.strictEqual(payload.scope, EXTENSION_TOKEN_SCOPE);
+    assert.strictEqual(payload.scope, EXTENSION_TOKEN_SCOPES.join(' '));
     assert.strictEqual(payload.typ, 'extension');
     assert.strictEqual(payload.userId, user.userId);
     assert.strictEqual(payload.exp - payload.iat, 7 * 24 * 60 * 60);
@@ -56,6 +58,10 @@ describe('P3: extension scoped token', () => {
       { algorithm: 'HS256', expiresIn: '1h', issuer: 'pilot-mama-auth' }
     );
     assert.ok(runMiddleware(mw, wrongScope).nextErr);
+    // Same token also accepted for the assisted-apply packet scope.
+    const applyMw = authenticateJwtOrScope(EXTENSION_APPLY_SCOPE);
+    assert.strictEqual(runMiddleware(applyMw, signExtensionToken(user)).nextErr, null);
+    assert.ok(runMiddleware(applyMw, wrongScope).nextErr);
   });
 
   it('expired extension token is rejected', () => {
@@ -76,11 +82,11 @@ describe('P3: extension scoped token', () => {
       .set('Authorization', `Bearer ${session}`)
       .send({});
     assert.strictEqual(res.status, 201);
-    assert.strictEqual(res.body.data.scope, EXTENSION_TOKEN_SCOPE);
+    assert.strictEqual(res.body.data.scope, EXTENSION_TOKEN_SCOPES.join(' '));
     assert.strictEqual(res.body.data.tokenType, 'extension');
     assert.ok(res.body.data.expiresAt);
     const payload: any = verifyAccessToken(res.body.data.token);
-    assert.strictEqual(payload.scope, EXTENSION_TOKEN_SCOPE);
+    assert.strictEqual(payload.scope, EXTENSION_TOKEN_SCOPES.join(' '));
 
     // Unauthenticated cannot mint.
     const anon = await request(app).post('/api/v1/auth/extension-token').send({});

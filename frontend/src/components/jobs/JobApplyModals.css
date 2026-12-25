@@ -432,3 +432,14 @@
   margin-top: 1.5rem;
 }
 
+
+/* Assisted apply checklist */
+.apply-checklist { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.75rem; }
+.apply-checklist li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+.apply-checklist li.ready { color: var(--text-primary); }
+.apply-checklist li.ready svg { color: #15803d; flex-shrink: 0; }
+.apply-checklist li.missing { color: var(--text-muted); }
+.apply-checklist li.missing svg { color: #d97706; flex-shrink: 0; }
+.apply-copy-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.apply-copy-btn { min-height: 36px; padding: 0.4rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-primary); background: var(--bg-surface); color: var(--text-primary); font-size: 0.8rem; cursor: pointer; }
+.apply-mobile-note { font-size: 0.8rem; }

@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { authService } from '../../services/auth.service.js';
 import { env } from '../../config/env.js';
 import { OtpPurpose } from '@prisma/client';
-import { signExtensionToken, EXTENSION_TOKEN_SCOPE } from '../../utils/jwt.js';
+import { signExtensionToken, EXTENSION_TOKEN_SCOPES } from '../../utils/jwt.js';
 
 const REFRESH_COOKIE_NAME = 'pm_refresh_token';
 
@@ -256,7 +256,7 @@ export class AuthController {
         data: {
           token,
           tokenType: 'extension',
-          scope: EXTENSION_TOKEN_SCOPE,
+          scope: EXTENSION_TOKEN_SCOPES.join(' '),
           expiresInSeconds,
           expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString()
         },

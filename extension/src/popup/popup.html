@@ -104,7 +104,7 @@
     <div class="logo-badge"><img src="icons/icon-48.png" alt="Pilot Mama" width="28" height="28" /></div>
     <div>
       <div class="title">Pilot Mama Assistant</div>
-      <div class="subtitle">Analyze Live Opportunity</div>
+      <div class="subtitle">Save jobs · Fill applications</div>
     </div>
   </div>
 
@@ -119,10 +119,15 @@
     <span class="field-label">Pilot Mama extension token</span>
     <input id="access-token" type="password" autocomplete="off" placeholder="Paste token from pilotmama.in Settings → Privacy"
       style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f8fafc;padding:8px;font-size:12px;" />
-    <div class="subtitle" style="margin-top:6px;">Scoped token (7 days, save-jobs only) from Settings → Privacy on pilotmama.in. Stored only in this browser; extraction runs only when you click below.</div>
+    <div class="subtitle" style="margin-top:6px;">Scoped token (7 days, save jobs + fill your details only) from Settings → Privacy on pilotmama.in. Stored only in this browser; extraction runs only when you click below.</div>
   </div>
 
-  <button class="btn-primary" id="btn-analyze">
+  <button class="btn-primary" id="btn-fill" style="margin-bottom:8px;">
+    Fill this application
+  </button>
+  <div class="subtitle" style="margin-bottom:10px;text-align:center;">Fills your details on this page. You check and submit yourself.</div>
+
+  <button class="btn-primary" id="btn-analyze" style="background:#334155;">
     Save to Pilot Mama
   </button>
 

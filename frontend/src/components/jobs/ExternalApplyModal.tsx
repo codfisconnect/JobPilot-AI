@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { apiClient } from '../../api/client';
@@ -9,13 +9,10 @@ import {
   Mail,
   CheckCircle2,
   AlertTriangle,
-  Building,
-  Heart,
   Clock,
-  ArrowRight,
-  ShieldAlert,
   Loader2
 } from 'lucide-react';
+import { ApplyPacket, buildChecklist, copyFields, copyText } from '../../utils/applyPacket';
 import './JobApplyModals.css';
 
 interface ExternalApplyModalProps {
@@ -38,6 +35,19 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
   const [emailSent, setEmailSent] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedStatus, setConfirmedStatus] = useState<string>('');
+  const [packet, setPacket] = useState<ApplyPacket | null>(null);
+  const [packetLoading, setPacketLoading] = useState(false);
+  const [copiedLabel, setCopiedLabel] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep('redirect');
+    setPacketLoading(true);
+    apiClient.getApplyPacket()
+      .then((data: any) => setPacket(data as ApplyPacket))
+      .catch(() => setPacket(null))
+      .finally(() => setPacketLoading(false));
+  }, [isOpen, job?.id]);
 
   if (!isOpen || !job) return null;
 
@@ -104,7 +114,7 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="External Application Redirection" maxWidth="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Apply on company site" maxWidth="md">
       <div className="external-apply-container">
         {step === 'redirect' && (
           <div className="ext-step-redirect">
@@ -114,19 +124,57 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
               </div>
             </div>
 
-            <h3 className="ext-main-title">You will be taken to the company's website</h3>
+            <h3 className="ext-main-title">Your details are ready</h3>
 
             <p className="ext-main-desc">
-              You are applying for <strong>{job.title || job.role}</strong> directly on{' '}
-              <strong>{companyName}</strong>'s official career portal.
+              Applying for <strong>{job.title || job.role}</strong> at{' '}
+              <strong>{companyName}</strong>. Company page will open. On computer,
+              Pilot Mama extension can fill your details. Please check and submit yourself.
             </p>
 
-            <div className="ext-disclaimer-box">
-              <ShieldAlert size={18} className="disclaimer-icon" />
-              <div className="disclaimer-text">
-                Please note that Pilot Mama is an aggregator and is not responsible for the information you share on the employer's external platform.
-              </div>
-            </div>
+            {packetLoading ? (
+              <p className="ext-main-desc"><Loader2 size={16} className="animate-spin" /> Getting your details...</p>
+            ) : packet ? (
+              <>
+                <ul className="apply-checklist">
+                  {buildChecklist(packet).map(item => (
+                    <li key={item.label} className={item.ready ? 'ready' : 'missing'}>
+                      {item.ready ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                      <span>{item.label}{item.ready ? ' ready' : ' missing'}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="apply-copy-row">
+                  {copyFields(packet).map(f => (
+                    <button
+                      key={f.label}
+                      type="button"
+                      className="apply-copy-btn"
+                      onClick={async () => {
+                        if (await copyText(f.value)) setCopiedLabel(f.label);
+                      }}
+                    >
+                      {copiedLabel === f.label ? 'Copied' : f.label}
+                    </button>
+                  ))}
+                  {packet.resume && (
+                    <button
+                      type="button"
+                      className="apply-copy-btn"
+                      onClick={() => apiClient.downloadResumeFile(packet.resume!.id, packet.resume!.fileName)
+                        .catch(() => showToast && showToast('Could not download resume'))}
+                    >
+                      Download resume
+                    </button>
+                  )}
+                </div>
+                <p className="ext-main-desc apply-mobile-note">
+                  On mobile: copy details above, download resume, then paste on company page.
+                </p>
+              </>
+            ) : (
+              <p className="ext-main-desc">Add your profile and resume in Pilot Mama for faster apply.</p>
+            )}
 
             <div className="ext-actions-row">
               <Button
@@ -144,7 +192,7 @@ export const ExternalApplyModal: React.FC<ExternalApplyModalProps> = ({
                 disabled={isSubmitting || !targetUrl}
                 icon={<ExternalLink size={16} />}
               >
-                Proceed to Company Website
+                Open company page
               </Button>
             </div>
           </div>

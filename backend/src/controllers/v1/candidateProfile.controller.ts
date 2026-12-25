@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { CandidateProfileService } from '../../services/candidateProfile.service.js';
+import { buildApplyPacket } from '../../services/applyPacket.service.js';
 
 export class CandidateProfileController {
   public static async getProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -7,6 +8,16 @@ export class CandidateProfileController {
       const userId = req.user!.userId;
       const profile = await CandidateProfileService.getProfile(userId);
       res.json({ success: true, data: profile });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /** GET /api/v1/candidates/me/apply-packet — own details for assisted apply. */
+  public static async getApplyPacket(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const profile = await CandidateProfileService.getProfile(req.user!.userId);
+      res.json({ success: true, data: buildApplyPacket(profile) });
     } catch (err) {
       next(err);
     }

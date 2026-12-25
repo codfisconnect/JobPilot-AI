@@ -8,11 +8,13 @@ export default defineConfig({
     rollupOptions: {
       input: {
         popup: resolve(__dirname, 'src/popup/popup.html'),
-        background: resolve(__dirname, 'src/background/background.ts')
+        background: resolve(__dirname, 'src/background/background.ts'),
+        content: resolve(__dirname, 'src/content/content.ts')
       },
       output: {
         entryFileNames: chunkInfo => {
           if (chunkInfo.name === 'background') return 'background.js';
+          if (chunkInfo.name === 'content') return 'content.js';
           return '[name].js';
         }
       }

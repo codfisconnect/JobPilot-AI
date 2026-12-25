@@ -38,8 +38,8 @@ export function authenticateJwt(req: Request, res: Response, next: NextFunction)
 }
 
 /**
- * Like authenticateJwt, but also accepts a scoped token carrying exactly
- * `scope`. Unscoped (full session) tokens keep working for backward
+ * Like authenticateJwt, but also accepts a scoped token carrying
+ * `scope` (scope claim may hold several space-separated scopes). Unscoped (full session) tokens keep working for backward
  * compatibility; a scoped token for any other scope is rejected.
  */
 export function authenticateJwtOrScope(scope: string) {
@@ -51,7 +51,7 @@ export function authenticateJwtOrScope(scope: string) {
     const token = authHeader.split(' ')[1];
     try {
       const payload = verifyAccessToken(token);
-      if (payload.scope && payload.scope !== scope) {
+      if (payload.scope && !payload.scope.split(' ').includes(scope)) {
         throw new ForbiddenError(`Token scope '${payload.scope}' is not accepted on this endpoint`);
       }
       req.user = payload;

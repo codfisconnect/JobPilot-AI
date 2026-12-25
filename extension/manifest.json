@@ -1,14 +1,20 @@
 {
   "manifest_version": 3,
-  "name": "Pilot Mama — Assistant",
-  "version": "1.1.0",
-  "description": "Save a job page you are viewing to your private Pilot Mama workspace for match analysis.",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "name": "Pilot Mama \u2014 Assistant",
+  "version": "1.2.0",
+  "description": "Save a job page to Pilot Mama and fill application forms with your own details. You review and submit yourself.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
   "host_permissions": [
     "https://pilotmama.in/*",
     "https://pilotmama-api-318878936821.asia-south1.run.app/*"
   ],
-  "optional_host_permissions": ["http://localhost:5000/*"],
+  "optional_host_permissions": [
+    "http://localhost:5000/*"
+  ],
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

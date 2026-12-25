@@ -24,12 +24,15 @@ export function signRefreshToken(payload: TokenPayload): string {
   });
 }
 
-/** The one capability an extension token grants: save a parsed job privately. */
+/** Capabilities an extension token grants (space-separated scope claim). */
 export const EXTENSION_TOKEN_SCOPE = 'extension:jobs:parse';
+/** Read the candidate's own assisted-apply packet + resume file. */
+export const EXTENSION_APPLY_SCOPE = 'extension:apply:packet';
+export const EXTENSION_TOKEN_SCOPES = [EXTENSION_TOKEN_SCOPE, EXTENSION_APPLY_SCOPE];
 export const EXTENSION_TOKEN_TTL = '7d';
 
 /**
- * Short-lived, single-scope token for the browser extension, issued to an
+ * Short-lived, scoped token for the browser extension, issued to an
  * already-authenticated web session (POST /api/v1/auth/extension-token).
  * It is NOT a general access token: authenticateJwt rejects scoped tokens.
  * Revocation: tokens are stateless, so revocation today is expiry (7d) or
@@ -38,7 +41,7 @@ export const EXTENSION_TOKEN_TTL = '7d';
  */
 export function signExtensionToken(payload: TokenPayload): string {
   return jwt.sign(
-    { userId: payload.userId, email: payload.email, role: payload.role, scope: EXTENSION_TOKEN_SCOPE, typ: 'extension' },
+    { userId: payload.userId, email: payload.email, role: payload.role, scope: EXTENSION_TOKEN_SCOPES.join(' '), typ: 'extension' },
     env.JWT_ACCESS_SECRET,
     {
       algorithm: 'HS256',

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { authenticateJwt } from '../../middleware/auth.middleware.js';
+import { authenticateJwt, authenticateJwtOrScope } from '../../middleware/auth.middleware.js';
+import { EXTENSION_APPLY_SCOPE } from '../../utils/jwt.js';
 import { ResumeControllerV1 } from '../../controllers/v1/resume.controller.js';
 
 // Multer memory storage (files will be validated and piped to IResumeStorage)
@@ -11,14 +12,17 @@ const upload = multer({
 
 export const resumeRouter = Router();
 
-// Strictly enforce JWT authentication on all resume operations
+// Resume download also accepts the scoped extension token so the extension
+// can attach the candidate's own resume; ownership is enforced in service.
+resumeRouter.get('/:id/download', authenticateJwtOrScope(EXTENSION_APPLY_SCOPE), ResumeControllerV1.downloadResume);
+
+// Strictly enforce JWT authentication on all other resume operations
 resumeRouter.use(authenticateJwt);
 
 // Resumes collection
 resumeRouter.get('/', ResumeControllerV1.listResumes);
 resumeRouter.post('/', upload.single('resume'), ResumeControllerV1.uploadResume);
 resumeRouter.get('/:id', ResumeControllerV1.getResume);
-resumeRouter.get('/:id/download', ResumeControllerV1.downloadResume);
 resumeRouter.delete('/:id', ResumeControllerV1.deleteResume);
 resumeRouter.put('/:id/master', ResumeControllerV1.setPreferredResume);
 resumeRouter.put('/:id/preferred', ResumeControllerV1.setPreferredResume);
